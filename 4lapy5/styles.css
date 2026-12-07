@@ -403,6 +403,12 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 .map-consent .note { display: grid; max-width: 60ch; margin-top: 0; }
 /* The privacy text reserves its space while the shorter loading or active message is shown. */
 .map-consent .note > span { grid-area: 1 / 1; }
+.map-privacy { grid-column: 1 / -1; }
+.privacy-disclosure { min-width: 0; color: var(--ink-soft); font-size: .875rem; line-height: 1.55; }
+.privacy-disclosure summary { width: fit-content; padding: 8px 0; color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.privacy-copy { display: grid; gap: .65rem; max-width: 65ch; padding: 2px 0 8px; }
+.privacy-copy a { color: var(--ink); text-underline-offset: .17em; }
+.privacy-copy ul { display: flex; flex-wrap: wrap; gap: 5px 16px; }
 .map-figure[data-google] + .map-bar .map-note-idle { visibility: hidden; }
 /* A printed box, ticked by hand like the ones in the list of services. */
 .consent { position: relative; display: inline-flex; align-items: center; gap: 12px; justify-self: start; min-height: 44px; font-weight: 700; cursor: pointer; }
@@ -464,6 +470,7 @@ html:not(.js) .map-consent { display: none; }
   .plate b { font-size: 2.875rem; }
   .map-bar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; }
   .map-consent { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; padding-bottom: 18px; }
+  .map-privacy { grid-column: 2; }
   .site-footer { padding-bottom: 40px; }
   .dock { display: none; }
 }
@@ -522,6 +529,7 @@ html:not(.js) .map-consent { display: none; }
   .btn:active { transform: scale(.98); }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
   .service-toggle::after { transition: transform .25s ease; }
   /* Keep the contents laid out while the row shrinks. WebKit otherwise hides
      the closing panel as soon as another summary in the group is activated. */

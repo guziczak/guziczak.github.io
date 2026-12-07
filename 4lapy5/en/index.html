@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#efe8d6" media="(prefers-color-scheme: light)">
@@ -27,7 +28,7 @@
   <link rel="preload" href="../assets/fonts/bricolage-grotesque-display-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/manrope-variable-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script src="../site.js?v=1253a313c8"></script>
-  <link rel="stylesheet" href="../styles.css?v=fd926057cb">
+  <link rel="stylesheet" href="../styles.css?v=df99df1a9d">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VeterinaryCare","name":"Przychodnia Weterynaryjna Cztery Łapy i Ty","url":"https://guziczak.github.io/4lapy5/en/","telephone":"+48717867884","address":{"@type":"PostalAddress","streetAddress":"ul. Chabrowa 2D","postalCode":"52-200","addressLocality":"Wysoka","addressCountry":"PL"},"geo":{"@type":"GeoCoordinates","latitude":51.0480638,"longitude":16.9997411},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"10:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Saturday"],"opens":"10:00","closes":"12:00"}]}</script>
 </head>
 <body>
@@ -178,7 +179,7 @@
             </div>
             <p class="sticker"><strong data-reminder-title>Book your pet’s vaccination</strong><span class="visually-hidden" data-reminder-date>Choose the vaccination date</span><span data-reminder-note>Reminder: one week before at 09:00 (Poland time)</span></p>
           </div>
-          <p class="privacy"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span>These details stay with you. The reminder is created in your browser.</span></p>
+          <p class="privacy"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span>The .ics file is created on your device. If you choose Google Calendar, your reminder details are sent to Google.</span></p>
         </div>
         <form id="reminder-form" novalidate>
           <div class="field">
@@ -238,9 +239,21 @@
         <div class="map-consent">
           <label class="consent"><input type="checkbox" id="map-consent" autocomplete="off" data-map-consent data-map-src="https://www.google.com/maps?q=ul.+Chabrowa+2D%2C+52-200+Wysoka&amp;z=16&amp;output=embed" aria-describedby="map-consent-note"><span class="consent-box" aria-hidden="true"></span><span>Show the Google map</span></label>
           <p class="note" id="map-consent-note" aria-live="polite" aria-atomic="true">
-            <span class="map-note-idle">Ticking the box loads the map from Google, which will see your IP address and may store cookies.</span>
+            <span class="map-note-idle">When you load the map, Google receives your IP address and may use cookies. You can withdraw consent at any time by unticking the box.</span>
             <span data-map-note></span>
           </p>
+          <details class="map-privacy privacy-disclosure" id="prywatnosc-mapy">
+            <summary>Map privacy</summary>
+            <div class="privacy-copy">
+              <p>Your consent allows this page to load the interactive map. The address and static map are available either way. When you tick the box, your browser sends Google your IP address, browser information and the practice address to display. Google Ireland Limited provides Google Maps to users in Poland.</p>
+              <p>Google may read or store cookies, for example to remember your language. Depending on your settings, Google may also use identifiers to measure use of its services or for advertising. If the NID cookie is used, it expires 6 months after your last use. Google can access its cookies. The publisher of this site does not read them. <a href="https://policies.google.com/technologies/cookies?hl=en" rel="noreferrer">Google cookies and their lifetimes</a></p>
+              <p>Unticking the box disconnects the map. Refreshing the page brings back the static preview. Withdrawal applies to future processing. You can delete previously stored cookies or block them in your browser settings.</p>
+              <ul>
+                <li><a href="https://policies.google.com/privacy?hl=en" rel="noreferrer">Google Privacy Policy</a></li>
+                <li><a href="https://policies.google.com/privacy/frameworks?hl=en" rel="noreferrer">Data transfers outside the EEA</a></li>
+              </ul>
+            </div>
+          </details>
         </div>
         <div class="map-copy">
           <h2 class="tile-label" id="map-title"><span aria-hidden="true">05 · </span>Directions</h2>
@@ -273,7 +286,17 @@
   <footer class="site-footer wrap">
     <div class="footer-grid">
       <p><img class="footer-logo" src="../assets/logo-cztery-lapy.svg" width="265" height="80" alt="Cztery Łapy i Ty" loading="lazy">Veterinary practice · ul. Chabrowa 2D, 52-200 Wysoka, Poland</p>
-      <p id="o-projekcie">Concept website. Opening hours, services and contact details are taken from public sources (October 2026) and need confirmation by the practice. The site shows no photographs or visualisations of the practice, and the stamp at the top is a graphic element, not the practice’s official stamp. The static map is drawn from OpenStreetMap data; the Google map loads only after you tick the consent box.</p>
+      <div>
+        <p id="o-projekcie">Concept website. Opening hours, services and contact details are taken from public sources (October 2026) and need confirmation by the practice. The site shows no photographs or visualisations of the practice, and the stamp at the top is a graphic element, not the practice’s official stamp. The static map is drawn from OpenStreetMap data; the Google map loads only after you tick the consent box.</p>
+        <details class="privacy-disclosure" id="prywatnosc-strony">
+          <summary>Site privacy</summary>
+          <div class="privacy-copy">
+            <p>GitHub Pages hosts this preview. When you open the page, GitHub receives your IP address and logs it for security. The site uses hosting to deliver its content and keep the service secure (legitimate interests, Article 6(1)(f) GDPR). <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noreferrer">How GitHub processes and retains data</a></p>
+            <p>Your browser stores your chosen theme until you clear the site’s data. Loading Google Maps is optional and relies on your consent (Article 6(1)(a) GDPR). Details are available next to the map. Refreshing the page resets map consent.</p>
+            <p>Under the GDPR, you may request access, correction, erasure, restriction or portability where applicable. You may object to processing based on legitimate interests and lodge a complaint with the President of the Polish Personal Data Protection Office (UODO). <a href="https://uodo.gov.pl/en/681/2081" rel="noreferrer">How to lodge a complaint with UODO</a></p>
+          </div>
+        </details>
+      </div>
     </div>
   </footer>
 

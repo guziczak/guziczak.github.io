@@ -2,6 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#efe8d6" media="(prefers-color-scheme: light)">
@@ -27,7 +28,7 @@
   <link rel="preload" href="assets/fonts/bricolage-grotesque-display-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/manrope-variable-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script src="site.js?v=1253a313c8"></script>
-  <link rel="stylesheet" href="styles.css?v=fd926057cb">
+  <link rel="stylesheet" href="styles.css?v=df99df1a9d">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VeterinaryCare","name":"Przychodnia Weterynaryjna Cztery Łapy i Ty","url":"https://guziczak.github.io/4lapy5/","telephone":"+48717867884","address":{"@type":"PostalAddress","streetAddress":"ul. Chabrowa 2D","postalCode":"52-200","addressLocality":"Wysoka","addressCountry":"PL"},"geo":{"@type":"GeoCoordinates","latitude":51.0480638,"longitude":16.9997411},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"10:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Saturday"],"opens":"10:00","closes":"12:00"}]}</script>
 </head>
 <body>
@@ -178,7 +179,7 @@
             </div>
             <p class="sticker"><strong data-reminder-title>Umów szczepienie zwierzaka</strong><span class="visually-hidden" data-reminder-date>Wybierz datę szczepienia</span><span data-reminder-note>Przypomnienie: tydzień wcześniej, o 9:00</span></p>
           </div>
-          <p class="privacy"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span>Dane wpisujesz tylko dla siebie. Przypomnienie powstaje w Twojej przeglądarce.</span></p>
+          <p class="privacy"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span>Plik .ics powstaje na Twoim urządzeniu. Jeśli wybierzesz Kalendarz Google, przekażesz Google szczegóły przypomnienia.</span></p>
         </div>
         <form id="reminder-form" novalidate>
           <div class="field">
@@ -238,9 +239,21 @@
         <div class="map-consent">
           <label class="consent"><input type="checkbox" id="map-consent" autocomplete="off" data-map-consent data-map-src="https://www.google.com/maps?q=ul.+Chabrowa+2D%2C+52-200+Wysoka&amp;z=16&amp;output=embed" aria-describedby="map-consent-note"><span class="consent-box" aria-hidden="true"></span><span>Pokaż mapę Google</span></label>
           <p class="note" id="map-consent-note" aria-live="polite" aria-atomic="true">
-            <span class="map-note-idle">Po zaznaczeniu mapę wczyta Google: pozna Twój adres IP i może zapisać pliki cookie.</span>
+            <span class="map-note-idle">Po włączeniu mapy Google otrzyma Twój adres IP i może używać cookies. Zgodę możesz wycofać w każdej chwili, odznaczając pole.</span>
             <span data-map-note></span>
           </p>
+          <details class="map-privacy privacy-disclosure" id="prywatnosc-mapy">
+            <summary>Prywatność mapy</summary>
+            <div class="privacy-copy">
+              <p>Zgoda dotyczy wczytania interaktywnej mapy. Bez niej nadal widzisz adres i mapę poglądową. Po zaznaczeniu pola Twoja przeglądarka przesyła Google m.in. adres IP, informacje o przeglądarce i adres przychodni do wyświetlenia. Dostawcą Map Google dla użytkowników w Polsce jest Google Ireland Limited.</p>
+              <p>Google może zapisać lub odczytać cookies, np. żeby zapamiętać język. Zależnie od Twoich ustawień może też używać identyfikatorów do pomiaru korzystania z usług lub do celów reklamowych. Jeśli używany jest plik NID, wygasa po 6 miesiącach od ostatniego użycia usługi. Cookies dostawcy odczytuje Google. Strona przychodni nie ma dostępu do ich treści. <a href="https://policies.google.com/technologies/cookies?hl=pl" rel="noreferrer">Cookies Google i czas ich działania</a></p>
+              <p>Odznaczenie pola wyłącza połączenie z mapą. Po odświeżeniu strony ponownie zobaczysz podgląd. Cofnięcie zgody działa na przyszłość. Wcześniej zapisane cookies możesz usunąć lub zablokować w ustawieniach przeglądarki.</p>
+              <ul>
+                <li><a href="https://policies.google.com/privacy?hl=pl" rel="noreferrer">Polityka prywatności Google</a></li>
+                <li><a href="https://policies.google.com/privacy/frameworks?hl=pl" rel="noreferrer">Przekazywanie danych poza EOG</a></li>
+              </ul>
+            </div>
+          </details>
         </div>
         <div class="map-copy">
           <h2 class="tile-label" id="map-title"><span aria-hidden="true">05 · </span>Dojazd</h2>
@@ -273,7 +286,17 @@
   <footer class="site-footer wrap">
     <div class="footer-grid">
       <p><img class="footer-logo" src="assets/logo-cztery-lapy.svg" width="265" height="80" alt="Cztery Łapy i Ty" loading="lazy">Przychodnia weterynaryjna · ul. Chabrowa 2D, 52-200 Wysoka</p>
-      <p id="o-projekcie">Projekt poglądowy. Godziny, usługi i dane kontaktowe pochodzą z publicznych źródeł (październik 2026) i wymagają potwierdzenia przez przychodnię. Strona nie pokazuje zdjęć ani wizualizacji przychodni, a pieczątka na górze jest elementem graficznym, nie pieczęcią przychodni. Mapa poglądowa powstała z danych OpenStreetMap; mapa Google wczytuje się dopiero po zaznaczeniu zgody.</p>
+      <div>
+        <p id="o-projekcie">Projekt poglądowy. Godziny, usługi i dane kontaktowe pochodzą z publicznych źródeł (październik 2026) i wymagają potwierdzenia przez przychodnię. Strona nie pokazuje zdjęć ani wizualizacji przychodni, a pieczątka na górze jest elementem graficznym, nie pieczęcią przychodni. Mapa poglądowa powstała z danych OpenStreetMap; mapa Google wczytuje się dopiero po zaznaczeniu zgody.</p>
+        <details class="privacy-disclosure" id="prywatnosc-strony">
+          <summary>Prywatność strony</summary>
+          <div class="privacy-copy">
+            <p>Podgląd jest udostępniany przez GitHub Pages. Przy otwieraniu strony GitHub otrzymuje adres IP i zapisuje go dla bezpieczeństwa usługi. Strona korzysta z hostingu, aby wyświetlić treść i zapewnić jej bezpieczne działanie (prawnie uzasadniony interes, art. 6 ust. 1 lit. f RODO). <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noreferrer">Jak GitHub przetwarza i przechowuje dane</a></p>
+            <p>Wybór motywu jest zapisywany w pamięci Twojej przeglądarki do usunięcia danych witryny. Mapę Google włączasz dobrowolnie, na podstawie zgody (art. 6 ust. 1 lit. a RODO). Szczegóły znajdziesz przy mapie. Zgoda na mapę wygasa po odświeżeniu strony.</p>
+            <p>Na zasadach RODO możesz m.in. żądać dostępu, sprostowania, usunięcia, ograniczenia przetwarzania lub przeniesienia danych. Możesz wnieść sprzeciw wobec przetwarzania opartego na uzasadnionym interesie oraz złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych. <a href="https://uodo.gov.pl/pl/138/155" rel="noreferrer">Jak złożyć skargę do UODO</a></p>
+          </div>
+        </details>
+      </div>
     </div>
   </footer>
 

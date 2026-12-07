@@ -2,6 +2,7 @@
 <html lang="{{lang}}">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#efe8d6" media="(prefers-color-scheme: light)">
@@ -218,6 +219,18 @@
             <span class="map-note-idle">{{mapConsentNote}}</span>
             <span data-map-note></span>
           </p>
+          <details class="map-privacy privacy-disclosure" id="prywatnosc-mapy">
+            <summary>{{mapPrivacyTitle}}</summary>
+            <div class="privacy-copy">
+              <p>{{mapPrivacyConnection}}</p>
+              <p>{{mapPrivacyCookies}} <a href="https://policies.google.com/technologies/cookies?hl={{lang}}" rel="noreferrer">{{googleCookiesLabel}}</a></p>
+              <p>{{mapPrivacyWithdrawal}}</p>
+              <ul>
+                <li><a href="https://policies.google.com/privacy?hl={{lang}}" rel="noreferrer">{{googlePrivacyLabel}}</a></li>
+                <li><a href="https://policies.google.com/privacy/frameworks?hl={{lang}}" rel="noreferrer">{{googleTransfersLabel}}</a></li>
+              </ul>
+            </div>
+          </details>
         </div>
         <div class="map-copy">
           <h2 class="tile-label" id="map-title"><span aria-hidden="true">05 · </span>{{mapTitle}}</h2>
@@ -250,7 +263,17 @@
   <footer class="site-footer wrap">
     <div class="footer-grid">
       <p><img class="footer-logo" src="{{root}}assets/logo-cztery-lapy.svg" width="265" height="80" alt="Cztery Łapy i Ty" loading="lazy">{{footerAddress}}</p>
-      <p id="o-projekcie">{{projectNote}}</p>
+      <div>
+        <p id="o-projekcie">{{projectNote}}</p>
+        <details class="privacy-disclosure" id="prywatnosc-strony">
+          <summary>{{sitePrivacyTitle}}</summary>
+          <div class="privacy-copy">
+            <p>{{sitePrivacyHosting}} <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noreferrer">{{hostingPrivacyLabel}}</a></p>
+            <p>{{sitePrivacyChoices}}</p>
+            <p>{{sitePrivacyRights}} <a href="{{privacyAuthorityUrl}}" rel="noreferrer">{{privacyAuthorityLabel}}</a></p>
+          </div>
+        </details>
+      </div>
     </div>
   </footer>
 
