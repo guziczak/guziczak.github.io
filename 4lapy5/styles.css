@@ -57,20 +57,20 @@
 :root {
   --desk: #efe8d6;
   --paper: #fffdf5;
-  --ink: #1f2e79;
-  --ink-soft: #5a6594;
-  --rule: #d3daee;
-  --edge: #9aa5cf;
+  --bottle-green: #003024;
+  --ink: var(--bottle-green);
+  --ink-soft: #496457;
+  --rule: #d6dfd0;
+  --edge: #738976;
   --stamp-open: #167a43;
   --stamp-closed: #b3372b;
   --marker: #ffe45c;
-  --plate: #1b2a57;
+  --plate: var(--bottle-green);
   --field: #ffffff;
   --error: #b3372b;
-  --dock: #1f2e79;
-  /* These stay the same in both themes: lettering on the enamel plate and on the dock. */
+  --dock: var(--plate);
+  /* Cream enamel lettering stays light on the plate and the bottom bar. */
   --enamel: #fffdf5;
-  --navy: #1b2a57;
   --focus: var(--ink);
   /* A pen tick with a heavy turn and a tapering upstroke. Used as a mask, so it takes any ink. */
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.2 12.6C4.3 11.6 5.4 11.9 6.2 12.9L9.6 17.2C12.4 11.2 16.8 5.6 21.8 2.2C22.3 1.9 22.9 2.5 22.5 3C17.6 7.6 13.4 13.9 10.9 20.3C10.5 21.3 9.2 21.4 8.6 20.5L3.3 14.2C2.8 13.6 2.8 13 3.2 12.6Z'/%3E%3C/svg%3E");
@@ -84,18 +84,17 @@
 @supports (color: light-dark(#000, #fff)) {
   :root {
     color-scheme: light dark;
-    --desk: light-dark(#efe8d6, #0d1020);
-    --paper: light-dark(#fffdf5, #151a30);
-    --ink: light-dark(#1f2e79, #d5dcff);
-    --ink-soft: light-dark(#5a6594, #9aa5d6);
-    --rule: light-dark(#d3daee, #2a3257);
-    --edge: light-dark(#9aa5cf, #4b5791);
+    --desk: light-dark(#efe8d6, #0c1713);
+    --paper: light-dark(#fffdf5, #14251e);
+    --ink: light-dark(var(--bottle-green), #daeee0);
+    --ink-soft: light-dark(#496457, #abc4b7);
+    --rule: light-dark(#d6dfd0, #2c4438);
+    --edge: light-dark(#738976, #587b68);
     --stamp-open: light-dark(#167a43, #62d394);
     --stamp-closed: light-dark(#b3372b, #ff9388);
-    --plate: light-dark(#1b2a57, #2b3c7c);
-    --field: light-dark(#ffffff, #0f1326);
+    --plate: light-dark(var(--bottle-green), #254f3d);
+    --field: light-dark(#ffffff, #0d1b16);
     --error: light-dark(#b3372b, #ff9388);
-    --dock: light-dark(#1f2e79, #2b3c7c);
   }
   :root[data-theme='light'] { color-scheme: light; }
   :root[data-theme='dark'] { color-scheme: dark; }
@@ -136,7 +135,7 @@ button { cursor: pointer; }
 .header-inner { display: flex; align-items: center; gap: 10px; padding-block: 12px; }
 .header-call { display: none; }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font: 800 1.3125rem/1.1 var(--display); font-stretch: 90%; text-decoration: none; white-space: nowrap; }
-.brand-mark { width: 38px; height: 38px; padding: 8px; border-radius: 11px; background: var(--ink); color: var(--paper); fill: currentColor; }
+.brand-mark { display: block; flex: none; width: 75px; height: auto; }
 .site-nav { display: none; }
 .header-tools { display: flex; gap: 6px; margin-left: auto; }
 .tool { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--edge); border-radius: 11px; background: var(--paper); font: 700 .8125rem/1 var(--mono); text-decoration: none; }
@@ -152,7 +151,7 @@ button { cursor: pointer; }
 .tile-title { font: 800 clamp(1.9rem, 1.3rem + 2vw, 2.6rem)/1.02 var(--display); font-stretch: 86%; letter-spacing: -.015em; text-wrap: balance; }
 .tile-lead { margin-top: 10px; max-width: 46ch; color: var(--ink-soft); }
 /* Highlighter: the same yellow and the same dark lettering in both themes. */
-.marker { padding-inline: .1em; border-radius: .08em; background: var(--marker); color: var(--navy); }
+.marker { padding-inline: .1em; border-radius: .08em; background: var(--marker); color: var(--bottle-green); }
 
 /* ---------- Buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 13px 22px; border: 1.5px solid var(--ink); border-radius: 12px; background: none; color: var(--ink); font-size: 1rem; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; }
@@ -174,7 +173,7 @@ html:not(.js) .hero-top { min-height: 0; padding-right: 0; }
 .headline { font: 800 clamp(2.75rem, 14vw, 4.75rem)/1.06 var(--display); font-size: clamp(2.75rem, 18.4cqi, 5.25rem); font-stretch: 86%; letter-spacing: -.02em; text-wrap: balance; background-image: linear-gradient(to top, var(--rule) 2px, transparent 2px); background-size: 100% 1lh; background-position: 0 -.15em; }
 .headline[data-compact] { font-size: clamp(2.2rem, 11vw, 3.7rem); font-size: clamp(2.2rem, 14.2cqi, 4.2rem); }
 /* The time is marked with the highlighter. (A wavy underline read like a spell-check error.) */
-.time { padding-inline: .07em; border-radius: .05em; background: linear-gradient(transparent 13%, var(--marker) 13% 87%, transparent 87%); color: var(--navy); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.time { padding-inline: .07em; border-radius: .05em; background: linear-gradient(transparent 13%, var(--marker) 13% 87%, transparent 87%); color: var(--bottle-green); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .hero-foot { display: grid; gap: 14px; }
 .hero-lead { max-width: 46ch; color: var(--ink-soft); font-size: 1.0625rem; }
 .preview-note { width: fit-content; padding: 4px 12px; border: 1.5px dashed var(--ink); border-radius: 8px; font: 500 .8125rem/1.5 var(--mono); }
@@ -225,7 +224,7 @@ html:not(.js) .stamp { display: none; }
 .week-now { display: none; position: absolute; inset-inline: -5px; top: var(--now); height: 3px; margin-top: -1.5px; border-radius: 3px; background: var(--stamp-closed); }
 .week li[data-now] .week-now { display: block; }
 .week-name { min-width: 2em; padding: 1px 4px; border-radius: 4px; color: var(--ink-soft); font: 500 .8125rem/1.5 var(--mono); text-align: center; }
-.week li[data-today] .week-name { background: var(--marker); color: var(--navy); font-weight: 700; }
+.week li[data-today] .week-name { background: var(--marker); color: var(--bottle-green); font-weight: 700; }
 /* Rows with dotted leaders, as in a printed form. */
 .hours-list { margin-top: 12px; }
 .hours-list div { display: flex; align-items: baseline; gap: 8px; padding-top: 9px; font-size: .9375rem; }
@@ -233,7 +232,7 @@ html:not(.js) .stamp { display: none; }
 .hours-list dt::after, .leader { content: ''; flex: 1; min-width: 14px; border-bottom: 2px dotted var(--edge); transform: translateY(-4px); }
 .hours-list dd { font: 500 .9375rem/1.6 var(--mono); white-space: nowrap; }
 .hours-list div[data-today] { font-weight: 800; }
-.hours-list div[data-today] dd { padding-inline: .3em; border-radius: 3px; background: var(--marker); color: var(--navy); font-weight: 700; }
+.hours-list div[data-today] dd { padding-inline: .3em; border-radius: 3px; background: var(--marker); color: var(--bottle-green); font-weight: 700; }
 .t-week .note { margin-top: 12px; }
 
 /* ---------- Reviews ---------- */
@@ -294,7 +293,7 @@ html:not(.js) .stamp { display: none; }
    field that wraps them and still narrow together on a small screen. */
 .comb { display: grid; grid-template-columns: repeat(2, minmax(0, 1.75rem)) auto repeat(2, minmax(0, 1.75rem)) auto repeat(4, minmax(0, 1.75rem)); align-items: center; gap: 4px; font: 700 1.25rem/1 var(--mono); -webkit-user-select: none; user-select: none; }
 .comb b { position: relative; display: grid; place-items: center; min-width: 0; height: 2.375rem; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--field); }
-.comb b:not([data-filled]) { color: var(--edge); font-weight: 500; }
+.comb b:not([data-filled]) { color: var(--ink-soft); font-weight: 500; }
 .comb[data-error] b[data-filled] { border-color: var(--error); color: var(--error); }
 .comb i { padding-inline: 1px; font-style: normal; }
 /* While the boxes are being written in, the one that takes the next digit is ringed and holds
@@ -325,7 +324,7 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 .date-button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink); }
 /* A page of a wall calendar: Sundays and holidays in red, today circled with the pen,
    the chosen day marked with the highlighter. */
-.calendar { position: absolute; z-index: 15; top: calc(100% + 8px); left: 0; width: 20rem; max-width: min(20rem, 100vw - 64px); padding: 12px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--paper); box-shadow: 0 14px 34px rgb(13 16 32 / .3); }
+.calendar { position: absolute; z-index: 15; top: calc(100% + 8px); left: 0; width: 20rem; max-width: min(20rem, 100vw - 64px); padding: 12px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--paper); box-shadow: 0 14px 34px rgb(9 26 18 / .3); }
 .calendar-head { display: grid; grid-template-columns: 36px 36px minmax(0, 1fr) 36px 36px; align-items: center; gap: 2px; }
 .calendar-head button { height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 700 1.25rem/1 var(--mono); }
 .calendar-title { font: 800 1.1875rem/1.2 var(--display); font-stretch: 90%; text-align: center; }
@@ -336,7 +335,7 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 .calendar-grid button { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 1.5px solid transparent; border-radius: 50%; background: none; color: var(--ink); font: 500 .9375rem/1 var(--mono); }
 .calendar-grid button[data-red] { color: var(--stamp-closed); }
 .calendar-grid button[data-today] { border-color: currentColor; }
-.calendar-grid button[data-selected] { border-color: transparent; border-radius: 7px; background: var(--marker); color: var(--navy); font-weight: 700; }
+.calendar-grid button[data-selected] { border-color: transparent; border-radius: 7px; background: var(--marker); color: var(--bottle-green); font-weight: 700; }
 .calendar-grid button[aria-disabled='true'] { opacity: .36; cursor: default; }
 /* Opened with a finger: the day that holds the focus needs no ring until a key is pressed. */
 .calendar[data-quiet] .calendar-grid button:focus-visible { outline: none; }
@@ -347,7 +346,7 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
   .calendar-title { font-size: 1rem; }
   /* The name and both header buttons have to share 296px. */
   .brand { gap: 8px; font-size: 1.125rem; }
-  .brand-mark { width: 34px; height: 34px; padding: 7px; }
+  .brand-mark { width: 52px; }
 }
 @media (hover: hover) {
   .date-button:hover, .calendar-head button:hover, .calendar-grid button:not([aria-disabled='true'], [data-selected]):hover { background: var(--rule); }
@@ -376,11 +375,11 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 /* A wide frame crops the bitmap's own scale bar and credit; the pin stays on the centre. */
 .map-figure { position: relative; aspect-ratio: 9 / 5; overflow: hidden; background: #f5f0e9; }
 .map-image { width: 100%; height: 100%; object-fit: cover; }
-.map-pin { position: absolute; left: 50%; top: 50%; width: 38px; height: auto; overflow: visible; transform: translate(-50%, -100%); filter: drop-shadow(0 4px 5px rgb(13 16 32 / .32)); }
+.map-pin { position: absolute; left: 50%; top: 50%; width: 38px; height: auto; overflow: visible; transform: translate(-50%, -100%); filter: drop-shadow(0 4px 5px rgb(9 26 18 / .32)); }
 .map-pin path { fill: #c8402f; stroke: #fffdf5; stroke-width: 2.5; stroke-linejoin: round; }
 .map-pin circle { fill: #fffdf5; }
 /* The address as an enamel house-number plate. */
-.plate { position: absolute; left: 12px; top: 12px; display: grid; justify-items: center; min-width: 96px; padding: 9px 14px 7px; border-radius: 11px; background: var(--plate); box-shadow: inset 0 0 0 3px var(--plate), inset 0 0 0 4.5px var(--enamel), 0 6px 16px rgb(13 16 32 / .3); color: var(--enamel); }
+.plate { position: absolute; left: 12px; top: 12px; display: grid; justify-items: center; min-width: 96px; padding: 9px 14px 7px; border-radius: 11px; background: var(--plate); box-shadow: inset 0 0 0 3px var(--plate), inset 0 0 0 4.5px var(--enamel), 0 6px 16px rgb(9 26 18 / .3); color: var(--enamel); }
 .plate span { font-size: .8125rem; font-weight: 700; line-height: 1.3; }
 .plate b { font: 800 2.375rem/1 var(--display); font-stretch: 86%; }
 .map-credit { position: absolute; right: 10px; bottom: 10px; padding: 3px 10px; border-radius: 6px; background: var(--paper); font-size: .8125rem; line-height: 1.5; }
@@ -412,18 +411,17 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 html:not(.js) .map-consent { display: none; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .map-image { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
-  :root:not([data-theme='light']) .map-figure { background: #14171c; }
+  :root:not([data-theme='light']) .map-figure { background: #141d18; }
 }
 :root[data-theme='dark'] .map-image { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
-:root[data-theme='dark'] .map-figure { background: #14171c; }
+:root[data-theme='dark'] .map-figure { background: #141d18; }
 
 /* ---------- Who treats, contact ---------- */
 .t-vet { display: flex; flex-direction: column; gap: 14px; }
 .t-vet .tile-label { margin-bottom: 0; }
 .vet-head { display: flex; align-items: center; gap: 14px; }
-/* Replace the paw with a real portrait when the practice provides one (see README). */
 .avatar { display: grid; place-items: center; flex: none; width: 68px; height: 68px; border: 1.5px solid var(--ink); border-radius: 50%; }
-.avatar svg { width: 34px; height: 34px; fill: currentColor; }
+.avatar img { display: block; width: 54px; height: auto; }
 .vet-name { font: 800 1.625rem/1.1 var(--display); font-stretch: 86%; }
 .vet-name span { display: block; margin-top: 5px; color: var(--ink-soft); font: 500 .9375rem/1.35 var(--sans); }
 .t-contact .tile-label { margin-bottom: 0; }
@@ -436,11 +434,11 @@ html:not(.js) .map-consent { display: none; }
 /* ---------- Footer and dock ---------- */
 .site-footer { padding: 4px 0 104px; color: var(--ink-soft); font-size: .875rem; line-height: 1.6; }
 .footer-grid { display: grid; gap: 12px; padding-top: 18px; border-top: 1.5px solid var(--edge); }
-.footer-grid strong { display: block; color: var(--ink); font: 800 1.25rem/1.3 var(--display); font-stretch: 90%; }
-.dock { position: fixed; z-index: 20; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 6px; padding: 6px; border-radius: 16px; background: var(--dock); color: var(--enamel); box-shadow: 0 10px 30px rgb(13 16 32 / .35); --focus: var(--enamel); }
+.footer-logo { display: block; width: 265px; max-width: 100%; height: auto; margin: 0 0 10px; }
+.dock { position: fixed; z-index: 20; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 6px; padding: 6px; border-radius: 16px; background: var(--dock); color: var(--enamel); box-shadow: 0 10px 30px rgb(9 26 18 / .35); --focus: var(--enamel); }
 .dock a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 11px; font-size: .8125rem; font-weight: 800; line-height: 1.2; text-decoration: none; }
 /* The main action is marked with a highlighter. */
-.dock a:first-child { background: #ffe45c; color: var(--navy); }
+.dock a:first-child { background: var(--marker); color: var(--bottle-green); }
 .dock .icon { width: 1.25rem; height: 1.25rem; }
 
 /* ---------- Wider screens ---------- */
@@ -492,7 +490,7 @@ html:not(.js) .map-consent { display: none; }
 
 /* The rule and the shadow under the fixed header appear once the page has been scrolled.
    Browsers without scroll timelines keep the plain rule set above. */
-@keyframes header-edge { to { border-bottom-color: var(--edge); box-shadow: 0 8px 20px rgb(13 16 32 / .1); } }
+@keyframes header-edge { to { border-bottom-color: var(--edge); box-shadow: 0 8px 20px rgb(9 26 18 / .1); } }
 @supports (animation-timeline: scroll()) {
   @media (min-width: 720px) {
     .site-header { border-bottom-color: transparent; animation: header-edge linear both; animation-timeline: scroll(); animation-range: 0 72px; }

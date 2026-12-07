@@ -111,6 +111,7 @@ function render(language) {
     otherHref: english ? '../' : 'en/',
     cssVersion: version('styles.css'),
     jsVersion: version('site.js'),
+    faviconVersion: version('assets/favicon.svg'),
     weekStrip: weekStrip(copy),
     hoursList: hoursList(copy),
     servicesHtml: services(copy),

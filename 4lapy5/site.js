@@ -14,7 +14,7 @@
   const LEAD_DAYS = [1, 7, 14];
   // Polish public holidays with fixed dates. Easter-based days are computed per year.
   const FIXED_HOLIDAYS = ['01-01', '01-06', '05-01', '05-03', '08-15', '11-01', '11-11', '12-25', '12-26'];
-  const THEME_COLORS = { light: '#efe8d6', dark: '#0d1020' };
+  const THEME_COLORS = { light: '#efe8d6', dark: '#0c1713' };
 
   const MESSAGES = {
     pl: {
