@@ -260,7 +260,7 @@ html:not(.js) .stamp { display: none; }
 .service h3 { grid-area: title; align-self: end; font-size: 1.125rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.25; }
 .service-desc { grid-area: desc; align-self: start; color: var(--ink-soft); font-size: .875rem; line-height: 1.4; }
 .service-toggle { grid-area: toggle; position: relative; width: 22px; height: 22px; }
-.service-toggle::before, .service-toggle::after { content: ''; position: absolute; left: 3px; top: 10px; width: 16px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .25s ease; }
+.service-toggle::before, .service-toggle::after { content: ''; position: absolute; left: 3px; top: 10px; width: 16px; height: 2px; border-radius: 2px; background: currentColor; }
 .service-toggle::after { transform: rotate(90deg); }
 .service[open] .service-toggle::after { transform: none; }
 .service-body { padding: 2px 2px 18px 40px; }
@@ -503,7 +503,6 @@ html:not(.js) .map-consent { display: none; }
 @keyframes caret-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-  :root { interpolate-size: allow-keywords; }
   .tile { animation: rise .6s cubic-bezier(.2, .7, .2, 1) both; }
   .t-week { animation-delay: .07s; }
   .t-rating { animation-delay: .14s; }
@@ -520,9 +519,21 @@ html:not(.js) .map-consent { display: none; }
   .js .stamp { animation: stamp-press .42s cubic-bezier(.3, 1.2, .5, 1) .4s both; }
   .btn { transition: filter .15s ease, background-color .15s ease, transform .15s ease; }
   .btn:active { transform: scale(.98); }
-  /* Native <details> open and close smoothly; elsewhere they simply toggle. */
-  .service::details-content { block-size: 0; overflow: clip; transition: block-size .32s cubic-bezier(.2, .7, .2, 1), content-visibility .32s allow-discrete; }
-  .service[open]::details-content { block-size: auto; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .service-toggle::after { transition: transform .25s ease; }
+  /* Keep the contents laid out while the row shrinks. WebKit otherwise hides
+     the closing panel as soon as another summary in the group is activated. */
+  .service::details-content {
+    display: grid;
+    grid-template-rows: minmax(0, 0fr);
+    content-visibility: visible;
+    overflow: hidden;
+    transition: grid-template-rows .32s cubic-bezier(.2, .7, .2, 1);
+  }
+  .service[open]::details-content { grid-template-rows: minmax(0, 1fr); }
+  /* Hide links from keyboard navigation once the closing text has rolled away. */
+  .service:not([open]) .service-body { visibility: hidden; transition: visibility 0s .32s; }
 }
 
 /* ---------- Print ---------- */
