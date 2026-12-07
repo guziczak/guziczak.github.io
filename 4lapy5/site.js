@@ -841,14 +841,13 @@
     const holder = document.querySelector('[data-map-embed]');
     const note = document.querySelector('[data-map-note]');
     if (!consent || !figure || !holder || !note) return;
-    const idleNote = note.textContent;
     consent.checked = false; // a tick restored by the browser must not load anything
 
     consent.addEventListener('change', () => {
       holder.replaceChildren();
       holder.hidden = !consent.checked;
       figure.toggleAttribute('data-google', consent.checked);
-      if (!consent.checked) { note.textContent = idleNote; return; }
+      if (!consent.checked) { note.textContent = ''; return; }
       const frame = document.createElement('iframe');
       frame.src = mapEmbedSrc(consent.dataset.mapSrc, language);
       frame.title = copy.mapFrame;
@@ -857,9 +856,6 @@
       frame.addEventListener('load', () => { if (frame.isConnected) note.textContent = copy.mapOn; }, { once: true });
       note.textContent = copy.mapLoading;
       holder.append(frame);
-      // The interactive map is taller than the picture; keep it in view.
-      const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      figure.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
     });
   }
 

@@ -95,9 +95,13 @@
     --plate: light-dark(var(--bottle-green), #254f3d);
     --field: light-dark(#ffffff, #0d1b16);
     --error: light-dark(#b3372b, #ff9388);
+    --night-map-filter: invert(.92) hue-rotate(180deg) brightness(.97) saturate(.85) contrast(.94);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) { --map-filter: var(--night-map-filter); }
   }
   :root[data-theme='light'] { color-scheme: light; }
-  :root[data-theme='dark'] { color-scheme: dark; }
+  :root[data-theme='dark'] { color-scheme: dark; --map-filter: var(--night-map-filter); }
 }
 @media (min-width: 720px) {
   :root { --radius: 18px; --gap: 16px; --pad: 28px; }
@@ -372,9 +376,10 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 
 /* ---------- Map ---------- */
 .t-map { display: flex; flex-direction: column; padding: 0; }
-/* A wide frame crops the bitmap's own scale bar and credit; the pin stays on the centre. */
-.map-figure { position: relative; aspect-ratio: 9 / 5; overflow: hidden; background: #f5f0e9; }
-.map-image { width: 100%; height: 100%; object-fit: cover; }
+/* The preview and Google share a frame so the consent box stays in place. */
+.map-figure { position: relative; width: 100%; aspect-ratio: 5 / 4; max-height: 76vh; max-height: 76svh; overflow: hidden; background: var(--paper); }
+/* Crop the mobile bitmap's printed scale and credit while keeping the address centred. */
+.map-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.35); }
 .map-pin { position: absolute; left: 50%; top: 50%; width: 38px; height: auto; overflow: visible; transform: translate(-50%, -100%); filter: drop-shadow(0 4px 5px rgb(9 26 18 / .32)); }
 .map-pin path { fill: #c8402f; stroke: #fffdf5; stroke-width: 2.5; stroke-linejoin: round; }
 .map-pin circle { fill: #fffdf5; }
@@ -389,14 +394,16 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 .map-bar address { font: 800 1.5rem/1.15 var(--display); font-stretch: 86%; }
 .map-bar address span { display: block; margin-top: 4px; color: var(--ink-soft); font: 500 .9375rem/1.4 var(--sans); }
 .map-bar .note { max-width: 52ch; margin-top: 8px; }
-/* The Google map takes the place of the picture only after the visitor ticks the consent box.
-   It is taller than the picture: Google lays its own address card over the map. */
+/* The Google map takes the place of the picture only after the visitor ticks the consent box. */
 .map-embed { position: absolute; inset: 0; z-index: 2; background: var(--paper); }
-.map-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
-.map-figure[data-google] { aspect-ratio: 1 / 1; max-height: 76vh; max-height: 76svh; }
+.map-embed iframe { display: block; width: 100%; height: 100%; border: 0; background: white; color-scheme: only light; }
+.map-image, .map-embed iframe { filter: var(--map-filter, none); }
 .map-figure[data-google] > :not(.map-embed) { visibility: hidden; }
 .map-consent { display: grid; gap: 2px 20px; padding-bottom: 14px; border-bottom: 2px dotted var(--edge); }
-.map-consent .note { max-width: 60ch; margin-top: 0; }
+.map-consent .note { display: grid; max-width: 60ch; margin-top: 0; }
+/* The privacy text reserves its space while the shorter loading or active message is shown. */
+.map-consent .note > span { grid-area: 1 / 1; }
+.map-figure[data-google] + .map-bar .map-note-idle { visibility: hidden; }
 /* A printed box, ticked by hand like the ones in the list of services. */
 .consent { position: relative; display: inline-flex; align-items: center; gap: 12px; justify-self: start; min-height: 44px; font-weight: 700; cursor: pointer; }
 .consent input { position: absolute; left: 0; top: 50%; width: 22px; height: 22px; margin: -11px 0 0; opacity: 0; cursor: pointer; }
@@ -409,12 +416,6 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
   .consent input:checked + .consent-box::after { clip-path: inset(0); }
 }
 html:not(.js) .map-consent { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .map-image { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
-  :root:not([data-theme='light']) .map-figure { background: #141d18; }
-}
-:root[data-theme='dark'] .map-image { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
-:root[data-theme='dark'] .map-figure { background: #141d18; }
 
 /* ---------- Who treats, contact ---------- */
 .t-vet { display: flex; flex-direction: column; gap: 14px; }
@@ -457,11 +458,11 @@ html:not(.js) .map-consent { display: none; }
   .t-hero, .t-services, .t-reminder, .t-map { grid-column: span 6; }
   .t-week, .t-rating, .t-vet, .t-contact { grid-column: span 3; }
   .t-hero h1 { font-size: 1.0625rem; }
-  .map-figure { aspect-ratio: 21 / 10; }
+  .map-figure { aspect-ratio: 2 / 1; }
+  .map-image { transform: none; }
   .plate { left: 18px; top: 18px; min-width: 112px; padding: 11px 18px 9px; }
   .plate b { font-size: 2.875rem; }
   .map-bar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; }
-  .map-figure[data-google] { aspect-ratio: 16 / 9; }
   .map-consent { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; padding-bottom: 18px; }
   .site-footer { padding-bottom: 40px; }
   .dock { display: none; }

@@ -202,7 +202,7 @@ test('the Google map waits for consent: the pages ship a local picture and an un
     assert.ok(box.includes('type="checkbox"') && !/\schecked\b/.test(box), `${file}: the consent box starts unticked`);
     assert.ok(box.includes(`data-map-src="${content.shared.mapEmbedUrl.replace(/&/g, '&amp;')}"`), `${file}: the box carries the frame address`);
     assert.match(html, /<div class="map-embed" data-map-embed hidden><\/div>/, `${file}: the frame holder is empty and hidden`);
-    assert.match(html, /<p class="note" id="map-consent-note"[^>]*>[^<]*Google[^<]*IP[^<]*<\/p>/, `${file}: the note names Google and the IP address`);
+    assert.match(html, /id="map-consent-note"[^>]*>\s*<span class="map-note-idle">[^<]*Google[^<]*IP[^<]*<\/span>\s*<span data-map-note><\/span>/, `${file}: the privacy note names Google and the IP address before the status changes`);
     // Apart from that attribute, Google Maps appears only in links the visitor chooses to follow.
     const rest = html.replace(box, '').replace(/<a\b[^>]*>/g, '').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '');
     assert.doesNotMatch(rest, /google\.[a-z.]+\/maps/, `${file}: nothing else points at Google Maps`);

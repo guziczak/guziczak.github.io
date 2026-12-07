@@ -214,7 +214,10 @@
       <div class="map-bar">
         <div class="map-consent">
           <label class="consent"><input type="checkbox" id="map-consent" autocomplete="off" data-map-consent data-map-src="{{mapEmbedUrl}}" aria-describedby="map-consent-note"><span class="consent-box" aria-hidden="true"></span><span>{{mapConsentLabel}}</span></label>
-          <p class="note" id="map-consent-note" data-map-note aria-live="polite">{{mapConsentNote}}</p>
+          <p class="note" id="map-consent-note" aria-live="polite" aria-atomic="true">
+            <span class="map-note-idle">{{mapConsentNote}}</span>
+            <span data-map-note></span>
+          </p>
         </div>
         <div class="map-copy">
           <h2 class="tile-label" id="map-title"><span aria-hidden="true">05 · </span>{{mapTitle}}</h2>
