@@ -61,7 +61,7 @@ test('both languages define the same texts', () => {
   for (const language of Object.keys(LANGUAGES)) {
     assert.equal(content[language].weekdays.length, 7);
     assert.equal(content[language].daysFull.length, 7);
-    assert.equal(content[language].services.length, 4);
+    assert.equal(content[language].services.length, 5);
   }
 });
 

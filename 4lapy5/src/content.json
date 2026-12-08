@@ -57,8 +57,8 @@
       {
         "icon": "heart",
         "title": "Wizyty i kontrole",
-        "desc": "Konsultacje i przeglądy zdrowia",
-        "items": ["Wizyta, gdy zwierzę choruje", "Wizyta kontrolna", "Profilaktyczny przegląd zdrowia", "Pomiar ciśnienia krwi"]
+        "desc": "Konsultacje ogólne, behawioralne i kardiologiczne",
+        "items": ["Wizyta, gdy zwierzę choruje", "Wizyta kontrolna", "Wizyta behawioralna, gdy niepokoi Cię zachowanie psa lub kota", "Konsultacja kardiologiczna", "Profilaktyczny przegląd zdrowia", "Pomiar ciśnienia krwi"]
       },
       {
         "icon": "shield",
@@ -66,6 +66,12 @@
         "desc": "Szczepienia psów i kotów",
         "items": ["Szczepienie przeciw wściekliźnie", "Szczepienia psów: choroby zakaźne, kaszel kenelowy, leptospiroza", "Szczepienia kotów: choroby zakaźne, białaczka kotów (FeLV)", "Czipowanie i usuwanie kleszczy"],
         "link": { "href": "#przypomnienie", "text": "Ustaw przypomnienie o szczepieniu" }
+      },
+      {
+        "icon": "bandage",
+        "title": "Zabiegi chirurgiczne",
+        "desc": "Kastracja i sterylizacja psów i kotów",
+        "items": ["Kastracja", "Sterylizacja"]
       },
       {
         "icon": "health",
@@ -134,7 +140,7 @@
     "privacyAuthorityUrl": "https://uodo.gov.pl/pl/138/155",
     "vetLabel": "Kto leczy",
     "vetRole": "lekarz weterynarii, prowadzi przychodnię",
-    "vetText": "Przyjmuje psy i koty w każdym wieku. Wizytę, szczepienie lub badanie umówisz telefonicznie.",
+    "vetText": "Przyjmuje psy i koty w każdym wieku. Jest specjalistką zaburzeń zachowań zwierząt.",
     "contactLabel": "Kontakt",
     "rowPhone": "Telefon",
     "rowEmail": "E-mail",
@@ -187,8 +193,8 @@
       {
         "icon": "heart",
         "title": "Consultations and check-ups",
-        "desc": "Consultations and health checks",
-        "items": ["Consultations for unwell pets", "Follow-up appointments", "Routine health checks", "Blood pressure measurement"]
+        "desc": "General, behavioural and cardiology consultations",
+        "items": ["Consultations for unwell pets", "Follow-up appointments", "Behavioural consultations if you’re concerned about your dog’s or cat’s behaviour", "Cardiology consultations", "Routine health checks", "Blood pressure measurement"]
       },
       {
         "icon": "shield",
@@ -196,6 +202,12 @@
         "desc": "Vaccinations for dogs and cats",
         "items": ["Rabies vaccination", "Vaccinations for dogs: infectious diseases, kennel cough and leptospirosis", "Vaccinations for cats: infectious diseases and feline leukaemia (FeLV)", "Microchipping and tick removal"],
         "link": { "href": "#przypomnienie", "text": "Set a vaccination reminder" }
+      },
+      {
+        "icon": "bandage",
+        "title": "Surgery",
+        "desc": "Spaying and castration for dogs and cats",
+        "items": ["Spaying", "Castration"]
       },
       {
         "icon": "health",
@@ -264,7 +276,7 @@
     "privacyAuthorityUrl": "https://uodo.gov.pl/en/681/2081",
     "vetLabel": "Your vet",
     "vetRole": "veterinarian, runs the practice",
-    "vetText": "She sees dogs and cats of all ages. Call to book a consultation, vaccination or diagnostic test.",
+    "vetText": "She sees dogs and cats of all ages and specialises in animal behaviour disorders.",
     "contactLabel": "Contact",
     "rowPhone": "Phone",
     "rowEmail": "Email",
