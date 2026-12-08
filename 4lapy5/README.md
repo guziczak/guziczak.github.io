@@ -6,10 +6,11 @@ To niezależna propozycja obok `/4lapy2/`, `/4lapy3/` i `/4lapy4/`. Logika, test
 
 ## Zawartość
 
-- `src/page.html` i `src/privacy.html` — szablony strony głównej i polityki prywatności dla obu języków.
+- `src/page.html`, `src/privacy.html` i `src/not-found.html` — szablony strony głównej, polityki prywatności i błędu 404. Korzystają ze wspólnej nawigacji w `src/header.html`.
 - `src/content.json` — teksty PL i EN oraz wspólne dane (adresy URL, telefon, współrzędne).
-- `tools/build.cjs` — generuje stronę główną i politykę prywatności w obu językach. Bez zależności.
-- `index.html`, `en/index.html`, `polityka-prywatnosci/index.html`, `en/privacy-policy/index.html` — pliki generowane z szablonów.
+- `tools/build.cjs` — generuje wszystkie trzy widoki w obu językach. Wywołanie `build('https://czterylapyity.pl/')` przygotowuje adresy dla domeny przychodni.
+- `index.html`, `en/index.html`, `polityka-prywatnosci/index.html`, `en/privacy-policy/index.html`, `404.html` i `en/404.html` — pliki generowane z szablonów.
+- `deploy/not-found.nginx.conf` — reguły wyświetlania polskiej i angielskiej strony błędu na domenie przychodni z kodem HTTP 404.
 - `site.js` — status otwarcia, kalendarz świąt, pieczątka, przypomnienie o szczepieniu, etykiety słupków, przełącznik motywu. Ten sam plik działa na stronie i w testach.
 - `styles.css` — wygląd; pisany ręcznie, bez kompilacji i bez zagnieżdżeń.
 - `tools/*.test.cjs` — testy logiki i wygenerowanych stron.

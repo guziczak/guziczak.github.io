@@ -8,7 +8,7 @@
   const PHONE = '71 786 78 84';
   // Opening minutes from midnight by day of week (0 = Sunday); null = closed.
   // tools/build.cjs renders the week strip, the hours list and JSON-LD from this table.
-  const HOURS = [null, [600, 1080], [600, 1080], [600, 1080], [600, 1080], [600, 1080], [600, 720]];
+  const HOURS = [null, [600, 1080], [600, 1080], [600, 1080], [600, 1080], [600, 1080], [600, 840]];
   const AXIS = [480, 1200]; // The week strip covers 08:00–20:00.
   const WEEKDAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
   const LEAD_DAYS = [1, 7, 14];
@@ -875,25 +875,39 @@
     });
   }
 
-  // The other language opens at the section the visitor is reading.
-  function initLanguageLink() {
+  function initSectionNavigation() {
     const link = document.querySelector('[data-language-link]');
     if (!link) return;
     const base = link.getAttribute('href').split('#')[0];
     const sync = () => link.setAttribute('href', base + window.location.hash);
     window.addEventListener('hashchange', sync);
     sync();
+
+    // A fresh deep link also starts at the top, before the browser scrolls to its target.
+    // Only clear a section link when the viewport actually returns to the top.
+    let awayFromTop = window.scrollY > 1;
+    window.addEventListener('scroll', () => {
+      const atTop = window.scrollY <= 1;
+      if (atTop && awayFromTop && window.location.hash) {
+        const target = document.getElementById(window.location.hash.slice(1));
+        if (target && target.matches('.bento > section')) {
+          window.history.replaceState(window.history.state, '', window.location.href.split('#')[0]);
+          sync();
+        }
+      }
+      awayFromTop = !atTop;
+    }, { passive: true });
   }
 
   function start() {
     initTheme();
-    if (document.body.classList.contains('policy-page')) return;
+    if (document.body.classList.contains('policy-page') || document.body.classList.contains('not-found-page')) return;
     paintStatus();
     initReminder();
     initWeekTips();
     initMap();
     initPrint();
-    initLanguageLink();
+    initSectionNavigation();
     window.setInterval(paintStatus, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) paintStatus(); });
   }

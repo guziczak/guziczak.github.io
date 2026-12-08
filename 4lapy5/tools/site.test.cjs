@@ -25,8 +25,9 @@ test('the hero sentence follows opening hours in Warsaw time, in both languages'
     ['2026-11-19', '10:00', 'open', 'Dziś przyjmujemy do 18:00.', 'Open today until 18:00.'],
     ['2026-11-19', '17:59', 'open', 'Dziś przyjmujemy do 18:00.', 'Open today until 18:00.'],
     ['2026-11-19', '18:00', 'closed', 'Jutro przyjmujemy od 10:00.', 'Open tomorrow from 10:00.'],
-    ['2026-11-21', '10:00', 'open', 'Dziś przyjmujemy do 12:00.', 'Open today until 12:00.'],
-    ['2026-11-21', '12:00', 'closed', 'Wracamy w poniedziałek o 10:00.', 'Back on Monday at 10:00.'],
+    ['2026-11-21', '10:00', 'open', 'Dziś przyjmujemy do 14:00.', 'Open today until 14:00.'],
+    ['2026-11-21', '13:59', 'open', 'Dziś przyjmujemy do 14:00.', 'Open today until 14:00.'],
+    ['2026-11-21', '14:00', 'closed', 'Wracamy w poniedziałek o 10:00.', 'Back on Monday at 10:00.'],
     ['2026-11-22', '11:00', 'closed', 'Jutro przyjmujemy od 10:00.', 'Open tomorrow from 10:00.'],
     ['2026-11-23', '00:15', 'closed', 'Dziś przyjmujemy od 10:00.', 'Open today from 10:00.']
   ];
@@ -44,11 +45,11 @@ test('the hero sentence follows opening hours in Warsaw time, in both languages'
 });
 
 test('times and day names stay unbroken; only long sentences use the compact size', () => {
-  const monday = clinicStatus(warsaw('2026-11-21', '12:00'), 'pl');
+  const monday = clinicStatus(warsaw('2026-11-21', '14:00'), 'pl');
   assert.ok(monday.headline.includes(`w${NBSP}poniedziałek`), 'no orphaned preposition at a line end');
   assert.ok(monday.headline.includes(`o${NBSP}10:00`));
   assert.equal(monday.compact, true);
-  assert.equal(clinicStatus(warsaw('2026-11-21', '12:00'), 'en').compact, false);
+  assert.equal(clinicStatus(warsaw('2026-11-21', '14:00'), 'en').compact, false);
   for (const language of ['pl', 'en']) {
     assert.equal(clinicStatus(warsaw('2026-11-19', '11:00'), language).compact, false);
     assert.equal(clinicStatus(warsaw('2026-11-19', '19:00'), language).compact, false);
@@ -73,7 +74,7 @@ test('Polish public holidays are known, including the Easter-based ones', () => 
 
 test('a holiday never claims to be open and the next opening skips holidays', () => {
   for (const [date, time] of [['2026-11-11', '12:00'], ['2026-12-24', '12:00'], ['2026-12-25', '12:00'],
-    ['2026-12-26', '11:00'], ['2027-01-01', '12:00'], ['2027-01-06', '12:00'], ['2026-04-06', '12:00'],
+    ['2026-12-26', '13:59'], ['2027-01-01', '12:00'], ['2027-01-06', '12:00'], ['2026-04-06', '12:00'],
     ['2026-06-04', '09:00'], ['2026-08-15', '11:00']]) {
     const status = clinicStatus(warsaw(date, time), 'pl');
     assert.equal(status.state, 'holiday', `${date} ${time}`);
@@ -89,7 +90,7 @@ test('a holiday never claims to be open and the next opening skips holidays', ()
   assert.equal(headline('2026-11-10', '19:00', 'en'), 'Back on Thursday at 10:00.');
   // Christmas 2026: Thursday to Saturday are holidays, then Sunday.
   assert.equal(headline('2026-12-23', '19:00', 'pl'), 'Wracamy w poniedziałek o 10:00.');
-  assert.equal(headline('2026-12-26', '12:30', 'pl'), 'Wracamy w poniedziałek o 10:00.');
+  assert.equal(headline('2026-12-26', '14:00', 'pl'), 'Wracamy w poniedziałek o 10:00.');
   // Easter Sunday is closed anyway; Easter Monday is skipped.
   assert.equal(clinicStatus(warsaw('2026-04-05', '12:00')).state, 'closed');
   assert.equal(headline('2026-04-05', '12:00', 'pl'), 'Wracamy we wtorek o 10:00.');

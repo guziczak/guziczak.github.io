@@ -1,6 +1,6 @@
 'use strict';
 
-// Builds the Polish and English home and privacy pages from src/.
+// Builds both language versions of the home, privacy and 404 pages from src/.
 // Usage: node 4lapy5/tools/build.cjs
 // No dependencies. Opening hours come from site.js, so the page, the status logic and the
 // structured data cannot drift apart. Asset versions are content hashes: no manual bumps.
@@ -12,8 +12,10 @@ const site = require('../site.js');
 const root = path.join(__dirname, '..');
 const ROUTES = {
   home: { pl: '', en: 'en/' },
-  privacy: { pl: 'polityka-prywatnosci/', en: 'en/privacy-policy/' }
+  privacy: { pl: 'polityka-prywatnosci/', en: 'en/privacy-policy/' },
+  notFound: { pl: '404.html', en: 'en/404.html' }
 };
+const TEMPLATES = { home: 'src/page.html', privacy: 'src/privacy.html', notFound: 'src/not-found.html' };
 const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
 const SCHEMA_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -104,26 +106,35 @@ function relativeDirectory(from, to) {
   return relative ? relative + '/' : './';
 }
 
-function render(language, page = 'home') {
+function render(language, page = 'home', siteUrl) {
   const content = JSON.parse(read('src/content.json'));
   const copy = content[language];
   if (!Object.hasOwn(ROUTES, page)) throw new Error(`Unknown page "${page}"`);
   const routes = ROUTES[page];
   if (!Object.hasOwn(routes, language)) throw new Error(`Unknown language "${language}"`);
-  const directory = routes[language];
+  const route = routes[language];
   const otherLang = language === 'en' ? 'pl' : 'en';
-  const pageUrl = content.shared.siteUrl + directory;
+  const siteBase = new URL(siteUrl ?? content.shared.siteUrl);
+  if (!siteBase.pathname.endsWith('/')) siteBase.pathname += '/';
+  // Error documents are served at the visitor's original URL, at any directory depth.
+  const missing = page === 'notFound';
+  const localLink = target => missing ? siteBase.pathname + target : relativeDirectory(route, target);
+  const homeHref = localLink(ROUTES.home[language]);
+  const pageUrl = new URL(route, siteBase).href;
   const values = {
     ...content.shared, ...copy,
+    siteUrl: siteBase.href,
     lang: language,
-    root: directory ? relativeDirectory(directory, '') : '',
+    root: route ? localLink('') : '',
     pageUrl,
     otherLang,
-    otherHref: relativeDirectory(directory, routes[otherLang]),
-    homeHref: relativeDirectory(directory, ROUTES.home[language]),
-    privacyHref: relativeDirectory(directory, ROUTES.privacy[language]),
-    plPrivacyUrl: content.shared.siteUrl + ROUTES.privacy.pl,
-    enPrivacyUrl: content.shared.siteUrl + ROUTES.privacy.en,
+    otherHref: localLink(routes[otherLang]),
+    homeHref,
+    brandHref: page === 'home' ? '#start' : homeHref,
+    sectionPrefix: page === 'home' ? '' : homeHref,
+    privacyHref: localLink(ROUTES.privacy[language]),
+    plPrivacyUrl: new URL(ROUTES.privacy.pl, siteBase).href,
+    enPrivacyUrl: new URL(ROUTES.privacy.en, siteBase).href,
     cssVersion: version('styles.css'),
     jsVersion: version('site.js'),
     faviconVersion: version('assets/favicon.svg')
@@ -137,23 +148,25 @@ function render(language, page = 'home') {
       calendarWeekdays: calendarWeekdays(copy),
       jsonLd: jsonLd(content.shared, pageUrl)
     });
-  } else {
+  } else if (page === 'privacy') {
     values.privacyRightsHtml = copy.privacyRightsList.map(right => `<li>${escapeHtml(right)}</li>`).join('\n            ');
   }
   // {{key}} is escaped text; {{{key}}} is markup produced by the helpers above.
-  const template = page === 'home' ? 'src/page.html' : 'src/privacy.html';
-  return read(template).replace(/\{\{\{(\w+)\}\}\}|\{\{(\w+)\}\}/g, (match, markup, text) => {
+  const fill = template => read(template).replace(/\{\{\{(\w+)\}\}\}|\{\{(\w+)\}\}/g, (match, markup, text) => {
     const key = markup || text;
     if (typeof values[key] !== 'string') throw new Error(`Missing text "${key}" for "${language}"`);
     return markup ? values[key] : escapeHtml(values[key]);
   });
+  values.siteHeader = fill('src/header.html').trimEnd();
+  return fill(TEMPLATES[page]);
 }
 
-function build() {
+function build(siteUrl) {
   const pages = {};
   for (const [page, routes] of Object.entries(ROUTES)) {
-    for (const [language, directory] of Object.entries(routes)) {
-      pages[directory + 'index.html'] = render(language, page);
+    for (const [language, route] of Object.entries(routes)) {
+      const file = page === 'notFound' ? route : route + 'index.html';
+      pages[file] = render(language, page, siteUrl);
     }
   }
   return pages;

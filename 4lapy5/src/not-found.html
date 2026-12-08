@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#efe8d6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1713" media="(prefers-color-scheme: dark)">
+  <title>404 — {{notFoundTitle}} — Cztery Łapy i Ty</title>
+  <meta name="description" content="{{notFoundDescription}}">
+  <link rel="icon" href="{{root}}assets/favicon.svg?v={{faviconVersion}}" type="image/svg+xml">
+  <script src="{{root}}site.js?v={{jsVersion}}"></script>
+  <link rel="stylesheet" href="{{root}}styles.css?v={{cssVersion}}">
+</head>
+<body class="not-found-page">
+  {{{siteHeader}}}
+  <main class="wrap not-found-main" id="tresc">
+    <p class="not-found-code"><span class="marker">404</span></p>
+    <h1>{{notFoundTitle}}</h1>
+    <p>{{notFoundDescription}}</p>
+    <a class="btn btn-primary" href="{{homeHref}}"><span aria-hidden="true">←</span> {{privacyHome}}</a>
+  </main>
+</body>
+</html>

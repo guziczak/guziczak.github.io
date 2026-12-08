@@ -1,0 +1,24 @@
+<a class="skip-link" href="#tresc">{{skip}}</a>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7.8 3H4.5C3.7 3 3 3.7 3 4.5 3 13.6 10.4 21 19.5 21c.8 0 1.5-.7 1.5-1.5v-3.3l-4.2-1.7-2.1 2.1a14.2 14.2 0 0 1-7.3-7.3l2.1-2.1L7.8 3Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 13a9 9 0 0 1-9.8-9.8A9 9 0 1 0 20.8 13Z"/></symbol>
+</svg>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="{{brandHref}}" aria-label="{{brandLabel}}">
+      <span class="brand-mark" aria-hidden="true"><img src="{{root}}assets/logo-cztery-lapy-male.svg" width="75" height="28" alt="Cztery Łapy i Ty"></span>
+      <span>Cztery Łapy i Ty</span>
+    </a>
+    <nav class="site-nav" aria-label="{{navLabel}}">
+      <a href="{{sectionPrefix}}#uslugi">{{navServices}}</a>
+      <a href="{{sectionPrefix}}#przypomnienie">{{navReminder}}</a>
+      <a href="{{sectionPrefix}}#dojazd">{{navDirections}}</a>
+    </nav>
+    <div class="header-tools">
+      <a class="header-call" href="{{phoneHref}}" aria-label="{{call}}: {{phoneDisplay}}"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>{{phoneDisplay}}</span></a>
+      <a class="tool" href="{{otherHref}}" hreflang="{{otherLang}}" lang="{{otherLang}}" aria-label="{{langSwitchLabel}}" title="{{langSwitchLabel}}" data-language-link>{{otherLangText}}</a>
+      <button class="tool theme-toggle" type="button" data-theme-toggle aria-label="{{themeLabel}}" hidden><svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>

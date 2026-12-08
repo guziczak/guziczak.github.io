@@ -132,6 +132,7 @@ body { margin: 0; background: var(--desk); color: var(--ink); font: 500 1rem/1.6
 }
 @media screen and (max-width: 719px) {
   body::before { opacity: calc(var(--wallpaper-opacity) * .55); }
+  .home-page::before { mask-image: none; }
 }
 @media screen and (min-width: 1680px) {
   body::before { background-size: 620px auto; background-position-x: calc(50% + 310px); }
@@ -162,7 +163,19 @@ button { cursor: pointer; }
 .header-inner { display: flex; align-items: center; gap: 10px; padding-block: 12px; }
 .header-call { display: none; }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font: 800 1.3125rem/1.1 var(--display); font-stretch: 90%; text-decoration: none; white-space: nowrap; }
-.brand-mark { display: block; flex: none; width: 75px; height: auto; }
+.brand-mark { display: block; flex: none; width: 75px; --logo: url("assets/logo-cztery-lapy-male.svg"); }
+.brand-mark img, .footer-logo img { width: 100%; height: auto; }
+/* Paint the silhouette with the page's ink even when an external SVG uses a different theme. */
+@media screen and (forced-colors: none) {
+  @supports (mask-image: url("")) or (-webkit-mask-image: url("")) {
+    .brand-mark, .footer-logo {
+      background-color: var(--ink);
+      -webkit-mask: var(--logo) center / contain no-repeat;
+      mask: var(--logo) center / contain no-repeat;
+    }
+    .brand-mark img, .footer-logo img { opacity: 0; }
+  }
+}
 .site-nav { display: none; }
 .header-tools { display: flex; gap: 6px; margin-left: auto; }
 .tool { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--edge); border-radius: 11px; background: var(--paper); font: 700 .8125rem/1 var(--mono); text-decoration: none; }
@@ -172,6 +185,9 @@ button { cursor: pointer; }
 /* ---------- Sheets ---------- */
 .bento { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); padding-bottom: 20px; }
 .tile { position: relative; min-width: 0; padding: var(--pad); border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--paper); overflow: hidden; }
+@media screen and (max-width: 719px) {
+  .bento > .tile { background-color: color-mix(in srgb, var(--paper) 70%, transparent); }
+}
 /* Each sheet is a numbered rubric (01 · Godziny przyjęć …). The numbers are in the markup:
    CSS counters would restart inside the sheets that are container-query containers. */
 .tile-label { margin-bottom: 12px; }
@@ -304,14 +320,13 @@ html:not(.js) .stamp { display: none; }
 .text-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font-weight: 700; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 
 /* ---------- Reminder: an entry for your own calendar ---------- */
-.t-reminder { container-type: inline-size; display: grid; overflow: visible; }
+.t-reminder { container-type: inline-size; align-self: start; overflow: visible; }
 /* While the calendar hangs over the edge of this sheet, the sheet lies on top of its neighbours. */
 .t-reminder[data-calendar-open] { z-index: 5; }
-.reminder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
-/* When the row is taller than the form, the entry and the buttons settle at the bottom. */
+.reminder { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 24px; }
 .reminder-copy, #reminder-form { display: flex; flex-direction: column; }
 .reminder-copy .tile-lead { margin-bottom: 18px; }
-.preview { display: grid; gap: 12px; margin-top: auto; }
+.preview { display: grid; gap: 12px; }
 /* The date one digit per box, as on a paper form. The boxes can be written in: an unseen
    field lies over them and takes the click, the tap and the keys (see site.js). */
 .comb-field { position: relative; justify-self: start; max-width: 100%; }
@@ -335,7 +350,7 @@ html:not(.js) .stamp { display: none; }
 .privacy { display: flex; gap: 10px; margin-top: 14px; color: var(--ink-soft); font-size: .875rem; line-height: 1.5; }
 .privacy .icon { margin-top: 1px; }
 #reminder-form { gap: 14px; }
-.reminder-actions { display: grid; gap: 10px; margin-top: auto; }
+.reminder-actions { display: grid; gap: 10px; }
 /* Without the script the reminder cannot work, so only its explanation is shown. */
 html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display: none; }
 .fields-row { display: grid; gap: 14px; }
@@ -461,7 +476,7 @@ html:not(.js) .map-consent { display: none; }
 /* ---------- Footer and dock ---------- */
 .site-footer { padding: 4px 0 104px; color: var(--ink-soft); font-size: .875rem; line-height: 1.6; }
 .footer-grid { display: grid; gap: 12px; padding-top: 18px; border-top: 1.5px solid var(--edge); }
-.footer-logo { display: block; width: 265px; max-width: 100%; height: auto; margin: 0 0 10px; }
+.footer-logo { display: block; width: 265px; max-width: 100%; margin: 0 0 10px; --logo: url("assets/logo-cztery-lapy.svg"); }
 .dock { position: fixed; z-index: 20; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 6px; padding: 6px; border-radius: 16px; background: var(--dock); color: var(--enamel); box-shadow: 0 10px 30px rgb(9 26 18 / .35); --focus: var(--enamel); }
 .dock a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 11px; font-size: .8125rem; font-weight: 800; line-height: 1.2; text-decoration: none; }
 /* The main action is marked with a highlighter. */
@@ -566,23 +581,43 @@ html:not(.js) .map-consent { display: none; }
   .service:not([open]) .service-body { visibility: hidden; transition: visibility 0s .32s; }
 }
 
-/* ---------- Privacy policy ---------- */
-.policy-page::before { opacity: calc(var(--wallpaper-opacity) * .35); }
-.policy-page .wrap { max-width: 52rem; }
-.policy-page .header-tools { margin-left: auto; }
-.policy-main { padding-block: 12px clamp(2rem, 5vw, 4rem); }
-.policy-sheet { padding: clamp(1.25rem, 5vw, 3.75rem); border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--paper); overflow-wrap: anywhere; }
-.policy-sheet h1 { margin-block: 8px clamp(1.5rem, 3vw, 2.5rem); font: 800 clamp(2.375rem, 5.5vw, 3.75rem)/1.04 var(--display); font-stretch: 86%; letter-spacing: -.025em; }
-.policy-sheet h2 { margin-bottom: .5rem; font: 750 clamp(1.25rem, 2.5vw, 1.625rem)/1.22 var(--display); }
-.policy-sheet section { padding-block: 1.25rem; border-top: 1px solid var(--rule); }
-.policy-sheet section:last-child { padding-bottom: 0; }
-.policy-sheet section > a { display: inline-block; margin-top: .5rem; }
-.policy-sheet section > a + p, .policy-sheet p + p { margin-top: .65rem; }
-.policy-sheet a { text-underline-offset: .17em; }
-.policy-home { display: inline-flex; gap: .45em; align-items: center; min-height: 44px; font-size: .9375rem; font-weight: 700; }
-.policy-home span { text-decoration: none; }
-.policy-sheet ul { margin-top: .625rem; padding-left: 1.35rem; list-style: disc; }
-.policy-sheet li + li { margin-top: .375rem; }
+/* ---------- Privacy policy and missing pages ---------- */
+.policy-page { --reading-width: 66rem; }
+.not-found-page { --reading-width: 40rem; min-height: 100svh; }
+:is(.policy-page, .not-found-page)::before {
+  mask-image: linear-gradient(90deg, #000, transparent max(0px, calc((100% - var(--reading-width)) / 2)), transparent min(100%, calc((100% + var(--reading-width)) / 2)), #000);
+}
+.policy-main, .not-found-main {
+  width: min(100% - 40px, var(--reading-width));
+  overflow-wrap: anywhere;
+}
+.policy-main { padding-block: clamp(1.5rem, 4.5vw, 4rem); }
+.policy-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: clamp(1.25rem, 3vw, 2rem); }
+.policy-heading h1, .not-found-main h1 { font: 800 clamp(2rem, 3.5vw, 2.875rem)/1.08 var(--display); font-stretch: 90%; letter-spacing: -.025em; text-wrap: balance; }
+.policy-main section { display: grid; align-items: start; gap: .625rem; padding-block: clamp(1.25rem, 2.8vw, 2rem); border-top: 1px solid var(--edge); }
+.policy-main h2 { font: 800 clamp(1.2rem, 2vw, 1.5rem)/1.24 var(--display); }
+.policy-main section div { max-width: 68ch; }
+.policy-main section div > * + * { margin-top: .75rem; }
+.policy-main section a { text-underline-offset: .17em; }
+.policy-main section div > a { display: inline-block; }
+.policy-main ul { padding-left: 1.35rem; list-style: disc; }
+.policy-main li + li { margin-top: .375rem; }
+.policy-main > .policy-home { margin-top: 1rem; }
+.not-found-main { display: grid; justify-items: start; align-content: center; gap: 1rem; min-height: calc(85svh - 68px); padding-block: clamp(2.5rem, 8vw, 6rem); }
+.not-found-code { font: 800 clamp(4.5rem, 10vw, 7.5rem)/1 var(--display); font-stretch: 86%; letter-spacing: -.04em; }
+.not-found-main > .btn { margin-top: .75rem; }
+@media (min-width: 50rem) {
+  .policy-main section { grid-template-columns: minmax(0, 1fr) minmax(0, 2.35fr); gap: clamp(2rem, 5vw, 4.5rem); }
+}
+@media (max-width: 959px) {
+  :is(.policy-page, .not-found-page) .header-inner { flex-wrap: wrap; row-gap: 2px; padding-bottom: 3px; }
+  :is(.policy-page, .not-found-page) .site-nav { display: flex; order: 1; flex-basis: 100%; gap: clamp(.25rem, 2vw, 1rem); }
+  :is(.policy-page, .not-found-page) .site-nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .5rem; border-radius: 8px; font-size: .9375rem; font-weight: 700; text-decoration: none; }
+  :is(.policy-page, .not-found-page) .site-nav a:hover { background: var(--paper); }
+}
+@media (min-width: 720px) and (max-width: 959px) {
+  .policy-main :is(section, h1) { scroll-margin-top: 2.75rem; }
+}
 
 /* ---------- Print ---------- */
 @media print {
@@ -596,7 +631,6 @@ html:not(.js) .map-consent { display: none; }
   .headline, .headline[data-compact] { font-size: 2.4rem; }
   .site-footer { padding-bottom: 0; }
   .policy-main { padding: 0; }
-  .policy-sheet { padding: 0; border: 0; }
   .policy-home { display: none; }
-  .policy-sheet h2 { break-after: avoid; }
+  .policy-main h2 { break-after: avoid; }
 }

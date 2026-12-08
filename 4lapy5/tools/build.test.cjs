@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { build, hourGroups } = require('./build.cjs');
+const { build, render, hourGroups } = require('./build.cjs');
 const site = require('../site.js');
 
 const root = path.join(__dirname, '..');
@@ -18,6 +18,31 @@ const content = JSON.parse(disk('src/content.json'));
 const css = disk('styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
 const LANGUAGES = { pl: 'index.html', en: 'en/index.html' };
 const PRIVACY = { pl: 'polityka-prywatnosci/index.html', en: 'en/privacy-policy/index.html' };
+const NOT_FOUND = { pl: '404.html', en: 'en/404.html' };
+
+const pageUrl = (file, siteUrl = content.shared.siteUrl) => new URL(file.replace(/index\.html$/, ''), siteUrl).href;
+const attribute = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
+const hasClass = (tag, name) => (attribute(tag, 'class') || '').split(/\s+/).includes(name);
+function anchors(html, base) {
+  return (html.match(/<a\b[^>]*>/g) || []).map(tag => ({
+    tag, href: new URL(attribute(tag, 'href').replace(/&amp;/g, '&'), base).href
+  }));
+}
+
+function checkSubpageNavigation(html, documentUrl, home, otherLanguagePage) {
+  const header = /<header\b[^>]*>([\s\S]*?)<\/header>/.exec(html)[1];
+  const links = anchors(header, documentUrl);
+  assert.equal(links.find(link => hasClass(link.tag, 'brand'))?.href, home, 'logo returns to the localised home page');
+  assert.equal(links.find(link => hasClass(link.tag, 'header-call'))?.href, content.shared.phoneHref);
+  assert.equal(links.find(link => link.tag.includes('data-language-link'))?.href, otherLanguagePage);
+  assert.match(header, /<button\b[^>]*data-theme-toggle\b/);
+  const nav = /<nav\b[^>]*>([\s\S]*?)<\/nav>/.exec(header)[1];
+  assert.deepEqual(anchors(nav, documentUrl).map(link => link.href),
+    ['uslugi', 'przypomnienie', 'dojazd'].map(id => home + '#' + id));
+  const main = /<main\b[^>]*>([\s\S]*?)<\/main>/.exec(html)[1];
+  const primary = anchors(main, documentUrl).find(link => hasClass(link.tag, 'btn-primary'));
+  assert.equal(primary?.href, home, 'main action returns to the localised home page');
+}
 
 // Attributes whose values are translated or language-specific; everything else is structure.
 const TEXT_ATTRIBUTES = new Set(['aria-label', 'title', 'alt', 'content', 'placeholder', 'lang', 'hreflang', 'href', 'src', 'srcset',
@@ -48,7 +73,7 @@ test('the generated pages on disk are current', () => {
 });
 
 test('Polish and English pages share one structure', () => {
-  for (const pair of [LANGUAGES, PRIVACY]) {
+  for (const pair of [LANGUAGES, PRIVACY, NOT_FOUND]) {
     const pl = skeleton(pages[pair.pl]);
     const en = skeleton(pages[pair.en]);
     assert.deepEqual(pl, en, pair.pl);
@@ -56,32 +81,21 @@ test('Polish and English pages share one structure', () => {
 });
 
 test('each home footer links to a standalone privacy page in its language', () => {
-  const url = file => new URL(file.replace(/index\.html$/, ''), content.shared.siteUrl).href;
-  const destinations = (html, base) => [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)]
-    .map(match => new URL(match[1], base).href);
   for (const [language, file] of Object.entries(PRIVACY)) {
     const html = pages[file];
     const home = LANGUAGES[language];
     const footer = pages[home].match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)[0];
-    assert.ok(destinations(footer, url(home)).includes(url(file)), `${home}: footer points to ${file}`);
+    assert.ok(anchors(footer, pageUrl(home)).some(link => link.href === pageUrl(file)), `${home}: footer points to ${file}`);
     assert.doesNotMatch(footer, /<details\b|uodo\.gov\.pl/i, `${home}: the privacy notice is on its own page`);
-    const anchors = html.match(/<a\b[^>]*>/g);
-    for (const className of ['brand', 'policy-home']) {
-      const link = anchors.find(tag => tag.includes(`class="${className}"`)) || '';
-      assert.deepEqual(destinations(link, url(file)), [url(home)], `${file}: ${className} links back to its home page`);
-    }
     const other = PRIVACY[language === 'pl' ? 'en' : 'pl'];
-    const languageLink = anchors.find(tag => tag.includes('data-language-link')) || '';
-    assert.deepEqual(destinations(languageLink, url(file)), [url(other)], `${file}: link to the other language`);
+    checkSubpageNavigation(html, pageUrl(file), pageUrl(home), pageUrl(other));
     const metadata = html.match(/<link\b[^>]+>/g) || [];
-    assert.ok(metadata.some(tag => tag.includes('rel="canonical"') && tag.includes(`href="${url(file)}"`)));
+    assert.ok(metadata.some(tag => tag.includes('rel="canonical"') && tag.includes(`href="${pageUrl(file)}"`)));
     for (const [lang, dest] of Object.entries({ ...PRIVACY, 'x-default': PRIVACY.pl })) {
-      assert.ok(metadata.some(tag => tag.includes('rel="alternate"') && tag.includes(`hreflang="${lang}"`) && tag.includes(`href="${url(dest)}"`)));
+      assert.ok(metadata.some(tag => tag.includes('rel="alternate"') && tag.includes(`hreflang="${lang}"`) && tag.includes(`href="${pageUrl(dest)}"`)));
     }
     assert.doesNotMatch(html, /<iframe\b|id="reminder-form"/, file);
-    assert.match(html, /<body class="policy-page">/);
-    assert.match(html, /<button\b[^>]*data-theme-toggle\b/);
-    const script = new URL(/<script src="([^"]+)"/.exec(html)[1], url(file));
+    const script = new URL(/<script src="([^"]+)"/.exec(html)[1], pageUrl(file));
     script.search = '';
     assert.equal(script.href, new URL('site.js', content.shared.siteUrl).href);
     const rights = /<section id="prawa">[\s\S]*?<ul>([\s\S]+?)<\/ul>/.exec(html)[1];
@@ -90,14 +104,54 @@ test('each home footer links to a standalone privacy page in its language', () =
   }
 });
 
-test('a privacy page restores and toggles the theme without starting the home page controls', () => {
+test('not-found pages keep valid navigation and assets when served at a missing URL', () => {
+  for (const siteUrl of ['https://guziczak.github.io/4lapy5/', 'https://czterylapyity.pl/']) {
+    const output = build(siteUrl);
+    for (const [language, file] of Object.entries(NOT_FOUND)) {
+      const html = output[file];
+      assert.equal(typeof html, 'string', `${siteUrl}${file} generated`);
+      assert.equal(html, render(language, 'notFound', siteUrl));
+      assert.match(html, new RegExp(`<html lang="${language}"`));
+      assert.match(html, /\b404\b/);
+      assert.match(html, /<meta\b(?=[^>]*name="robots")(?=[^>]*content="[^"]*\bnoindex\b)[^>]*>/i);
+      const home = pageUrl(LANGUAGES[language], siteUrl);
+      const peer = pageUrl(NOT_FOUND[language === 'pl' ? 'en' : 'pl'], siteUrl);
+      for (const missing of ['brak/poziom/strona/', 'brak/poziom/plik.html?jazda=1']) {
+        const request = new URL(missing, home);
+        const baseTag = html.match(/<base\b[^>]*>/i)?.[0];
+        const base = baseTag ? new URL(attribute(baseTag, 'href'), request) : request;
+        checkSubpageNavigation(html, base, home, peer);
+        const skip = anchors(html, base).find(link => hasClass(link.tag, 'skip-link'));
+        assert.equal(skip?.href, request.href + '#tresc', `${request}: skip link stays on the error page`);
+        const canonical = (html.match(/<link\b[^>]+>/g) || []).find(tag => attribute(tag, 'rel') === 'canonical');
+        if (canonical) assert.notEqual(new URL(attribute(canonical, 'href'), base).pathname, request.pathname);
+        const required = new Set(['styles.css', 'site.js', 'assets/favicon.svg', 'assets/logo-cztery-lapy-male.svg']);
+        for (const tag of html.match(/<(?:link|script|img|source)\b[^>]*>/g) || []) {
+          const href = attribute(tag, 'src') || attribute(tag, 'srcset') ||
+            (['stylesheet', 'icon', 'preload'].includes(attribute(tag, 'rel')) && attribute(tag, 'href'));
+          if (!href) continue;
+          const url = new URL(href, base);
+          url.search = '';
+          assert.ok(url.href.startsWith(siteUrl), `${request}: ${href} stays on this deployment`);
+          const localFile = url.href.slice(siteUrl.length);
+          assert.ok(fs.statSync(path.join(root, localFile), { throwIfNoEntry: false })?.isFile(), `${request}: ${href} resolves to a file`);
+          required.delete(localFile);
+        }
+        assert.deepEqual([...required], [], `${request}: all required assets resolve`);
+      }
+    }
+  }
+});
+
+for (const file of [PRIVACY.en, NOT_FOUND.en]) test(`${file} restores and toggles the theme without starting the home page controls`, () => {
+  const bodyClasses = attribute(pages[file].match(/<body\b[^>]*>/)[0], 'class').split(/\s+/);
   const rootElement = { lang: 'en', dataset: {}, classList: { add() {} } };
   const storage = new Map([['4lapy5-theme', 'dark']]);
   const button = { dataset: {}, hidden: true, setAttribute() {}, addEventListener(event, callback) { this[event] = callback; } };
   const document = {
     readyState: 'complete',
     documentElement: rootElement,
-    body: { classList: { contains: name => name === 'policy-page' } },
+    body: { classList: { contains: name => bodyClasses.includes(name) } },
     querySelector: selector => selector === '[data-theme-toggle]' ? button : null,
     querySelectorAll: () => []
   };
@@ -145,12 +199,15 @@ test('ids are unique and every in-page reference resolves', () => {
 
 test('every local file a page or the stylesheet points to exists, and nothing in assets is orphaned', () => {
   const referenced = new Set();
+  const siteRoot = new URL(content.shared.siteUrl);
   for (const [file, html] of Object.entries(pages)) {
-    const base = path.posix.dirname(file);
-    const urls = [...html.matchAll(/\s(?:src|href|srcset)="([^"#]+)"/g)].map(match => match[1])
-      .filter(url => !/^(?:[a-z]+:|\/\/)/i.test(url) && !url.endsWith('/'));
+    const urls = [...html.matchAll(/\s(?:src|href|srcset)="([^"]+)"/g)].map(match => match[1]);
     for (const url of urls) {
-      const target = path.posix.normalize(path.posix.join(base, url.split('?')[0]));
+      if (url.startsWith('#')) continue;
+      const targetUrl = new URL(url, pageUrl(file));
+      if (targetUrl.origin !== siteRoot.origin || targetUrl.pathname.endsWith('/')) continue;
+      assert.ok(targetUrl.pathname.startsWith(siteRoot.pathname), `${file}: ${url} is inside the site`);
+      const target = targetUrl.pathname.slice(siteRoot.pathname.length);
       assert.ok(fs.existsSync(path.join(root, target)), `${file}: ${url} does not exist`);
       referenced.add(target);
     }
@@ -180,10 +237,14 @@ test('the page shows the opening hours that the status logic uses', () => {
     // The header that stays in view on wide screens carries the phone number.
     const header = /<header class="site-header">[\s\S]*?<\/header>/.exec(html)[0];
     assert.ok(header.includes(`class="header-call" href="${content.shared.phoneHref}"`), `${file}: phone link in the header`);
+    const fallback = /<p\b[^>]*data-status-headline\b[^>]*>([\s\S]*?)<\/p>/.exec(html)[1];
+    const saturday = language === 'pl' ? /sobot\S*\s+10(?::00)?–14(?::00)?\b/i : /Saturday\s+10:00–14:00\b/i;
+    assert.match(fallback, saturday, `${file}: Saturday hours before the status script runs`);
+    const rows = new Map([...html.matchAll(/<div data-hours-days="([^"]+)"><dt>[^<]+<\/dt><dd>([^<]+)<\/dd><\/div>/g)]
+      .map(match => [match[1], match[2]]));
     for (const group of hourGroups()) {
       const value = group.hours ? `${clock(group.hours[0])}–${clock(group.hours[1])}` : content[language].closedWord;
-      assert.ok(html.includes(`data-hours-days="${group.days.join(' ')}"`), `${file}: row for days ${group.days}`);
-      assert.ok(html.includes(`<dd>${value}</dd>`), `${file}: ${value}`);
+      assert.equal(rows.get(group.days.join(' ')), value, `${file}: hours for days ${group.days}`);
     }
     const data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
     const open = data.openingHoursSpecification.flatMap(spec => spec.dayOfWeek.map(day => `${day} ${spec.opens}-${spec.closes}`));
