@@ -56,6 +56,7 @@
 /* Plain values are the light theme and the fallback for browsers without light-dark(). */
 :root {
   --desk: #efe8d6;
+  --wallpaper-opacity: .68;
   --paper: #fffdf5;
   --bottle-green: #003024;
   --ink: var(--bottle-green);
@@ -98,10 +99,10 @@
     --night-map-filter: invert(.92) hue-rotate(180deg) brightness(.97) saturate(.85) contrast(.94);
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) { --map-filter: var(--night-map-filter); }
+    :root:not([data-theme='light']) { --map-filter: var(--night-map-filter); --wallpaper-opacity: .5; }
   }
   :root[data-theme='light'] { color-scheme: light; }
-  :root[data-theme='dark'] { color-scheme: dark; --map-filter: var(--night-map-filter); }
+  :root[data-theme='dark'] { color-scheme: dark; --map-filter: var(--night-map-filter); --wallpaper-opacity: .5; }
 }
 @media (min-width: 720px) {
   :root { --radius: 18px; --gap: 16px; --pad: 28px; }
@@ -113,6 +114,29 @@
    of the bottom bar, which covers 78px of a phone screen. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding: 12px 0 calc(88px + env(safe-area-inset-bottom, 0px)); }
 body { margin: 0; background: var(--desk); color: var(--ink); font: 500 1rem/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+@media screen {
+  body { position: relative; isolation: isolate; }
+  body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    /* Three repeats span the 1240px grid, placing dogs along both outer edges. */
+    background: url(assets/dogs-and-stars.webp) center 70px / 413.333px auto repeat;
+    opacity: var(--wallpaper-opacity);
+    /* Soften fragments of the illustrations in the narrow gaps between cards. */
+    --gutter: max(0px, calc(50% - 620px));
+    mask-image: linear-gradient(90deg, #000 var(--gutter), #0005 calc(var(--gutter) + 32px), #0005 calc(100% - var(--gutter) - 32px), #000 calc(100% - var(--gutter)));
+  }
+  .site-header, .site-footer { background-color: var(--desk); }
+}
+@media screen and (max-width: 719px) {
+  body::before { opacity: calc(var(--wallpaper-opacity) * .55); }
+}
+@media screen and (min-width: 1680px) {
+  body::before { background-size: 620px auto; background-position-x: calc(50% + 310px); }
+}
 h1, h2, h3, p, ul, ol, dl, dd, figure, address { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 address { font-style: normal; }
