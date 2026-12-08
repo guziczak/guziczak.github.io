@@ -60,7 +60,7 @@ Godziny otwarcia są zapisane raz, w tablicy `HOURS` w `site.js`. Z niej powstaj
 ## Dane i prywatność
 
 - Projekt poglądowy: `noindex, nofollow` i wyjaśnienie w stopce (bez paska na górze strony). Godziny, usługi, ocena Google i dane kontaktowe pochodzą z publicznych źródeł (październik 2026) i wymagają potwierdzenia przez przychodnię.
-- W nagłówku i kaflu „Kto leczy” są sylwetki psa i kota stykających się łapami, odtworzone z bocznego szyldu przychodni. W stopce widnieje kontur zwierząt i oryginalny napis z szyldu nad wejściem. Jeśli przychodnia dostarczy portret, można go wstawić do elementu `.avatar` w `src/page.html`.
+- W nagłówku są sylwetki psa i kota stykających się łapami, odtworzone z bocznego szyldu przychodni. W stopce widnieje kontur zwierząt i oryginalny napis z szyldu nad wejściem. W kaflu „Kto leczy” podpis nawiązuje do pieczątki lekarki. Nazwisko zapisano pogrubioną kursywą, a zawód i specjalizację wyśrodkowano pod spodem.
 - Brak analityki i własnych ciasteczek; fonty są lokalne. Strona sama z siebie nie łączy się z żadnym zewnętrznym serwerem. Do Google prowadzą tylko rzeczy wybrane przez użytkownika: linki (trasa, opinie, szablon wydarzenia w Kalendarzu Google) oraz mapa Google, która wczytuje się dopiero po odhaczeniu zgody — wtedy Google poznaje adres IP i może zapisać własne pliki cookie. Ramka mapy ma `referrerpolicy="no-referrer"`. Plik `.ics` powstaje lokalnie.
 - W `localStorage` zapisywany jest wyłącznie wybór motywu.
 

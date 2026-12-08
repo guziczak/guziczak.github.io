@@ -426,11 +426,11 @@ html:not(.js) .map-consent { display: none; }
 /* ---------- Who treats, contact ---------- */
 .t-vet { display: flex; flex-direction: column; gap: 14px; }
 .t-vet .tile-label { margin-bottom: 0; }
-.vet-head { display: flex; align-items: center; gap: 14px; }
-.avatar { display: grid; place-items: center; flex: none; width: 68px; height: 68px; border: 1.5px solid var(--ink); border-radius: 50%; }
-.avatar img { display: block; width: 54px; height: auto; }
-.vet-name { font: 800 1.625rem/1.1 var(--display); font-stretch: 86%; }
-.vet-name span { display: block; margin-top: 5px; color: var(--ink-soft); font: 500 .9375rem/1.35 var(--sans); }
+.vet-signature { margin-block: auto; padding-block: 1rem; text-align: center; font-family: Calibri, Carlito, 'Trebuchet MS', var(--sans); text-wrap: balance; }
+.vet-name { font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem); font-style: italic; font-weight: 700; line-height: 1.15; }
+.vet-role { margin-top: .2em; font-size: 1.25rem; font-weight: 400; line-height: 1.25; letter-spacing: .045em; text-transform: uppercase; }
+.vet-specialty { margin-top: .2em; font-size: 1.0625rem; font-weight: 400; line-height: 1.3; }
+.vet-text { border-top: 1px solid var(--rule); padding-top: 12px; }
 .t-contact .tile-label { margin-bottom: 0; }
 .rubric { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 8px; min-height: 50px; padding-top: 16px; text-decoration: none; }
 .rubric b { font-weight: 700; overflow-wrap: anywhere; text-align: right; }
