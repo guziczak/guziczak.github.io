@@ -1,6 +1,6 @@
 'use strict';
 
-// Builds index.html (PL) and en/index.html (EN) from src/page.html and src/content.json.
+// Builds the Polish and English home and privacy pages from src/.
 // Usage: node 4lapy5/tools/build.cjs
 // No dependencies. Opening hours come from site.js, so the page, the status logic and the
 // structured data cannot drift apart. Asset versions are content hashes: no manual bumps.
@@ -10,7 +10,10 @@ const crypto = require('node:crypto');
 const site = require('../site.js');
 
 const root = path.join(__dirname, '..');
-const OUTPUTS = { pl: 'index.html', en: 'en/index.html' };
+const ROUTES = {
+  home: { pl: '', en: 'en/' },
+  privacy: { pl: 'polityka-prywatnosci/', en: 'en/privacy-policy/' }
+};
 const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
 const SCHEMA_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -96,31 +99,50 @@ function jsonLd(shared, pageUrl) {
   }).replace(/</g, '\\u003c');
 }
 
-function render(language) {
+function relativeDirectory(from, to) {
+  const relative = path.posix.relative(from || '.', to || '.');
+  return relative ? relative + '/' : './';
+}
+
+function render(language, page = 'home') {
   const content = JSON.parse(read('src/content.json'));
   const copy = content[language];
-  if (!copy) throw new Error(`Unknown language "${language}"`);
-  const english = language === 'en';
-  const pageUrl = content.shared.siteUrl + (english ? 'en/' : '');
+  if (!Object.hasOwn(ROUTES, page)) throw new Error(`Unknown page "${page}"`);
+  const routes = ROUTES[page];
+  if (!Object.hasOwn(routes, language)) throw new Error(`Unknown language "${language}"`);
+  const directory = routes[language];
+  const otherLang = language === 'en' ? 'pl' : 'en';
+  const pageUrl = content.shared.siteUrl + directory;
   const values = {
     ...content.shared, ...copy,
     lang: language,
-    root: english ? '../' : '',
+    root: directory ? relativeDirectory(directory, '') : '',
     pageUrl,
-    otherLang: english ? 'pl' : 'en',
-    otherHref: english ? '../' : 'en/',
+    otherLang,
+    otherHref: relativeDirectory(directory, routes[otherLang]),
+    homeHref: relativeDirectory(directory, ROUTES.home[language]),
+    privacyHref: relativeDirectory(directory, ROUTES.privacy[language]),
+    plPrivacyUrl: content.shared.siteUrl + ROUTES.privacy.pl,
+    enPrivacyUrl: content.shared.siteUrl + ROUTES.privacy.en,
     cssVersion: version('styles.css'),
     jsVersion: version('site.js'),
-    faviconVersion: version('assets/favicon.svg'),
-    weekStrip: weekStrip(copy),
-    hoursList: hoursList(copy),
-    servicesHtml: services(copy),
-    combHtml: comb(copy),
-    calendarWeekdays: calendarWeekdays(copy),
-    jsonLd: jsonLd(content.shared, pageUrl)
+    faviconVersion: version('assets/favicon.svg')
   };
+  if (page === 'home') {
+    Object.assign(values, {
+      weekStrip: weekStrip(copy),
+      hoursList: hoursList(copy),
+      servicesHtml: services(copy),
+      combHtml: comb(copy),
+      calendarWeekdays: calendarWeekdays(copy),
+      jsonLd: jsonLd(content.shared, pageUrl)
+    });
+  } else {
+    values.privacyRightsHtml = copy.privacyRightsList.map(right => `<li>${escapeHtml(right)}</li>`).join('\n            ');
+  }
   // {{key}} is escaped text; {{{key}}} is markup produced by the helpers above.
-  return read('src/page.html').replace(/\{\{\{(\w+)\}\}\}|\{\{(\w+)\}\}/g, (match, markup, text) => {
+  const template = page === 'home' ? 'src/page.html' : 'src/privacy.html';
+  return read(template).replace(/\{\{\{(\w+)\}\}\}|\{\{(\w+)\}\}/g, (match, markup, text) => {
     const key = markup || text;
     if (typeof values[key] !== 'string') throw new Error(`Missing text "${key}" for "${language}"`);
     return markup ? values[key] : escapeHtml(values[key]);
@@ -128,7 +150,13 @@ function render(language) {
 }
 
 function build() {
-  return Object.fromEntries(Object.entries(OUTPUTS).map(([language, file]) => [file, render(language)]));
+  const pages = {};
+  for (const [page, routes] of Object.entries(ROUTES)) {
+    for (const [language, directory] of Object.entries(routes)) {
+      pages[directory + 'index.html'] = render(language, page);
+    }
+  }
+  return pages;
 }
 
 if (require.main === module) {

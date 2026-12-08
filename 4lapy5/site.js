@@ -887,6 +887,7 @@
 
   function start() {
     initTheme();
+    if (document.body.classList.contains('policy-page')) return;
     paintStatus();
     initReminder();
     initWeekTips();

@@ -7,6 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const { build, hourGroups } = require('./build.cjs');
 const site = require('../site.js');
 
@@ -16,6 +17,7 @@ const pages = build();
 const content = JSON.parse(disk('src/content.json'));
 const css = disk('styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
 const LANGUAGES = { pl: 'index.html', en: 'en/index.html' };
+const PRIVACY = { pl: 'polityka-prywatnosci/index.html', en: 'en/privacy-policy/index.html' };
 
 // Attributes whose values are translated or language-specific; everything else is structure.
 const TEXT_ATTRIBUTES = new Set(['aria-label', 'title', 'alt', 'content', 'placeholder', 'lang', 'hreflang', 'href', 'src', 'srcset',
@@ -46,10 +48,69 @@ test('the generated pages on disk are current', () => {
 });
 
 test('Polish and English pages share one structure', () => {
-  const pl = skeleton(pages['index.html']);
-  const en = skeleton(pages['en/index.html']);
-  assert.equal(pl.length, en.length);
-  pl.forEach((tag, index) => assert.equal(en[index], tag, `tag #${index}`));
+  for (const pair of [LANGUAGES, PRIVACY]) {
+    const pl = skeleton(pages[pair.pl]);
+    const en = skeleton(pages[pair.en]);
+    assert.deepEqual(pl, en, pair.pl);
+  }
+});
+
+test('each home footer links to a standalone privacy page in its language', () => {
+  const url = file => new URL(file.replace(/index\.html$/, ''), content.shared.siteUrl).href;
+  const destinations = (html, base) => [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)]
+    .map(match => new URL(match[1], base).href);
+  for (const [language, file] of Object.entries(PRIVACY)) {
+    const html = pages[file];
+    const home = LANGUAGES[language];
+    const footer = pages[home].match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)[0];
+    assert.ok(destinations(footer, url(home)).includes(url(file)), `${home}: footer points to ${file}`);
+    assert.doesNotMatch(footer, /<details\b|uodo\.gov\.pl/i, `${home}: the privacy notice is on its own page`);
+    const anchors = html.match(/<a\b[^>]*>/g);
+    for (const className of ['brand', 'policy-home']) {
+      const link = anchors.find(tag => tag.includes(`class="${className}"`)) || '';
+      assert.deepEqual(destinations(link, url(file)), [url(home)], `${file}: ${className} links back to its home page`);
+    }
+    const other = PRIVACY[language === 'pl' ? 'en' : 'pl'];
+    const languageLink = anchors.find(tag => tag.includes('data-language-link')) || '';
+    assert.deepEqual(destinations(languageLink, url(file)), [url(other)], `${file}: link to the other language`);
+    const metadata = html.match(/<link\b[^>]+>/g) || [];
+    assert.ok(metadata.some(tag => tag.includes('rel="canonical"') && tag.includes(`href="${url(file)}"`)));
+    for (const [lang, dest] of Object.entries({ ...PRIVACY, 'x-default': PRIVACY.pl })) {
+      assert.ok(metadata.some(tag => tag.includes('rel="alternate"') && tag.includes(`hreflang="${lang}"`) && tag.includes(`href="${url(dest)}"`)));
+    }
+    assert.doesNotMatch(html, /<iframe\b|id="reminder-form"/, file);
+    assert.match(html, /<body class="policy-page">/);
+    assert.match(html, /<button\b[^>]*data-theme-toggle\b/);
+    const script = new URL(/<script src="([^"]+)"/.exec(html)[1], url(file));
+    script.search = '';
+    assert.equal(script.href, new URL('site.js', content.shared.siteUrl).href);
+    const rights = /<section id="prawa">[\s\S]*?<ul>([\s\S]+?)<\/ul>/.exec(html)[1];
+    assert.equal([...rights.matchAll(/<li>/g)].length, content[language].privacyRightsList.length);
+    assert.match(rights, language === 'pl' ? /skarg/i : /complain/i, `${file}: right to complain`);
+  }
+});
+
+test('a privacy page restores and toggles the theme without starting the home page controls', () => {
+  const rootElement = { lang: 'en', dataset: {}, classList: { add() {} } };
+  const storage = new Map([['4lapy5-theme', 'dark']]);
+  const button = { dataset: {}, hidden: true, setAttribute() {}, addEventListener(event, callback) { this[event] = callback; } };
+  const document = {
+    readyState: 'complete',
+    documentElement: rootElement,
+    body: { classList: { contains: name => name === 'policy-page' } },
+    querySelector: selector => selector === '[data-theme-toggle]' ? button : null,
+    querySelectorAll: () => []
+  };
+  const window = {
+    location: { search: '' }, addEventListener() {},
+    localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) }
+  };
+  vm.runInNewContext(disk('site.js'), { document, window, CSS: { supports: () => true }, URLSearchParams });
+  assert.equal(rootElement.dataset.theme, 'dark');
+  assert.equal(button.hidden, false);
+  button.click();
+  assert.equal(rootElement.dataset.theme, 'light');
+  assert.equal(storage.get('4lapy5-theme'), 'light');
 });
 
 test('both languages define the same texts', () => {
@@ -79,9 +140,6 @@ test('ids are unique and every in-page reference resolves', () => {
     }
     for (const link of html.match(/<a\b[^>]*target="_blank"[^>]*>/g) || []) assert.match(link, /rel="noopener noreferrer"/);
     assert.equal((html.match(/<h1\b/g) || []).length, 1, `${file}: exactly one h1`);
-    // The header that stays in view on wide screens carries the phone number.
-    const header = /<header class="site-header">[\s\S]*?<\/header>/.exec(html)[0];
-    assert.ok(header.includes(`class="header-call" href="${content.shared.phoneHref}"`), `${file}: phone link in the header`);
   }
 });
 
@@ -98,7 +156,7 @@ test('every local file a page or the stylesheet points to exists, and nothing in
     }
   }
   for (const match of css.matchAll(/url\(([^)]*)\)/g)) {
-    const target = match[1].replace(/['"]/g, '');
+    const target = match[1].replace(/['"]/g, '').split('?')[0];
     if (target === '' || target.startsWith('data:')) continue; // feature tests and the inline pen tick
     assert.ok(fs.existsSync(path.join(root, target)), `styles.css: ${target} does not exist`);
     referenced.add(target);
@@ -106,7 +164,8 @@ test('every local file a page or the stylesheet points to exists, and nothing in
   const walk = directory => fs.readdirSync(path.join(root, directory), { withFileTypes: true })
     .flatMap(entry => entry.isDirectory() ? walk(`${directory}/${entry.name}`) : [`${directory}/${entry.name}`]);
   // The link-preview card is referenced by its absolute public URL in og:image.
-  for (const html of Object.values(pages)) {
+  for (const file of Object.values(LANGUAGES)) {
+    const html = pages[file];
     assert.ok(html.includes(`content="${content.shared.siteUrl}assets/og-card.png"`));
     referenced.add('assets/og-card.png');
   }
@@ -118,6 +177,9 @@ test('the page shows the opening hours that the status logic uses', () => {
   const clock = minutes => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   for (const [language, file] of Object.entries(LANGUAGES)) {
     const html = pages[file];
+    // The header that stays in view on wide screens carries the phone number.
+    const header = /<header class="site-header">[\s\S]*?<\/header>/.exec(html)[0];
+    assert.ok(header.includes(`class="header-call" href="${content.shared.phoneHref}"`), `${file}: phone link in the header`);
     for (const group of hourGroups()) {
       const value = group.hours ? `${clock(group.hours[0])}–${clock(group.hours[1])}` : content[language].closedWord;
       assert.ok(html.includes(`data-hours-days="${group.days.join(' ')}"`), `${file}: row for days ${group.days}`);
@@ -180,7 +242,8 @@ test('the date field can be typed and has its own calendar sheet', () => {
 });
 
 test('the boxes of the entry can be written in through a field of their own, outside the tab order', () => {
-  for (const [file, html] of Object.entries(pages)) {
+  for (const file of Object.values(LANGUAGES)) {
+    const html = pages[file];
     const boxes = /<input class="comb-input"[^>]*>/.exec(html);
     assert.ok(boxes, `${file}: the boxes have a field`);
     for (const attribute of ['type="text"', 'inputmode="numeric"', 'autocomplete="off"', 'tabindex="-1"', 'aria-labelledby="vacc-date-label"', 'data-comb-input']) {
@@ -199,7 +262,8 @@ test('the Google map waits for consent: the pages ship a local picture and an un
   assert.equal(mapUrl.origin + mapUrl.pathname, 'https://www.google.com/maps');
   assert.equal(mapUrl.searchParams.get('cid'), '9548477553031628430', 'the map opens the clinic listing');
   assert.equal(mapUrl.searchParams.get('output'), 'embed');
-  for (const [file, html] of Object.entries(pages)) {
+  for (const file of Object.values(LANGUAGES)) {
+    const html = pages[file];
     assert.doesNotMatch(html, /<iframe\b/i, `${file}: no frame exists before consent`);
     const box = /<input[^>]*data-map-consent[^>]*>/.exec(html)[0];
     assert.ok(box.includes('type="checkbox"') && !/\schecked\b/.test(box), `${file}: the consent box starts unticked`);

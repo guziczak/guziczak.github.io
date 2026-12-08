@@ -245,12 +245,10 @@
 
     <section class="tile t-vet" aria-labelledby="vet-title">
       <h2 class="tile-label" id="vet-title"><span aria-hidden="true">06 · </span>{{vetLabel}}</h2>
-      <div class="vet-signature">
-        <h3 class="vet-name">{{vetName}}</h3>
-        <p class="vet-role">{{vetRole}}</p>
-        <p class="vet-specialty">{{vetSpecialty}}</p>
-      </div>
-      <p class="vet-text">{{vetText}}</p>
+      <h3 class="tile-title">{{vetName}}</h3>
+      <p class="vet-role">{{vetRole}}</p>
+      <p class="vet-specialty">{{vetSpecialty}}</p>
+      <p class="vet-patients">{{vetText}}</p>
     </section>
 
     <section class="tile t-contact" id="kontakt" aria-labelledby="contact-title">
@@ -268,14 +266,7 @@
       <p><img class="footer-logo" src="{{root}}assets/logo-cztery-lapy.svg" width="265" height="80" alt="Cztery Łapy i Ty" loading="lazy">{{footerAddress}}</p>
       <div>
         <p id="o-projekcie">{{projectNote}}</p>
-        <details class="privacy-disclosure" id="prywatnosc-strony">
-          <summary>{{sitePrivacyTitle}}</summary>
-          <div class="privacy-copy">
-            <p>{{sitePrivacyHosting}}</p>
-            <p>{{sitePrivacyChoices}}</p>
-            <p>{{sitePrivacyRights}} <a href="{{privacyAuthorityUrl}}" rel="noreferrer">{{privacyAuthorityLabel}}</a>.</p>
-          </div>
-        </details>
+        <a id="prywatnosc-strony" href="{{privacyHref}}">{{privacyTitle}}</a>
       </div>
     </div>
   </footer>

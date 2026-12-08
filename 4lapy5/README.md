@@ -6,10 +6,10 @@ To niezależna propozycja obok `/4lapy2/`, `/4lapy3/` i `/4lapy4/`. Logika, test
 
 ## Zawartość
 
-- `src/page.html` — jedyny szablon HTML dla obu języków.
+- `src/page.html` i `src/privacy.html` — szablony strony głównej i polityki prywatności dla obu języków.
 - `src/content.json` — teksty PL i EN oraz wspólne dane (adresy URL, telefon, współrzędne).
-- `tools/build.cjs` — generuje `index.html` i `en/index.html`. Bez zależności.
-- `index.html`, `en/index.html` — **pliki generowane**; nie edytuj ich ręcznie.
+- `tools/build.cjs` — generuje stronę główną i politykę prywatności w obu językach. Bez zależności.
+- `index.html`, `en/index.html`, `polityka-prywatnosci/index.html`, `en/privacy-policy/index.html` — pliki generowane z szablonów.
 - `site.js` — status otwarcia, kalendarz świąt, pieczątka, przypomnienie o szczepieniu, etykiety słupków, przełącznik motywu. Ten sam plik działa na stronie i w testach.
 - `styles.css` — wygląd; pisany ręcznie, bez kompilacji i bez zagnieżdżeń.
 - `tools/*.test.cjs` — testy logiki i wygenerowanych stron.
@@ -20,7 +20,7 @@ To niezależna propozycja obok `/4lapy2/`, `/4lapy3/` i `/4lapy4/`. Logika, test
 
 ```
 node 4lapy5/tools/build.cjs                 # po każdej zmianie szablonu, treści, CSS lub JS
-node --test "4lapy5/tools/*.test.cjs"       # 33 testy, bez przeglądarki i sieci
+node --test "4lapy5/tools/*.test.cjs"       # testy bez przeglądarki i sieci
 python -m http.server                       # z katalogu głównego repo → http://localhost:8000/4lapy5/
 ```
 
@@ -60,7 +60,7 @@ Godziny otwarcia są zapisane raz, w tablicy `HOURS` w `site.js`. Z niej powstaj
 ## Dane i prywatność
 
 - Projekt poglądowy: `noindex, nofollow` i wyjaśnienie w stopce (bez paska na górze strony). Godziny, usługi, ocena Google i dane kontaktowe pochodzą z publicznych źródeł (październik 2026) i wymagają potwierdzenia przez przychodnię.
-- W nagłówku są sylwetki psa i kota stykających się łapami, odtworzone z bocznego szyldu przychodni. W stopce widnieje kontur zwierząt i oryginalny napis z szyldu nad wejściem. W kaflu „Kto leczy” podpis nawiązuje do pieczątki lekarki. Nazwisko zapisano pogrubioną kursywą, a zawód i specjalizację wyśrodkowano pod spodem.
+- W nagłówku są sylwetki psa i kota stykających się łapami, odtworzone z bocznego szyldu przychodni. W stopce widnieje kontur zwierząt i oryginalny napis z szyldu nad wejściem. Kafel „Kto leczy” przedstawia lekarkę, jej specjalizację oraz przyjmowanych pacjentów.
 - Brak analityki i własnych ciasteczek; fonty są lokalne. Strona sama z siebie nie łączy się z żadnym zewnętrznym serwerem. Do Google prowadzą tylko rzeczy wybrane przez użytkownika: linki (trasa, opinie, szablon wydarzenia w Kalendarzu Google) oraz mapa Google, która wczytuje się dopiero po odhaczeniu zgody — wtedy Google poznaje adres IP i może zapisać własne pliki cookie. Ramka mapy ma `referrerpolicy="no-referrer"`. Plik `.ics` powstaje lokalnie.
 - W `localStorage` zapisywany jest wyłącznie wybór motywu.
 

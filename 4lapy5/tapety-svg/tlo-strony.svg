@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="828" height="1800" viewBox="0 0 414 900">
+  <title>Psy i gwiazdki – tło strony przychodni</title>
+  <desc>Luźny, powtarzalny układ z czternastu ilustracji z tapety przychodni.</desc>
+  <defs>
+    <path id="star" d="M0,-1 .27,-.32 .96,-.3 .41,.14 .59,.84 -.03,.47 -.63,.83 -.44,.13 -.98,-.3 -.28,-.35Z" fill="#949e8d"/>
+  </defs>
+  <g>
+    <use href="#star" transform="translate(152 42) rotate(23) scale(2.4)"/>
+    <use href="#star" transform="translate(318 68) rotate(71) scale(1.7)"/>
+    <use href="#star" transform="translate(87 139) rotate(41) scale(2.8)"/>
+    <use href="#star" transform="translate(212 163) rotate(8) scale(1.8)"/>
+    <use href="#star" transform="translate(13 208) rotate(54) scale(2.1)"/>
+    <use href="#star" transform="translate(307 236) rotate(34) scale(2.5)"/>
+    <use href="#star" transform="translate(183 288) rotate(16) scale(2.0)"/>
+    <use href="#star" transform="translate(369 341) rotate(9) scale(2.6)"/>
+    <use href="#star" transform="translate(102 362) rotate(68) scale(1.7)"/>
+    <use href="#star" transform="translate(15 431) rotate(33) scale(2.1)"/>
+    <use href="#star" transform="translate(227 437) rotate(14) scale(2.4)"/>
+    <use href="#star" transform="translate(319 512) rotate(47) scale(1.9)"/>
+    <use href="#star" transform="translate(171 568) rotate(62) scale(1.6)"/>
+    <use href="#star" transform="translate(392 590) rotate(5) scale(2.7)"/>
+    <use href="#star" transform="translate(51 638) rotate(25) scale(1.9)"/>
+    <use href="#star" transform="translate(299 679) rotate(43) scale(1.6)"/>
+    <use href="#star" transform="translate(208 702) rotate(3) scale(2.8)"/>
+    <use href="#star" transform="translate(26 761) rotate(69) scale(2.2)"/>
+    <use href="#star" transform="translate(387 783) rotate(41) scale(1.9)"/>
+    <use href="#star" transform="translate(148 856) rotate(13) scale(2.6)"/>
+    <use href="#star" transform="translate(255 882) rotate(52) scale(1.8)"/>
+  </g>
+  <g>
+    <use href="03-psy-i-gwiazdki.svg#husky" transform="translate(27 18) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#mops" transform="translate(228 62) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#bialy-spaniel" transform="translate(329 128) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#chart" transform="translate(83 180) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#dalmatynczyk" transform="translate(1 257) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#wyzel" transform="translate(250 286) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#owczarek" transform="translate(290 390) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#szczenie-teriera" transform="translate(112 444) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#jamnik" transform="translate(16 525) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#border-collie" transform="translate(212 526) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#bulterier" transform="translate(342 633) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#rudy-spaniel" transform="translate(78 659) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#szczenie-retrievera" transform="translate(167 756) scale(.2913)"/>
+    <use href="03-psy-i-gwiazdki.svg#terier" transform="translate(295 806) scale(.2913)"/>
+  </g>
+</svg>
