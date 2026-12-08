@@ -195,7 +195,10 @@ test('the boxes of the entry can be written in through a field of their own, out
 });
 
 test('the Google map waits for consent: the pages ship a local picture and an unticked box', () => {
-  assert.match(content.shared.mapEmbedUrl, /^https:\/\/www\.google\.com\/maps\?q=[^&]+&z=\d+&output=embed$/);
+  const mapUrl = new URL(content.shared.mapEmbedUrl);
+  assert.equal(mapUrl.origin + mapUrl.pathname, 'https://www.google.com/maps');
+  assert.equal(mapUrl.searchParams.get('cid'), '9548477553031628430', 'the map opens the clinic listing');
+  assert.equal(mapUrl.searchParams.get('output'), 'embed');
   for (const [file, html] of Object.entries(pages)) {
     assert.doesNotMatch(html, /<iframe\b/i, `${file}: no frame exists before consent`);
     const box = /<input[^>]*data-map-consent[^>]*>/.exec(html)[0];

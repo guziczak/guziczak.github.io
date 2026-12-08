@@ -67,7 +67,7 @@ Godziny otwarcia są zapisane raz, w tablicy `HOURS` w `site.js`. Z niej powstaj
 ## Mapa i licencje
 
 - `assets/map-wysoka-base*.webp` — te same pliki co w `/4lapy3/`, wyrenderowane z danych OpenStreetMap przez `4lapy3/tools/render_map.py`. Dane © autorzy OpenStreetMap, licencja ODbL. Strona kadruje bitmapę tak, żeby jej wypalona podziałka i podpis nie były widoczne, i pokazuje własny podpis z linkiem. Pinezka leży w środku obrazu, czyli w punkcie adresowym Chabrowa 2D.
-- Mapa Google to ramka z adresem `https://www.google.com/maps?q=…&output=embed`, bez klucza API; adres jest w `src/content.json` (`mapEmbedUrl`), a język dopisuje skrypt. Ten sam wzorzec mają `/4lapy1/`, `/4lapy2/` i `/4lapy3/`.
+- Mapa Google otwiera wizytówkę przychodni po identyfikatorze firmy (`cid`). Adres ramki znajduje się w `src/content.json` (`mapEmbedUrl`), a skrypt dodaje język strony. Ocena i liczba opinii w ramce pochodzą z Google.
 - Fonty pobrano z Google Fonts; wszystkie na licencji SIL Open Font License 1.1, teksty licencji są w `assets/fonts/`.
 
 ## Obraz podglądu linku

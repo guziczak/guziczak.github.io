@@ -362,7 +362,7 @@ test('download filenames are localized and sanitized', () => {
 });
 
 test('the Google map frame is requested in the language of the page', () => {
-  const base = 'https://www.google.com/maps?q=ul.+Chabrowa+2D%2C+52-200+Wysoka&z=16&output=embed';
+  const base = require('../src/content.json').shared.mapEmbedUrl;
   assert.equal(mapEmbedSrc(base, 'pl'), `${base}&hl=pl`);
   assert.equal(mapEmbedSrc(base, 'en'), `${base}&hl=en`);
   assert.equal(mapEmbedSrc(base, 'de'), `${base}&hl=pl`);
