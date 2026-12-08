@@ -184,9 +184,10 @@ button { cursor: pointer; }
 
 /* ---------- Sheets ---------- */
 .bento { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); padding-bottom: 20px; }
+.practice-info { display: contents; }
 .tile { position: relative; min-width: 0; padding: var(--pad); border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--paper); overflow: hidden; }
 @media screen and (max-width: 719px) {
-  .bento > .tile { background-color: color-mix(in srgb, var(--paper) 70%, transparent); }
+  .bento .tile { background-color: color-mix(in srgb, var(--paper) 70%, transparent); }
 }
 /* Each sheet is a numbered rubric (01 · Godziny przyjęć …). The numbers are in the markup:
    CSS counters would restart inside the sheets that are container-query containers. */
@@ -413,7 +414,8 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 }
 
 /* ---------- Map ---------- */
-.t-map { display: flex; flex-direction: column; padding: 0; }
+.t-map { padding: 0; }
+.map-panel { min-width: 0; border-top: 2px dashed var(--edge); }
 /* The preview and Google share a frame so the consent box stays in place. */
 .map-figure { position: relative; width: 100%; aspect-ratio: 5 / 4; max-height: 76vh; max-height: 76svh; overflow: hidden; background: var(--paper); }
 /* Crop the mobile bitmap's printed scale and credit while keeping the address centred. */
@@ -426,18 +428,20 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 .plate span { font-size: .8125rem; font-weight: 700; line-height: 1.3; }
 .plate b { font: 800 2.375rem/1 var(--display); font-stretch: 86%; }
 .map-credit { position: absolute; right: 10px; bottom: 10px; padding: 3px 10px; border-radius: 6px; background: var(--paper); font-size: .8125rem; line-height: 1.5; }
-/* A perforation between the map and the address. */
-.map-bar { display: grid; gap: 16px; padding: var(--pad); border-top: 2px dashed var(--edge); }
-.map-bar .tile-label { margin-bottom: 6px; }
-.map-bar address { font: 800 1.5rem/1.15 var(--display); font-stretch: 86%; }
-.map-bar address span { display: block; margin-top: 4px; color: var(--ink-soft); font: 500 .9375rem/1.4 var(--sans); }
-.map-bar .note { max-width: 52ch; margin-top: 8px; }
+.map-copy { min-width: 0; padding: var(--pad); }
+.map-copy .tile-label { margin-bottom: 10px; }
+.map-copy address { font: 800 clamp(1.75rem, 3vw, 2.5rem)/1.1 var(--display); font-stretch: 86%; }
+.postal-city { white-space: nowrap; }
+.address-region { display: block; margin-top: 4px; color: var(--ink-soft); font: 500 1rem/1.4 var(--sans); }
+.map-copy .btn { margin: 16px 0; }
+.map-copy .note { max-width: 48ch; }
+.map-copy .note + .note { margin-top: 8px; }
 /* The Google map takes the place of the picture only after the visitor ticks the consent box. */
 .map-embed { position: absolute; inset: 0; z-index: 2; background: var(--paper); }
 .map-embed iframe { display: block; width: 100%; height: 100%; border: 0; background: white; color-scheme: only light; }
 .map-image, .map-embed iframe { filter: var(--map-filter, none); }
 .map-figure[data-google] > :not(.map-embed) { visibility: hidden; }
-.map-consent { display: grid; gap: 2px 20px; padding-bottom: 14px; border-bottom: 2px dotted var(--edge); }
+.map-consent { display: grid; gap: 2px; padding: 12px var(--pad); border-top: 1.5px solid var(--edge); }
 .map-consent .note { display: grid; max-width: 60ch; margin-top: 0; }
 /* The privacy text reserves its space while the shorter loading or active message is shown. */
 .map-consent .note > span { grid-area: 1 / 1; }
@@ -447,7 +451,7 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 .privacy-copy { display: grid; gap: .65rem; max-width: 65ch; padding: 2px 0 8px; }
 .privacy-copy a { color: var(--ink); text-underline-offset: .17em; }
 .privacy-copy ul { display: flex; flex-wrap: wrap; gap: 5px 16px; }
-.map-figure[data-google] + .map-bar .map-note-idle { visibility: hidden; }
+.map-figure[data-google] + .map-consent .map-note-idle { visibility: hidden; }
 /* A printed box, ticked by hand like the ones in the list of services. */
 .consent { position: relative; display: inline-flex; align-items: center; gap: 12px; justify-self: start; min-height: 44px; font-weight: 700; cursor: pointer; }
 .consent input { position: absolute; left: 0; top: 50%; width: 22px; height: 22px; margin: -11px 0 0; opacity: 0; cursor: pointer; }
@@ -503,9 +507,6 @@ html:not(.js) .map-consent { display: none; }
   .map-image { transform: none; }
   .plate { left: 18px; top: 18px; min-width: 112px; padding: 11px 18px 9px; }
   .plate b { font-size: 2.875rem; }
-  .map-bar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; }
-  .map-consent { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; padding-bottom: 18px; }
-  .map-privacy { grid-column: 2; }
   .site-footer { padding-bottom: 40px; }
   .dock { display: none; }
 }
@@ -517,17 +518,23 @@ html:not(.js) .map-consent { display: none; }
 }
 @media (min-width: 900px) {
   .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; }
+  .t-map { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .map-copy { grid-area: 1 / 2; align-self: center; }
+  .map-panel { grid-area: 1 / 1; border-top: 0; border-right: 2px dashed var(--edge); }
 }
 /* The twelve-column layout needs room: below 1200px the sheets keep the simpler tablet grid. */
 @media (min-width: 1200px) {
-  /* The map spans the last two rows. Keep the vet and contact cards together at the top. */
-  .bento { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(3, auto) max-content 1fr; }
+  .bento { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .t-hero { grid-column: span 8; grid-row: span 2; }
   .t-week, .t-rating { grid-column: span 4; }
-  .t-services { grid-column: span 5; }
-  .t-reminder { grid-column: span 7; }
-  .t-map { grid-column: span 8; grid-row: span 2; }
-  .t-vet, .t-contact { grid-column: span 4; align-self: start; }
+  .t-services { grid-column: span 5; display: flex; flex-direction: column; }
+  .services { flex: 1; display: grid; }
+  .service:not([open]) summary { height: 100%; }
+  .practice-info { grid-column: span 7; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: max-content auto; gap: var(--gap); min-width: 0; }
+  .t-reminder { grid-column: 1 / -1; }
+  .t-vet, .t-contact { grid-column: auto; align-self: stretch; padding: 22px; }
+  .t-vet .tile-title { font-size: 2rem; }
+  .t-map { grid-column: 1 / -1; }
   .t-hero .hero-foot { margin-top: auto; }
   .week-track { height: 84px; }
 }
@@ -624,7 +631,9 @@ html:not(.js) .map-consent { display: none; }
   :root { color-scheme: light !important; }
   body { background: #fff; }
   .header-tools, .site-nav, .dock, .map-figure, .map-consent, .hero-actions .btn-ghost, .reminder-actions, .rating-link { display: none !important; }
-  .bento { display: block; }
+  .bento, .t-map { display: block; }
+  .practice-info { display: contents; }
+  .map-panel { display: none; }
   .site-header { position: static; border: 0; animation: none !important; }
   .tile { margin-bottom: 10px; animation: none !important; break-inside: avoid; }
   .stamp { animation: none !important; }

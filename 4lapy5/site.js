@@ -890,7 +890,7 @@
       const atTop = window.scrollY <= 1;
       if (atTop && awayFromTop && window.location.hash) {
         const target = document.getElementById(window.location.hash.slice(1));
-        if (target && target.matches('.bento > section')) {
+        if (target && target.matches('.bento section.tile')) {
           window.history.replaceState(window.history.state, '', window.location.href.split('#')[0]);
           sync();
         }
