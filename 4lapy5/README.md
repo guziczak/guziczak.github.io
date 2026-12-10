@@ -63,6 +63,7 @@ Godziny otwarcia są zapisane raz, w tablicy `HOURS` w `site.js`. Z niej powstaj
 - Projekt poglądowy: `noindex, nofollow` i wyjaśnienie w stopce (bez paska na górze strony). Godziny, usługi, ocena Google i dane kontaktowe pochodzą z publicznych źródeł (październik 2026) i wymagają potwierdzenia przez przychodnię.
 - W nagłówku są sylwetki psa i kota stykających się łapami, odtworzone z bocznego szyldu przychodni. W stopce widnieje kontur zwierząt i oryginalny napis z szyldu nad wejściem. Kafel „Kto leczy” przedstawia lekarkę, jej specjalizację oraz przyjmowanych pacjentów.
 - Brak analityki i własnych ciasteczek; fonty są lokalne. Strona sama z siebie nie łączy się z żadnym zewnętrznym serwerem. Do Google prowadzą tylko rzeczy wybrane przez użytkownika: linki (trasa, opinie, szablon wydarzenia w Kalendarzu Google) oraz mapa Google, która wczytuje się dopiero po odhaczeniu zgody — wtedy Google poznaje adres IP i może zapisać własne pliki cookie. Ramka mapy ma `referrerpolicy="no-referrer"`. Plik `.ics` powstaje lokalnie.
+- Formularz przypomnienia nie ma dokąd wysłać pól. Zdarzenie `submit` obsługuje skrypt, a `action="javascript:void(0)"` sprawia, że przeglądarka niczego nie wyśle także wtedy, gdy skrypt wystartuje (pola są już widoczne), ale przerwie pracę przed podpięciem obsługi. Bez tego atrybutu poszłoby zwykłe żądanie GET z imieniem zwierzaka i datą w adresie. Pilnuje tego test.
 - W `localStorage` zapisywany jest wyłącznie wybór motywu.
 
 ## Mapa i licencje

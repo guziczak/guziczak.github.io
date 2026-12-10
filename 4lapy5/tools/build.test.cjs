@@ -318,6 +318,17 @@ test('the boxes of the entry can be written in through a field of their own, out
   }
 });
 
+test('the reminder form has nowhere to send its fields', () => {
+  for (const file of Object.values(LANGUAGES)) {
+    const form = /<form id="reminder-form"[^>]*>/.exec(pages[file])[0];
+    // The script takes over the submit event. Should it start and then stop before that, the
+    // fields are already shown; without this action the browser would request the page with
+    // the pet's name and the date in the address.
+    assert.equal(attribute(form, 'action'), 'javascript:void(0)', `${file}: a native submission goes nowhere`);
+    assert.equal(attribute(form, 'method'), undefined, `${file}: no method is declared`);
+  }
+});
+
 test('the Google map waits for consent: the pages ship a local picture and an unticked box', () => {
   const mapUrl = new URL(content.shared.mapEmbedUrl);
   assert.equal(mapUrl.origin + mapUrl.pathname, 'https://www.google.com/maps');
