@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>OpisAI</title>
+  <!-- Native Bubble._paint_logo geometry, enlarged 1.65x and centred as a small icon.
+       Source: OpisAI 0.12.0rc147, be12e11a81978cd0ac95d94336fa6828f3253ca9.
+       The wordmark is omitted for legibility at 16 px. -->
+  <circle cx="32" cy="32" r="32" fill="#2563eb"/>
+  <g transform="translate(32 32) scale(1.056) translate(0 10.259)">
+    <rect x="-8.97" y="-29.798" width="17.94" height="10.53" rx="4.7385" fill="#fff"/>
+    <rect x="-4.8438" y="-27.0602" width="9.6876" height="4.8438" rx="1.93752" fill="#2563eb"/>
+    <rect x="-21.84" y="-23.48" width="43.68" height="32.76" rx="7.8" fill="#fff"/>
+    <g fill="#2563eb">
+      <rect x="-9.5004" y="-10.140128" width="19.0008" height="6.080256" rx="1.8240768"/>
+      <rect x="-3.040128" y="-16.6004" width="6.080256" height="19.0008" rx="1.8240768"/>
+    </g>
+  </g>
+</svg>

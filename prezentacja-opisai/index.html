@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2665ed">
+  <meta name="description" content="Podyktuj lub wpisz notatkę. OpisAI pomoże przygotować opis wizyty, który sprawdzisz przed wpisaniem do Kliniki XP. Poznaj swojego bąbelka.">
+  <meta property="og:title" content="OpisAI — mniej pisania. Opis pod Twoją kontrolą.">
+  <meta property="og:description" content="Poznaj bąbelek, który pomaga przygotować dokumentację weterynaryjną w Klinice XP. Zobacz, jak działa, i umów pokaz.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://guziczak.github.io/prezentacja-opisai/">
+  <link rel="canonical" href="https://guziczak.github.io/prezentacja-opisai/">
+  <title>OpisAI — mniej pisania. Opis pod Twoją kontrolą.</title>
+  <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="favicon.ico?v=20261212-1">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=20261212-1">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261212-1">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png?v=20261212-1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="assets/favicon.svg?v=20261212-1">
+  <link rel="stylesheet" href="styles.css?v=bubble-20261212-3">
+  <script src="app.js?v=mobile-20261212" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#glowna">Przejdź do treści</a>
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8m-8 4h6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-14 4h3m4 0h3m-10 3h3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+  </defs></svg>
+
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="#glowna" aria-label="OpisAI — strona główna"><img src="assets/opisai-mark.svg" width="38" height="38" alt=""><span>Opis<span class="brand-ai">AI</span></span></a>
+      <button class="menu-toggle" aria-label="Otwórz menu" aria-controls="menu" aria-expanded="false"><span></span><span></span></button>
+      <nav class="navigation" id="menu" aria-label="Nawigacja główna">
+        <a href="#jak-dziala">Jak działa</a><a href="#mozliwosci">Możliwości</a><a href="#pytania">Pytania</a>
+        <a class="button button-small button-dark" href="#kontakt">Umów pokaz</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="glowna">
+    <section class="hero section-shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span> Twój asystent w Klinice XP</div>
+        <h1 id="hero-title">Mniej pisania.<br>Opis wizyty<br><span class="blue-text">pod Twoją kontrolą.</span></h1>
+        <p class="hero-description">Podyktuj lub wpisz notatkę. OpisAI pomoże ją uporządkować. Ty sprawdzasz treść i zatwierdzasz wpis do dokumentacji.</p>
+        <div class="hero-actions"><a class="button button-primary" href="#kontakt">Umów pokaz<svg class="icon"><use href="#i-calendar"/></svg></a><a class="button button-outline" href="https://guziczak.github.io/opisai/" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-play"/></svg>Wypróbuj demo</a></div>
+        <p class="microcopy">Interaktywna symulacja w przeglądarce. Bez instalacji i konta.</p>
+        <div class="hero-assurances"><span><svg class="icon"><use href="#i-check"/></svg>Dla Kliniki XP</span><span><svg class="icon"><use href="#i-check"/></svg>Na Windows</span><span><svg class="icon"><use href="#i-check"/></svg>Ty zatwierdzasz</span></div>
+      </div>
+
+      <div class="hero-visual" id="pokaz" aria-label="Interaktywny przykład przygotowania opisu">
+        
+        <div class="demo-app" data-stage="note">
+          <div class="demo-app-top"><div class="demo-app-brand"><img src="assets/opisai-bubble.svg" alt="" width="24" height="24"><strong>Mały bąbelek. Duża pomoc.</strong></div><span class="demo-badge">POKAZ</span></div>
+          <div class="demo-patient"><div class="patient-avatar" aria-hidden="true"><svg viewBox="0 0 60 60"><path d="m14 24 1-13 13 9h6l12-9 1 15c7 23-38 28-33-2Z" fill="#d5def2"/><path d="m19 21-1-5 5 5m16 0 5-5-1 6" fill="none" stroke="#7586ac" stroke-width="2"/><circle cx="23" cy="30" r="2" fill="#34466c"/><circle cx="38" cy="30" r="2" fill="#34466c"/><path d="m28 36 3 3 3-3m-3 3v4m-3 0h6M12 35l9 1m20 0 9-1M13 40l8-2m20 0 8 2" stroke="#6f7fa0" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg></div><div><strong>Mela</strong><span>Kot · 4 lata · wizyta kontrolna</span></div><span class="patient-meta">Fikcyjny przykład</span></div>
+          <div class="demo-progress" aria-label="Etapy przykładu"><span class="active" data-step="note">Notatka</span><span data-step="review">Podgląd</span><span data-step="done">Wpis do pól</span></div>
+
+          <div class="demo-panel" id="demo-note">
+            <div class="field-heading"><svg class="icon"><use href="#i-mic"/></svg>Twoja notatka <span>przykładowa treść</span></div>
+            <div class="source-note">kot, 4 lata, kontrola. opiekun: apetyt i aktywność bez zmian. masa 4,2 kg.</div>
+            <div class="voice-line" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="bubble-invitation"><span>Kliknij bąbelek.<br><strong>Zobacz przykładowy opis.</strong></span><button class="opisai-bubble" id="run-demo" aria-label="Przygotuj przykładowy opis"><img src="assets/opisai-bubble.svg" width="82" height="82" alt=""></button></div>
+          </div>
+          <div class="demo-panel" id="demo-review" hidden>
+            <div class="field-heading"><svg class="icon"><use href="#i-note"/></svg>Propozycja do sprawdzenia <span>możesz ją edytować</span></div>
+            <label class="sr-only" for="demo-result">Przykładowy opis do sprawdzenia</label>
+            <textarea id="demo-result" spellcheck="false" rows="6">WYWIAD
+Kot, 4 lata, zgłoszony na wizytę kontrolną. Według opiekuna apetyt i aktywność pozostają bez zmian.
+
+BADANIE KLINICZNE
+Masa ciała: 4,2 kg.</textarea>
+            <label class="review-check"><input type="checkbox" id="demo-ack"><span>Sprawdziłem treść przykładu</span></label>
+            <button class="button button-primary demo-approve" id="approve-demo" disabled>Zatwierdź przykład<svg class="icon"><use href="#i-check"/></svg></button>
+          </div>
+          <div class="demo-panel" id="demo-done" hidden>
+            <div class="done-heading"><span class="done-check"><svg class="icon"><use href="#i-check"/></svg></span><div><strong>Treść w polach wizyty</strong><span>Przykład zatwierdzony przez Ciebie</span></div></div>
+            <pre id="demo-written"></pre><p class="save-note">Całą wizytę zapisujesz następnie w Klinice XP.</p><button class="text-button" id="reset-demo">Przejdź przykład ponownie</button>
+          </div>
+          <div class="demo-disclaimer">Uproszczona symulacja na fikcyjnych danych.<br>Bez połączenia z AI i bez nagrywania głosu.</div>
+        </div>
+        <div class="floating-label"><svg class="icon"><use href="#i-shield"/></svg>Najpierw podgląd. Potem Twoja decyzja.</div>
+      </div>
+    </section>
+
+    <section class="intro-band" aria-label="Główna idea"><div class="section-shell intro-band-inner"><p>Informacje z wizyty masz już w głowie.</p><strong>Pomóż im trafić do dokumentacji.</strong><div class="band-icon" aria-hidden="true"><svg class="icon"><use href="#i-note"/></svg></div></div></section>
+
+    <section class="workflow section-shell section-space" id="jak-dziala" aria-labelledby="workflow-title">
+      <div class="section-intro"><div><span class="eyebrow">Prosto z codziennej pracy</span><h2 id="workflow-title">Kliknij, żeby opisać.<br>Przytrzymaj, żeby dyktować.</h2></div><p>Bąbelek jest obok, kiedy pracujesz nad wizytą. Od pierwszej notatki do treści, którą zatwierdzasz.</p></div>
+      <div class="workflow-grid">
+        <article class="workflow-step"><div class="step-icon"><svg class="icon"><use href="#i-mic"/></svg></div><h3>Powiedz lub zapisz</h3><p>Dyktuj informacje albo wykorzystaj notatki z pól wizyty. Wybierz sposób przygotowania opisu.</p><div class="step-foot">Twoje informacje są punktem wyjścia</div></article>
+        <article class="workflow-step"><div class="step-icon"><svg class="icon"><use href="#i-sliders"/></svg></div><h3>Sprawdź po swojemu</h3><p>Przejrzyj propozycję, porównaj ją ze źródłem i nanieś poprawki. Dostosuj treść do swojego sposobu pracy.</p><div class="step-foot">Masz wgląd w przygotowaną treść</div></article>
+        <article class="workflow-step"><div class="step-icon"><svg class="icon"><use href="#i-check"/></svg></div><h3>Zatwierdź wpis</h3><p>Wybierz, co trafi do pól dokumentacji. Całą wizytę zapisujesz później w Klinice XP.</p><div class="step-foot">Ostateczna decyzja należy do Ciebie</div></article>
+      </div>
+    </section>
+
+    <section class="control-section section-shell" id="mozliwosci" aria-labelledby="control-title">
+      <div class="control-copy"><span class="eyebrow light">Opis z AI. Decyzja lekarza.</span><h2 id="control-title">Twój opis.<br>Twoje ostatnie słowo.</h2><p>OpisAI przygotowuje propozycję. Ty widzisz wynik, sprawdzasz szczegóły i decydujesz, co znajdzie się w dokumentacji.</p><ul class="clean-list"><li><svg class="icon"><use href="#i-check"/></svg>Podgląd źródła i przygotowanego tekstu</li><li><svg class="icon"><use href="#i-check"/></svg>Edycja przed zatwierdzeniem</li><li><svg class="icon"><use href="#i-check"/></svg>Wybór pól do uzupełnienia</li></ul><a href="#pokaz" class="button button-white" id="show-review">Sprawdź na przykładzie<svg class="icon"><use href="#i-play"/></svg></a></div>
+      <div class="review-illustration" aria-label="Przykładowy widok kontroli opisu"><div class="review-paper"><div class="paper-title"><svg class="icon"><use href="#i-note"/></svg>Podgląd przed wpisaniem<span>Przykład</span></div><span class="paper-section">WYWIAD</span><p>Kot, 4 lata, zgłoszony na wizytę kontrolną. Według opiekuna <mark>apetyt i aktywność pozostają bez zmian.</mark></p><span class="paper-section">BADANIE KLINICZNE</span><p>Masa ciała: <mark>4,2 kg.</mark></p><div class="paper-rule"></div><div class="paper-check"><svg class="icon"><use href="#i-check"/></svg>Treść sprawdzona przez lekarza</div></div><div class="approval-chip"><svg class="icon"><use href="#i-shield"/></svg>Wpis po Twoim zatwierdzeniu</div></div>
+    </section>
+
+    <section class="sms-section section-shell section-space" aria-labelledby="sms-title"><div class="sms-visual"><div class="sms-tabs" role="group" aria-label="Przykład przypomnienia"><button class="active" data-sms="visit" aria-pressed="true">Wizyta</button><button data-sms="vaccine" aria-pressed="false">Szczepienie</button></div><div class="sms-calendar"><div class="calendar-icon"><svg class="icon"><use href="#i-calendar"/></svg></div><div><span id="sms-calendar-label">Wizyta kontrolna</span><strong id="sms-calendar-time">Jutro, godz. 10:30</strong></div><span class="scheduled-label">Zaplanowane</span></div><div class="sms-message"><div class="message-header"><svg class="icon"><use href="#i-mail"/></svg>Podgląd przypomnienia</div><p id="sms-body">Dzień dobry! Przypominamy o jutrzejszej wizycie Meli o godz. 10:30. Do zobaczenia w gabinecie.</p><div class="message-footer">Przykładowa wiadomość · fikcyjne dane</div></div><div class="sms-bottom"><span><svg class="icon"><use href="#i-check"/></svg>Treść do sprawdzenia</span><span><svg class="icon"><use href="#i-calendar"/></svg>Zaplanowany termin</span></div></div><div class="sms-copy"><span class="eyebrow">Także między wizytami</span><h2 id="sms-title">Pamiętaj o pacjentach.<br>Uporządkuj przypomnienia.</h2><p>Planuj wiadomości o wizytach i szczepieniach przeciwko wściekliźnie. Sprawdzaj kolejkę, odpowiadaj opiekunom i kontroluj status wysyłki.</p><ul class="plain-features"><li>Terminarz i planowane przypomnienia</li><li>Rozmowy SMS z opiekunami</li><li>Podgląd treści przed wysłaniem</li></ul><p class="feature-note">Funkcje SMS wymagają konfiguracji, obsługiwanego modemu i dostępu do danych gabinetu. Zakres możesz omówić przy wdrożeniu.</p></div></section>
+
+    <section class="setup-section" id="wymagania"><div class="section-shell setup-inner"><div><span class="eyebrow">Twój gabinet. Twoja konfiguracja.</span><h2>Pracujesz w Klinice XP.<br>OpisAI dołącza obok.</h2><p>Zacznij od dokumentacji i dyktowania. Pozostałe możliwości poznaj wtedy, kiedy będą Ci potrzebne.</p><a class="text-link" href="#kontakt">Porozmawiajmy o Twoim stanowisku</a></div><div class="setup-items"><article><span class="setup-icon"><svg class="icon"><use href="#i-note"/></svg></span><div><h3>Klinika XP na Windows</h3><p>Praca na polach wizyty. Konfigurację sprawdzamy dla konkretnego stanowiska.</p></div></article><article><span class="setup-icon"><svg class="icon"><use href="#i-sliders"/></svg></span><div><h3>Wybór sposobu pracy z AI</h3><p>Obsługiwane usługi chmurowe lub lokalne modele. Dyktowanie i przygotowanie opisu konfiguruje się osobno.</p></div></article><article><span class="setup-icon"><svg class="icon"><use href="#i-shield"/></svg></span><div><h3>Możliwości na kolejne kroki</h3><p>Historia opisów, przypomnienia, kopie bazy i narzędzia wspierające codzienną obsługę.</p></div></article></div></div></section>
+
+    <section class="faq-section section-shell section-space" id="pytania" aria-labelledby="faq-title"><div class="faq-intro"><span class="eyebrow">Zanim zaczniemy</span><h2 id="faq-title">Warto wiedzieć.</h2><p>Masz inne pytanie? Możesz napisać bezpośrednio do twórcy OpisAI.</p><a class="text-link" href="mailto:guziczak@proton.me">guziczak@proton.me</a></div><div class="faq-list">
+      <details open><summary>Czy mogę poprawić przygotowany opis?<svg class="icon"><use href="#i-chevron"/></svg></summary><p>Tak. Przed wpisaniem możesz przejrzeć i edytować propozycję, porównać ją ze źródłem i wybrać pola do uzupełnienia. Sprawdzenie treści jest częścią pracy z OpisAI.</p></details>
+      <details><summary>Czy OpisAI zapisuje całą wizytę?<svg class="icon"><use href="#i-chevron"/></svg></summary><p>Zatwierdzasz wpis treści do pól dokumentacji. Zapis całej wizyty wykonujesz następnie w Klinice XP.</p></details>
+      <details><summary>Co dzieje się z treścią wizyty i nagraniem?<svg class="icon"><use href="#i-chevron"/></svg></summary><p>Sposób przetwarzania zależy od wybranych silników. Dostępne są opcje chmurowe i lokalne. Dyktowanie i opracowanie tekstu wybiera się osobno — lokalne dyktowanie samo w sobie nie oznacza lokalnego generowania opisu.</p></details>
+      <details><summary>Czy demonstracja korzysta z prawdziwego AI?<svg class="icon"><use href="#i-chevron"/></svg></summary><p>Pokaz na tej stronie i publiczne demo symulują działanie na fikcyjnych danych. Nie łączą się z AI ani nie nagrywają głosu. Pozwalają poznać sposób pracy; działanie wybranych silników możesz omówić podczas pokazu aplikacji.</p></details>
+      <details><summary>Jak zacząć i ile kosztuje wdrożenie?<svg class="icon"><use href="#i-chevron"/></svg></summary><p>Napisz do autora, żeby ustalić dostęp, zakres konfiguracji i warunki korzystania. Warto omówić też ewentualne koszty wybranej usługi AI, sprzętu i wysyłki SMS. Na stronie nie prowadzimy zakupu ani płatności.</p></details>
+    </div></section>
+
+    <section class="contact-section section-shell" id="kontakt" aria-labelledby="contact-title"><div class="contact-copy"><span class="eyebrow light">Poznaj swojego bąbelka</span><h2 id="contact-title">Zobacz OpisAI<br>przy pracy.</h2><p>Porozmawiajmy o Twoim gabinecie i ustalmy termin pokazu. Zacznijmy od tego, co chcesz usprawnić.</p><div class="author"><div class="author-monogram">ŁG</div><div><strong>Łukasz Guziczak</strong><span>Twórca OpisAI · GUITS</span></div></div><div class="contact-email"><a href="mailto:guziczak@proton.me">guziczak@proton.me</a><button type="button" class="copy-email" id="copy-email" aria-label="Skopiuj adres e-mail"><svg class="icon"><use href="#i-copy"/></svg></button></div><span class="copy-feedback" id="copy-feedback" role="status"></span></div>
+      <form class="contact-form" id="contact-form"><h3>Od czego zaczynamy?</h3><label for="interest">Co chcesz zobaczyć?</label><div class="select-wrap"><select id="interest" name="interest"><option>Opis i dyktowanie</option><option>SMS i przypomnienia</option><option>Cały program</option></select><svg class="icon"><use href="#i-chevron"/></svg></div><label for="clinic">Korzystasz z Kliniki XP?</label><div class="select-wrap"><select id="clinic" name="clinic"><option>Tak</option><option>Nie</option><option>Chcę to sprawdzić</option></select><svg class="icon"><use href="#i-chevron"/></svg></div><label for="contact-name">Imię lub nazwa gabinetu <span>(opcjonalnie)</span></label><input id="contact-name" name="name" type="text" autocomplete="organization" maxlength="120" placeholder="Jak się do Ciebie zwrócić?"><button class="button button-primary" type="submit">Przygotuj wiadomość<svg class="icon"><use href="#i-mail"/></svg></button><p class="form-note">Otworzy się Twoja aplikacja pocztowa z gotowym tekstem. Wiadomość wysyłasz samodzielnie.</p><div class="contact-fallback" id="contact-fallback" hidden><p>Jeśli poczta się nie otworzyła, możesz skopiować tekst i wysłać go na <strong>guziczak@proton.me</strong>.</p><button class="text-button" type="button" id="copy-message">Skopiuj treść wiadomości</button><span id="message-copy-feedback" role="status"></span></div></form>
+    </section>
+  </main>
+  <footer class="site-footer section-shell"><a class="brand" href="#glowna"><img src="assets/opisai-mark.svg" width="32" height="32" alt=""><span>Opis<span class="brand-ai">AI</span></span></a><p>Niezależne narzędzie współpracujące z Kliniką XP.<br><span>© 2026 GUITS · Łukasz Guziczak</span></p><div class="footer-links"><a href="https://guziczak.github.io/opisai/" target="_blank" rel="noopener noreferrer">Pełne demo</a><button class="text-button" id="privacy-open">O prywatności strony</button></div></footer>
+  <dialog id="privacy-dialog" aria-labelledby="privacy-title"><div class="dialog-header"><h2 id="privacy-title">O prywatności tej strony</h2><button class="icon-button" id="privacy-close" aria-label="Zamknij"><svg class="icon"><use href="#i-close"/></svg></button></div><p>Interaktywny przykład wykorzystuje fikcyjne dane i przygotowaną wcześniej odpowiedź. Nie łączy się z usługami AI i nie korzysta z mikrofonu. W przykładzie używaj tylko fikcyjnej treści.</p><p>Pola kontaktowe służą do przygotowania wiadomości w Twojej przeglądarce. Strona nie wysyła formularza do autora. Po wybraniu „Przygotuj wiadomość” otwiera Twoją aplikację pocztową; wiadomość wysyłasz samodzielnie.</p><p>Ta informacja dotyczy strony. Sposób przetwarzania danych w aplikacji OpisAI zależy od jej konfiguracji i wybranych usług.</p></dialog>
+  <div class="sr-only" id="demo-announcement" aria-live="polite"></div>
+</body>
+</html>
