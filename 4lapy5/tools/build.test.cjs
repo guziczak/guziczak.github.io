@@ -80,11 +80,16 @@ test('Polish and English pages share one structure', () => {
   }
 });
 
-test('each home footer links to a standalone privacy page in its language', () => {
+test('each home footer has the clinic address, copyright and localised privacy link', () => {
   for (const [language, file] of Object.entries(PRIVACY)) {
     const html = pages[file];
     const home = LANGUAGES[language];
     const footer = pages[home].match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)[0];
+    assert.ok(footer.includes(content[language].footerLabel));
+    assert.ok(footer.includes(content.shared.plateStreet + ' ' + content.shared.plateNumber));
+    assert.ok(footer.includes(content.shared.postalCity + content[language].footerCountry));
+    assert.match(footer, /© 2026 Cztery Łapy i Ty/);
+    assert.doesNotMatch(footer, /o-projekcie|publicznych źródeł|public sources/i);
     assert.ok(anchors(footer, pageUrl(home)).some(link => link.href === pageUrl(file)), `${home}: footer points to ${file}`);
     assert.doesNotMatch(footer, /<details\b|uodo\.gov\.pl/i, `${home}: the privacy notice is on its own page`);
     const other = PRIVACY[language === 'pl' ? 'en' : 'pl'];

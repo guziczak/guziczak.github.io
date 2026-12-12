@@ -431,7 +431,7 @@ html:not(.js) #reminder-form > :not(noscript), html:not(.js) .preview { display:
 .map-copy { min-width: 0; padding: var(--pad); }
 .map-copy .tile-label { margin-bottom: 10px; }
 .map-copy address { font: 800 clamp(1.75rem, 3vw, 2.5rem)/1.1 var(--display); font-stretch: 86%; }
-.postal-city { white-space: nowrap; }
+.postal-city, .footer-street { white-space: nowrap; }
 .address-region { display: block; margin-top: 4px; color: var(--ink-soft); font: 500 1rem/1.4 var(--sans); }
 .map-copy .btn { margin: 16px 0; }
 .map-copy .note { max-width: 48ch; }
@@ -517,7 +517,8 @@ html:not(.js) .map-consent { display: none; }
   .header-tools { margin-left: 8px; }
 }
 @media (min-width: 900px) {
-  .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; }
+  .footer-grid { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 40px; }
+  .footer-grid > div { text-align: end; }
   .t-map { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
   .map-copy { grid-area: 1 / 2; align-self: center; }
   .map-panel { grid-area: 1 / 1; border-top: 0; border-right: 2px dashed var(--edge); }

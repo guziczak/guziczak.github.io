@@ -243,9 +243,12 @@
 
   <footer class="site-footer wrap">
     <div class="footer-grid">
-      <p><span class="footer-logo"><img src="{{root}}assets/logo-cztery-lapy.svg" width="265" height="80" alt="Cztery Łapy i Ty" loading="lazy"></span>{{footerAddress}}</p>
+      <p>
+        <span class="footer-logo"><img src="{{root}}assets/logo-cztery-lapy.svg" width="265" height="80" alt="Cztery Łapy i Ty" loading="lazy"></span>
+        {{footerLabel}} · <span class="footer-street">{{plateStreet}} {{plateNumber}},</span> <span class="postal-city">{{postalCity}}{{footerCountry}}</span>
+      </p>
       <div>
-        <p id="o-projekcie">{{projectNote}}</p>
+        <p>© 2026 Cztery Łapy i Ty</p>
         <a id="prywatnosc-strony" href="{{privacyHref}}">{{privacyTitle}}</a>
       </div>
     </div>
