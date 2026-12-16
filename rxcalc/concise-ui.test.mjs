@@ -43,3 +43,14 @@ test('concise assets are present in the hosted mirror, CSP-preserving shell, bui
  for(const file of ['build.mjs','sw.js'])for(const asset of ['concise-ui.js','concise-ui.css'])
   assert.ok((await readFile(new URL(file,import.meta.url),'utf8')).includes(`'${asset}'`));
 });
+test('all styles in the calculator are shipped with the offline and hosted versions',async()=>{
+ const read=name=>readFile(new URL(name,import.meta.url),'utf8');
+ const [html,build,worker]=await Promise.all(['index.html','build.mjs','sw.js'].map(read));
+ const styles=[...html.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)"/g)].map(match=>match[1]);
+ for(const name of ['prescription-layout.css','result-card.css'])assert.ok(styles.includes(name),name);
+ for(const name of styles){
+  assert.ok(build.includes(`'${name}'`),name);
+  assert.ok(worker.includes(`'${name}'`),name);
+  assert.equal(await read(name),await read('../public/rxcalc/'+name),name);
+ }
+});

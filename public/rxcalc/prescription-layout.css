@@ -1,0 +1,321 @@
+/* A shared header and one working surface for the selected preparation. */
+@media screen {
+  :root {
+    --pinned-bar-height: 64px;
+    --work-width: 1360px;
+    --work-gutter: clamp(12px, 2vw, 26px);
+    --card-gap: clamp(12px, 1.4vw, 20px);
+    --card-pad: clamp(14px, 1.6vw, 22px);
+  }
+  .workspace main {
+    max-width: calc(var(--work-width) + 2 * var(--work-gutter));
+    padding-top: var(--card-gap);
+    padding-left: max(var(--work-gutter), env(safe-area-inset-left));
+    padding-right: max(var(--work-gutter), env(safe-area-inset-right));
+  }
+  .workspace .topbar {
+    --bar-gutter: max(var(--work-gutter), (100% - var(--work-width)) / 2);
+    gap: var(--card-gap);
+  }
+  .topbar h1 { margin: 0; flex: none; }
+  .topbar .brand {
+    border: 0; padding: 0; margin: 0; min-height: 44px;
+    gap: 9px; background: transparent; font-size: 22px;
+  }
+  .topbar .brand-mark { width: 34px; height: 34px; }
+  .topbar .brand-word { display: inline; }
+  .topbar .pro { align-self: center; margin: 0; border-color: var(--border); }
+  .header-product {
+    border-left: 1px solid var(--border); padding-left: var(--card-gap);
+    font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere;
+  }
+  .topbar-actions { margin-left: auto; flex: none; gap: 8px; }
+  .topbar-actions > button {
+    display: inline-flex; gap: 7px; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; min-height: 40px; border-radius: 9px;
+  }
+  .topbar-actions :is(.favorites-open, .cart-open) {
+    background: transparent; border: 0; color: var(--ink); padding: 6px 10px;
+  }
+  .topbar-actions > button:hover { background: var(--surface-soft); }
+  .topbar-actions > button svg { width: 17px; height: 17px; flex: none; }
+  .topbar-actions .new-patient { color: var(--accent); }
+  .topbar-actions .online-status { margin-inline: 8px; }
+  .calculator-grid, .left-stack { gap: var(--card-gap); }
+  .calculator-grid { align-items: start; }
+  .panel { padding: var(--card-pad); box-shadow: none; }
+  .panel .section-heading { margin-bottom: 14px; }
+  .panel .section-heading h2 { font-size: 18px; letter-spacing: -.4px; }
+  .panel .section-heading .step-number { display: none; }
+  .panel .section-heading .trailing { font-size: 12px; }
+  .calculator-grid + .clinical-note { margin: 18px 0 0; }
+  .clinical-note, .clinical-note button { font-size: 12px; }
+  .page-footer, .page-footer button { font-size: 12px; color: var(--muted); }
+  .page-footer, .footer-links { flex-wrap: wrap; }
+  .footer-links button:hover { color: var(--accent); }
+  .product-panel .drug-name { font-size: 14px; }
+  .product-panel .drug-description, .product-panel .custom-trigger { font-size: 12px; }
+  .product-panel .drug-check { top: 50%; transform: translateY(-50%); }
+  .visually-hidden, .context-selectors :is(label,.field-label), .scheme-options .mode-field > label,
+  #manual-columns :is(.liquid-dose-heading,#frequency-heading,.duration-choices-label) {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0;
+  }
+  .product-panel, .regimen-panel { container-type: inline-size; }
+  .visit-context { position: relative; margin-bottom: 16px; }
+  .product-selected { padding-block: 15px 11px; }
+  .product-selected .visit-context {
+    border-top: 1px solid var(--border); margin: 14px calc(-1 * var(--card-pad)) 0;
+    padding: 10px var(--card-pad) 0;
+  }
+  .product-summary .favorite-button span { display: none; }
+  .product-summary .favorite-button svg { width: 19px; height: 19px; }
+  .product-summary .text-button { font-size: 13px; font-weight: 600; }
+  .product-summary .selection-copy strong { font-size: 19px; line-height: 1.4; letter-spacing: -.35px; }
+  .product-summary .product-strength { font-size: 14px; letter-spacing: normal; font-weight: 550; }
+  .product-summary .selection-copy small { font-size: 13px; }
+  #selected-package { display: inline-block; }
+  .visit-context .context-selectors {
+    grid-template-columns: repeat(2, minmax(0, 198px)); align-items: center; gap: 10px;
+  }
+  .context-selectors .patient-type { grid-column: auto; }
+  .context-selectors .segmented, .context-selectors .rx-select-trigger {
+    height: auto; min-height: 42px; font-size: 13px; padding: 6px 10px;
+  }
+  .context-selectors .segmented { padding: 3px; }
+  .context-selectors .segmented button { padding: 0 4px; font-size: 13px; min-height: 36px; }
+  .visit-context .context-details { border: 0; padding: 0; margin: 0; }
+  .visit-context .patient-fields { margin-top: 14px; }
+  .visit-context .context-details > summary, .optional-source > summary {
+    display: flex; align-items: center; gap: 7px; min-height: 42px; margin: 0; padding: 6px 0;
+    font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--accent); cursor: pointer;
+  }
+  :is(.visit-context .context-details, .optional-source) > summary svg { width: 16px; height: 16px; margin: 0; flex: none; }
+  :is(.visit-context .context-details, .optional-source)[open] > summary svg:last-child { transform: rotate(180deg); }
+  @container (min-width: 590px) {
+    .visit-context .context-details > summary { position: absolute; top: 0; right: 0; }
+    .product-selected .context-details > summary { top: 10px; right: var(--card-pad); }
+  }
+  @container (min-width: 445px) {
+    .product-summary > .drug-icon { display: grid; place-items: center; width: 48px; height: 48px; }
+    .product-summary > .drug-icon svg { width: 27px; height: 27px; }
+  }
+  @container (max-width: 444px) {
+    .product-summary { align-items: flex-start; gap: 5px; }
+    .product-summary > .drug-icon { display: none; }
+    .product-summary .selection-copy strong { font-size: 17px; }
+    .product-summary .product-strength { display: block; font-size: 13px; }
+    .product-summary .selection-copy small { font-size: 12px; }
+    .product-summary > .text-button { padding: 5px 8px; }
+    .visit-context .context-selectors { gap: 6px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .context-selectors .segmented button { font-size: 12px; padding: 0 2px; }
+    .context-selectors .rx-select-trigger { font-size: 12px; padding: 6px; gap: 4px; }
+  }
+  @container (max-width: 316px) {
+    .visit-context .context-selectors { grid-template-columns: minmax(0,1fr); }
+  }
+}
+@media screen and (min-width: 781px) {
+  .calculator-grid:not(.catalogue-browsing) { grid-template-columns: minmax(0, 1fr) clamp(310px, 32vw, 430px); }
+  .workspace main:has(.catalogue-start:not(.catalogue-browsing)) { --work-width: 1020px; }
+  .calculator-grid.catalogue-start { grid-template-columns: minmax(0, 1fr); }
+  .catalogue-start .drug-list:not(.exact-products) {
+    grid-template-columns: repeat(auto-fit, minmax(262px, 1fr)); gap: 12px;
+  }
+  .catalogue-start .drug-icon { display: grid; }
+  .catalogue-start .drug-card { min-height: 78px; padding-left: 14px; gap: 12px; }
+  .catalogue-start .picker-toolbar .search-wrap input { font-size: 15px; height: 50px; }
+  .catalogue-start .filter-toggle { font-size: 13px; padding-inline: 16px; }
+  .catalogue-start .section-heading h2 { font-size: 22px; }
+  .catalogue-start .product-panel { padding: clamp(20px, 2vw, 30px); }
+  .catalogue-start .visit-context { margin-bottom: 20px; }
+}
+@media screen and (max-width: 1100px) {
+  .topbar-actions .online-status { display: none; }
+  .topbar-actions > button { font-size: 12px; }
+}
+@media screen and (max-width: 780px) {
+  :root { --pinned-bar-height: 58px; }
+  .workspace main { max-width: 700px; }
+  .topbar .brand { font-size: 20px; gap: 6px; }
+  .topbar .brand-mark { width: 30px; height: 30px; }
+  .topbar-actions { gap: 4px; }
+  .topbar-actions > button { min-width: 44px; min-height: 44px; }
+  .topbar-actions :is(.favorites-open, .cart-open) { padding: 5px; }
+  .topbar-actions > button svg { width: 19px; height: 19px; }
+  .header-product, .topbar .brand .pro { display: none; }
+}
+@media screen and (max-width: 610px) {
+  .topbar-actions > button span:not(.cart-count) { display: none; }
+  .topbar-actions > button { position: relative; width: 44px; padding: 0; }
+  .topbar-actions .cart-count {
+    position: absolute; right: 0; top: 0; min-width: 17px; height: 17px; padding: 0 3px;
+    font-size: 10px; border-radius: 6px; background: var(--mint); color: var(--accent);
+  }
+  .topbar-actions .new-patient { border: 0; }
+}
+@media screen and (max-width: 360px) {
+  .workspace .topbar, .topbar-actions { gap: 0; }
+  .topbar .brand { font-size: 18px; }
+}
+
+/* Manual entry keeps all three controls available alongside the shortcuts. */
+@media screen {
+  .scheme-options { margin-bottom: 12px; }
+  .scheme-options:empty { display: none; }
+  .scheme-options .mode-field { margin: 0; }
+  .scheme-options .source-mode {
+    display: flex; align-items: center; gap: 7px; min-height: 42px;
+    font-size: 13px; font-weight: 600; text-decoration: none;
+  }
+  .source-mode svg { width: 16px; height: 16px; }
+  .source-mode:hover { text-decoration: underline; }
+  .human-regimen-fields.dosing-columns :where(.liquid-dose-heading, #frequency-heading, .duration-choices-label) {
+    display: block; min-height: 24px; margin: 0; font-size: 11px; line-height: 1.5;
+  }
+  .human-regimen-fields.dosing-columns .duration-choices-label { min-height: 16px; }
+  .human-regimen-fields.dosing-columns .duration-choices:has(.duration-choice:nth-of-type(5)) {
+    grid-template-columns: repeat(auto-fit,minmax(68px,1fr));
+  }
+  .human-regimen-fields.dosing-columns .duration-choices:has(.duration-choice:nth-of-type(5)) .duration-choice { min-height: 52px; }
+  .scheme-options .mode-field .rx-select-trigger { min-height: 42px; font-size: 13px; }
+  .scheme-options .optional-source { min-width: 0; }
+  .scheme-options .optional-source[open] { margin-bottom: 10px; }
+  .optional-source .source-regimen-picker { margin: 6px 0; }
+  .optional-source > summary:hover, .visit-context summary:hover { text-decoration: underline; }
+  .dosing-columns.regimen-fields {
+    --tile-height: 48px;
+    --tile-gap: 8px;
+    grid-template-columns: minmax(0, 1.28fr) repeat(2, minmax(0, 1fr));
+    gap: clamp(10px, 1.8cqi, 16px);
+    align-items: start;
+  }
+  .dosing-columns .tablet-dose-field { position: relative; }
+  .dosing-columns .duration-field { margin: 0; }
+  .dosing-columns > div > .field { max-width: none; gap: 0; margin: 0 0 8px; }
+  .dosing-columns > div > .field > label {
+    display: flex; align-items: center; min-height: 42px; font-size: 13px;
+    font-weight: 600; color: var(--ink); line-height: 1.35; overflow-wrap: anywhere;
+  }
+  .dosing-columns.quick-only > div > .field > label { cursor: pointer; }
+  .dosing-columns.quick-only > div > .field > :is(.input-unit, .rx-select) { display: none; }
+  .dosing-columns .tablet-dose-field:has(.liquid-dose-view) > .field > label { padding-right: 106px; }
+  .dosing-columns .liquid-dose-view {
+    position: absolute; top: 2px; right: 0; margin: 0; gap: 2px; padding: 3px;
+    grid-template-columns: max-content max-content;
+  }
+  .dosing-columns .liquid-dose-view button {
+    min-height: 30px; min-width: 36px; gap: 0; padding: 2px; font-size: 0;
+  }
+  .dosing-columns .liquid-dose-view button small { font-size: 12px; font-weight: 600; }
+  .dosing-columns .liquid-dose-slot:not(:empty) { display: flex; flex-direction: column; }
+  .dosing-columns .liquid-dose-current { order: 1; }
+  .dosing-columns .liquid-dose-slot .ui-details { order: 2; }
+  .dosing-columns :is(.frequency-shortcuts, .duration-guidance, .quick-days, .ui-details) { margin-top: 0; }
+  .dosing-columns .ui-details > summary { font-size: 12px; }
+  .dosing-columns .duration-field .input-unit input { padding-right: 38px; }
+  .dosing-columns .rx-select-trigger { min-height: 47px; }
+  .dosing-columns .input-unit > .patient-wheel-trigger[data-picker-id="dose"] { padding-right: 84px; }
+  .dosing-columns :is(.frequency-choices,.liquid-dose-choices,.tablet-dose-choices) {
+    grid-template-columns: minmax(0,1fr); grid-auto-flow: row; gap: var(--tile-gap); margin: 0;
+  }
+  .dosing-columns :is(.frequency-choice,.tablet-dose-choice,.liquid-dose-choice):not(:disabled, .liquid-dose-critical, .liquid-dose-warning, .tablet-dose-critical, .tablet-dose-warning, .liquid-dose-source, .liquid-dose-reviewed, .liquid-dose-info, .active, [aria-pressed="true"]) {
+    background: var(--surface-soft);
+  }
+  .dosing-columns .frequency-choices .frequency-choice,
+  .dosing-columns :is(.tablet-dose-choice,.liquid-dose-choice) {
+    flex-direction: row; flex-wrap: wrap; justify-content: flex-start; text-align: left;
+    gap: 4px 8px; padding: 8px clamp(8px,1.4cqi,14px);
+    min-height: var(--tile-height); font-variant-numeric: tabular-nums;
+  }
+  .dosing-columns .frequency-choices .frequency-choice svg { width: 18px; height: 18px; }
+  .dosing-columns .liquid-dose-choice > svg,
+  .dosing-columns .tablet-dose-choice .tablet-dose-icon { width: 29px; height: 21px; margin: 0; }
+  .dosing-columns :is(.frequency-choice,.liquid-dose-choice,.tablet-dose-choice) strong { font-size: 16px; }
+  .dosing-columns :is(.tablet-dose-choice,.liquid-dose-choice) strong small { font-size: 13px; }
+  .dosing-columns .liquid-dose-choice > span:not(.liquid-dose-selected),
+  .dosing-columns .tablet-dose-choice > span { margin-left: auto; font-size: 13px; }
+  .dosing-columns .liquid-dose-choice.active { padding-right: 22px; }
+  .dosing-columns :is(.liquid-dose-reason,.tablet-dose-reason,.tablet-dose-detail) { flex-basis: 100%; font-size: 11px; }
+  .dosing-columns .liquid-dose-reason:empty { display: none; }
+  .dosing-columns .frequency-choice > span:not(.frequency-check) { font-size: 13px; }
+  .dosing-columns .quick-days.duration-choices { grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--tile-gap); }
+  .dosing-columns .quick-days.duration-choices .duration-choice {
+    min-height: calc((3 * var(--tile-height) + var(--tile-gap)) / 2);
+    padding: 6px 2px;
+  }
+  .dosing-columns .duration-choice strong { font-size: 14px; }
+  .dosing-columns .quick-days .duration-neutral { --day-tone: var(--accent); }
+  .dosing-columns .quick-days .duration-choice.active { box-shadow: inset 0 0 0 1px var(--day-tone); }
+  .dosing-columns .duration-selected { display: none; }
+  .dosing-columns .duration-choice.active strong::before { content: "✓ "; }
+  .dosing-columns :is(.duration-neutral,.liquid-dose-choice,.tablet-dose-choice):enabled:hover { border-color: var(--tile-tone, var(--accent)); }
+  .dosing-columns .shortcut-navigation { gap: 4px; }
+  .dosing-columns .shortcut-navigation button { padding: 4px 1px; min-height: 36px; }
+  .entry-actions {
+    display: flex; gap: 8px; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--muted); line-height: 1.5;
+    margin-top: 10px; border-top: 1px solid var(--border); padding-top: 6px;
+  }
+  .entry-actions .text-button:not([hidden]) {
+    display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 0;
+    font-size: 13px; font-weight: 600; text-decoration: none; flex: none;
+  }
+  .entry-actions .text-button svg { width: 16px; height: 16px; }
+  .entry-actions .text-button:hover { text-decoration: underline; }
+  .daily-dose-note:has(> [data-ui-section="reference-summary"]) {
+    padding: 0; border: 0; background: none; margin-top: 10px;
+  }
+  .daily-dose-note .reference-notice {
+    padding: 9px 13px; border-radius: 8px; font-size: 12px; color: var(--warn);
+    background: var(--warn-bg); line-height: 1.5;
+  }
+  .reference-notice .dose-reference-warning { display: inline; margin: 0; font-size: inherit; }
+  .reference-notice > strong::after, .reference-notice .dose-reference-warning + p::before { content: " · "; }
+  .daily-dose-note > [data-ui-section="reference-summary"] { margin-top: 6px; font-size: 12px; }
+  @container (min-width: 575px) {
+    .human-regimen-fields.dosing-columns .tablet-dose-slot:has(.tablet-dose-choices) { padding-top: 24px; }
+    .scheme-options:has(:is(.optional-source:not([open]),.source-mode) + .mode-field) {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .scheme-options .mode-field { width: min(100%, 310px); }
+    .dosing-columns .liquid-dose-choices[data-align] > .liquid-dose-choice:first-child { grid-column: 1; }
+    .dosing-columns .duration-choices:has(.duration-choice:first-of-type:nth-last-of-type(3)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .dosing-columns .duration-choices:has(.duration-choice:first-of-type:nth-last-of-type(3)) .duration-choice { min-height: var(--tile-height); }
+  }
+  @container (max-width: 690px) {
+    .dosing-columns > div > .field > label { min-height: 50px; font-size: 12px; }
+    .dosing-columns .liquid-dose-view { top: 6px; }
+    .dosing-columns .shortcut-navigation button { font-size: 10px; }
+  }
+  @container (max-width: 574px) {
+    .dosing-columns.regimen-fields { grid-template-columns: minmax(0,1fr); gap: 8px; }
+    .dosing-columns > div > .field > label { min-height: 36px; font-size: 13px; }
+    .dosing-columns .tablet-dose-field:has(.liquid-dose-view) > .field > label { min-height: 44px; }
+    .dosing-columns .liquid-dose-view { top: 3px; }
+    .dosing-columns :is(.tablet-dose-choices, .liquid-dose-choices) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .dosing-columns .frequency-choices { grid-template-columns: none; grid-auto-flow: column; }
+    .dosing-columns .quick-days.duration-choices { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); }
+    .dosing-columns .quick-days.duration-choices .duration-choice { min-height: 50px; }
+    .dosing-columns .duration-choice strong { font-size: 13px; }
+    .dosing-columns .frequency-choices .frequency-choice,
+    .dosing-columns :is(.tablet-dose-choice,.liquid-dose-choice) {
+      flex-direction: column; flex-wrap: nowrap; padding: 8px 3px; justify-content: center;
+      text-align: center; gap: 4px; min-height: 84px;
+    }
+    .dosing-columns .liquid-dose-choice > span:not(.liquid-dose-selected),
+    .dosing-columns .tablet-dose-choice > span { margin: 0; font-size: 12px; }
+    .dosing-columns :is(.liquid-dose-reason,.tablet-dose-reason,.tablet-dose-detail) { flex-basis: auto; }
+    .dosing-columns .shortcut-navigation button { min-height: 44px; font-size: 12px; }
+    .dosing-columns .ui-details > summary { min-height: 42px; padding-block: 11px; }
+    .entry-actions { font-size: 11px; }
+    .entry-actions .text-button:not([hidden]) { min-height: 44px; font-size: 12px; }
+  }
+  @container (max-width: 310px) {
+    .dosing-columns.regimen-fields { --tile-gap: 5px; }
+    .dosing-columns .shortcut-navigation button { font-size: 11px; }
+    .dosing-columns .duration-choice strong { font-size: 12px; }
+  }
+}

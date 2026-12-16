@@ -32,14 +32,11 @@ jobs:
       - name: Set up Pages
         uses: actions/configure-pages@v5
       - name: Prepare static site
-        run: |
-          mkdir -p _site
-          cp index.html styles.css app.js select-menu.js engine.js catalogue.js catalogue-selection.js workflow.js dental-systemic.js dental-topicals.js human-regimens.js human-regimen-engine.js product-search.js dental-output.js regimens.js regimen-engine.js equine-nsaids.js equine-antiparasitics.js manifest.webmanifest sw.js .nojekyll _site/
-          cp -r icons _site/icons
+        run: node build.mjs
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: dist
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

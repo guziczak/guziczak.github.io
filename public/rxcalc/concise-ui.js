@@ -88,6 +88,19 @@ function shortcuts(root) {
   }
 }
 function daily(root) {
+  // Only fold the empty comparison. Keep its scope and patient warnings in view.
+  const intro = root.querySelector(':scope > .dose-reference-intro');
+  if (intro && root.querySelector(':scope > .daily-dose-pending') && !root.querySelector('.dose-safety-notice, .dose-safety-rounding, .dose-scheme-legend')) {
+    const warnings = [...intro.querySelectorAll('.dose-reference-warning')];
+    if (warnings.length) {
+      const notice = root.ownerDocument.createElement('div');
+      notice.className = 'reference-notice';
+      notice.append(intro.querySelector('strong').cloneNode(true), ...warnings);
+      root.prepend(notice);
+    }
+    moveHelp(root, '.daily-dose-heading, .dose-reference-intro, .dose-safety-rows, .daily-dose-pending, .dose-reference-footnote, .dose-reference-details', 'reference-summary', 'Dawki dobowe i źródła');
+    return;
+  }
   const box = moveHelp(root, '.daily-dose-scope, .dose-safety-caution, .daily-dose-source, .dose-scheme-caption, .dose-reference-footnote, .dose-reference-details', 'daily-dose', 'Objaśnienia i źródła');
   if (!box) return;
   for (const nested of box.querySelectorAll('.dose-reference-details')) {

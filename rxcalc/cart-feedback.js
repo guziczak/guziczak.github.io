@@ -21,11 +21,8 @@ function visibleBox(element, view) {
 }
 
 function findTarget(doc, view) {
-  // Prefer the persistent header on mobile; the sidebar stays visible on desktop.
-  for (const selector of ['.topbar [data-action="cart-open"]', '.sidebar [data-action="cart-open"]', '[data-action="cart-open"]']) {
-    for (const element of doc.querySelectorAll(selector)) {
-      if (visibleBox(element, view)) return element;
-    }
+  for (const element of doc.querySelectorAll('[data-action="cart-open"]')) {
+    if (visibleBox(element, view)) return element;
   }
   return null;
 }
