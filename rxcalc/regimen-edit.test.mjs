@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {sourceInitialValues, sourceEditState, sourceEditMarkup} from './regimen-edit.js';
+import {frequencyFieldMarkup, sourceInitialValues, sourceEditState, sourceEditMarkup} from './regimen-edit.js';
 import {resolveHumanRegimen} from './human-regimen-engine.js';
 import {HUMAN_REGIMENS} from './human-regimens.js';
 import {DRUGS} from './catalogue.js';
@@ -19,6 +19,47 @@ const context={formId:form.id,specialty:'dental',patientType:'adult',age:35,ageU
 const editable={allowNumericOverrides:true};
 const resolve=(changes={})=>resolveHumanRegimen(source,{...context,...changes},editable);
 const input={form:'tablet',patientKind:'human',strengthMg:500,allowedFractions:[1],packageSize:14,doseMode:'fixed',dose:500,frequency:3,days:7,weight:70,unitLabel:'tabl.'};
+
+const shortcuts = html => [...html.matchAll(/data-action="frequency" data-value="(\d+)"/g)].map(match=>Number(match[1]));
+const selectedShortcut = html => html.match(/data-value="(\d+)" aria-pressed="true"/)?.[1];
+
+test('manual frequency shortcuts start empty and reflect the full select',()=>{
+  const html=frequencyFieldMarkup();
+  assert.deepEqual(shortcuts(html),[1,2,3]);
+  assert.doesNotMatch(html,/ selected|aria-pressed="true"/);
+  const chosen=frequencyFieldMarkup({frequency:'2'});
+  assert.match(chosen,/<option value="2" selected>/);
+  assert.equal(selectedShortcut(chosen),'2');
+  const other=frequencyFieldMarkup({frequency:'12'});
+  assert.match(other,/<option value="12" selected>/);
+  assert.equal(selectedShortcut(other),undefined);
+});
+
+test('fixed source shortcuts exclude manual overrides and respect read-only fields',()=>{
+  const source=LIQUID_STARTER_REGIMENS[0];
+  const html=frequencyFieldMarkup({source,editable:true,frequency:'3'});
+  assert.deepEqual(shortcuts(html),[2]);
+  assert.match(html,/<option value="3" selected>/);
+  assert.equal(selectedShortcut(html),undefined);
+  assert.equal(selectedShortcut(frequencyFieldMarkup({source,editable:true,frequency:'2'})),'2');
+  const locked=HUMAN_REGIMENS.find(r=>r.id==='nystatin-adult-oral');
+  assert.doesNotMatch(frequencyFieldMarkup({source:locked}),/<button|<select/);
+  assert.equal(frequencyFieldMarkup({source:{doseMode:'instruction'}}),'');
+});
+
+test('source options supply at most three shortcuts with the as-needed qualifier',()=>{
+  const prn=HUMAN_REGIMENS.find(r=>r.id==='dentinox-teething');
+  const html=frequencyFieldMarkup({source:prn,frequency:'3'});
+  assert.deepEqual(shortcuts(html),[2,3]);
+  assert.equal(selectedShortcut(html),'3');
+  assert.match(html,/Maks. liczba podań na dobę/);
+  assert.match(html,/aria-label="Do 3 × na dobę"/);
+  assert.doesNotMatch(html,/<option value="1"/);
+  const spray=HUMAN_REGIMENS.find(r=>r.id==='tantum-spray-over12');
+  const options=frequencyFieldMarkup({source:spray,editable:true});
+  assert.deepEqual(shortcuts(options),[2,3,4]);
+  assert.match(options,/<option value="6">/);
+});
 
 test('fixed values are seeded only on deliberate selection or restore',()=>{
   assert.deepEqual(sourceInitialValues(source),{dose:'500',frequency:'3'});

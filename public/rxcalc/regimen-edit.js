@@ -1,4 +1,4 @@
-/** Editing source-derived HUMAN numeric regimens. No clinical limits are changed. */
+/** Frequency controls and editing of source-derived human regimens. */
 import { formatNumber as n } from './engine.js';
 import { ADULT_AUGMENTIN_ROUNDED_SHORTCUT as roundingRule } from './rounded-volume-shortcuts.js';
 
@@ -9,6 +9,34 @@ const same = (a, b) => Number.isFinite(a) && Number.isFinite(b)
 const esc = value => String(value ?? '').replace(/[&<>"']/g,
   char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const editableHumanSource = source => !!source && source.doseMode !== 'instruction' && source.lockSourceValues !== true;
+
+const manualFrequencies = [1, 2, 3, 4, 5, 6, 8, 12];
+const clock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/></svg>';
+
+/** Manual overrides stay in the select. Shortcuts for a chosen regimen only
+ * show its own frequencies, including the maximum for as-needed use. */
+export function frequencyFieldMarkup({ source = null, editable = false, frequency = '' } = {}) {
+  if (source && !editable && !source.frequencyOptions) {
+    return source.frequency ? `<div class="source-fact"><small>Częstotliwość</small><strong id="source-frequency-value">${n(source.frequency)} × na dobę</strong></div>` : '';
+  }
+  const choices = source ? (source.frequencyOptions ?? [source.frequency]).filter(Number.isSafeInteger) : manualFrequencies;
+  if (!choices.length) return '';
+  const options = editable ? [...new Set([...manualFrequencies, ...choices])].sort((a,b) => a-b) : choices;
+  const prefix = source?.asNeeded ? 'Do ' : '';
+  const label = source?.asNeeded ? 'Maks. liczba podań na dobę' : 'Częstotliwość';
+  const heading = source ? 'Częstotliwość ze schematu' : 'Szybki wybór częstotliwości';
+  const selected = value => String(value) === String(frequency);
+  const select = `<div class="field"><label for="frequency">${label}</label>
+    <select id="frequency" data-field="frequency"><option value="">Wybierz</option>${options.map(value =>
+      `<option value="${value}"${selected(value) ? ' selected' : ''}>${prefix}${value} × na dobę</option>`).join('')}</select></div>`;
+  const buttons = choices.slice(0, 3).map(value =>
+    `<button type="button" class="frequency-choice" data-action="frequency" data-value="${value}" aria-pressed="${selected(value)}" aria-label="${prefix}${value} × na dobę">
+      ${clock}<strong>${prefix}${value}×</strong><span>na dobę</span><span class="frequency-check" aria-hidden="true">✓</span>
+    </button>`).join('');
+  return `${select}<div class="frequency-shortcuts" role="group" aria-labelledby="frequency-heading">
+    <div id="frequency-heading">${heading}</div><div class="frequency-choices">${buttons}</div>
+  </div>`;
+}
 
 /** Fixed choices are filled only on selection/restore. Ranges stay unchosen. */
 export function sourceInitialValues(source) {
