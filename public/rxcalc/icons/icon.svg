@@ -1,20 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="jade" x1=".12" y1="0" x2=".85" y2="1">
-      <stop stop-color="#258E77"/>
-      <stop offset=".5" stop-color="#0C6A5B"/>
-      <stop offset="1" stop-color="#06493F"/>
+    <path id="tile" d="M64 0C91.5 0 105.3 0 115.3 8.6Q117.5 10.5 119.4 12.7C128 22.7 128 36.5 128 64S128 105.3 119.4 115.3Q117.5 117.5 115.3 119.4C105.3 128 91.5 128 64 128S22.7 128 12.7 119.4Q10.5 117.5 8.6 115.3C0 105.3 0 91.5 0 64S0 22.7 8.6 12.7Q10.5 10.5 12.7 8.6C22.7 0 36.5 0 64 0Z"/>
+    <radialGradient id="moss" cx=".1" cy="0" r="1.15">
+      <stop stop-color="#348977"/>
+      <stop offset=".44" stop-color="#095449"/>
+      <stop offset=".84" stop-color="#023c35"/>
+      <stop offset="1" stop-color="#02332f"/>
+    </radialGradient>
+    <linearGradient id="glint" x1=".13" y1="0" x2=".73" y2="1">
+      <stop stop-color="#eafff8" stop-opacity=".55"/>
+      <stop offset=".35" stop-color="#d9fff0" stop-opacity=".12"/>
+      <stop offset=".7" stop-color="#dcfff6" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#ceffef" stop-opacity=".24"/>
     </linearGradient>
-    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#D8FFEA"/>
-      <stop offset="1" stop-color="#83DDB5"/>
+    <linearGradient id="mint" x1="0" y1="1" x2=".93" y2="0">
+      <stop stop-color="#68d5ac"/>
+      <stop offset=".56" stop-color="#86e7c2"/>
+      <stop offset="1" stop-color="#b3f6da"/>
+    </linearGradient>
+    <linearGradient id="under" gradientUnits="userSpaceOnUse" x1="56" y1="66" x2="86" y2="104">
+      <stop offset="0" stop-color="#fffef9"/>
+      <stop offset=".16" stop-color="#f0fcf8"/>
+      <stop offset=".43" stop-color="#71b29f"/>
+      <stop offset=".57" stop-color="#aadcd0"/>
+      <stop offset=".84" stop-color="#f1fffa"/>
     </linearGradient>
   </defs>
-  <path d="M136 0h240c92 0 136 44 136 136v240c0 92-44 136-136 136H136C44 512 0 468 0 376V136C0 44 44 0 136 0Z" fill="url(#jade)"/>
-  <path d="M137 9h238c86 0 128 42 128 128v238c0 86-42 128-128 128H137C51 503 9 461 9 375V137C9 51 51 9 137 9Z" fill="none" stroke="#C4FFE4" stroke-opacity=".16" stroke-width="2"/>
-  <g transform="translate(-8 -10)">
-  <path d="M142 132h106c68 0 108 32 108 86 0 38-21 67-56 80l76 104h-76l-68-96h-28v70h-62V132Zm62 56v64h41c30 0 47-11 47-33 0-21-17-31-47-31h-41Z" fill="#F1FFF6" fill-rule="evenodd"/>
-  <path d="m327 286 61 0-99 131h-61Z" fill="url(#mint)"/>
-  <path d="M366 143h34m-34 24h34" fill="none" stroke="#ADDEC8" stroke-width="10" stroke-linecap="round"/>
+  <use href="#tile" fill="url(#moss)"/>
+  <use href="#tile" transform="translate(.55 .55) scale(.9914)" fill="none" stroke="url(#glint)" stroke-width="1.1"/>
+  <g transform="translate(0 -1)">
+    <path fill="url(#under)" fill-rule="evenodd" d="M29 90V23H59C77 23 87.5 32.5 87.5 48C87.5 60.5 80 69 67.5 72L94 105H82C77 105 74.4 103.1 71.4 99.3L50.3 73H44V80C44 86 40 90 34 90ZM44 36.5V60H58.7C67.2 60 72.5 55.8 72.5 48.2C72.5 40.7 67.2 36.5 58.7 36.5Z"/>
+    <path fill="url(#mint)" d="M52 105L76.5 74.4C79.4 70.8 82.4 69 87 69H99.5L75 99.6C72.1 103.2 69.1 105 64.5 105Z"/>
   </g>
 </svg>
