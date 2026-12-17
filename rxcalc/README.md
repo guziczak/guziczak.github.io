@@ -149,7 +149,7 @@ Praca offline jest dostępna po udanym zarejestrowaniu service workera i zapisan
 - Wynik obejmuje podsumowanie kontekstu przed jawnym potwierdzeniem i kopiowaniem. Zmiana danych unieważnia potwierdzenie. Brak świadomego wyboru preparatu lub wariantu czyści poprzedni wynik oraz tekst do skopiowania.
 - Do szerokości 780 px pasek wyniku otwiera „Podsumowanie” od dołu ekranu. Ten sam panel co na komputerze zawiera ostrzeżenia, wybór opakowania, potwierdzenie, kopiowanie i koszyk. Pasek uwzględnia bezpieczny obszar ekranu i ukrywa się podczas wpisywania.
 - Zapisany motyw jest odczytywany przez mały skrypt klasyczny w nagłówku HTML, zanim powstanie loader i zostaną uruchomione moduły aplikacji. Przy braku poprawnej preferencji używany jest motyw systemowy. Zmiana motywu aktualizuje też kolor interfejsu przeglądarki. Systemowy ekran uruchamiania PWA ma stałe ciemne tło marki zapisane w manifeście; wybór motywu loadera HTML działa niezależnie od tego ekranu.
-- Nagłówek i loader używają tego samego wektorowego monogramu z `icons/icon.svg`. Ikony PNG 192/512, wariant maskowalny i nieprzezroczysty Apple touch 180 px są eksportami znaków SVG z tego katalogu.
+- Nagłówek i ekran uruchamiania używają monogramu „Splot” z `icons/icon.svg`. Karta przeglądarki ma uproszczoną wersję `icons/favicon.svg`. Ikony PNG 192 i 512 px zachowują zaokrąglone rogi. Ikona Apple Touch 180 px ma pełne tło, a wariant maskowalny 512 px z `icons/maskable.svg` ma dodatkowy margines.
 - „Nowy pacjent” i przeładowanie usuwają dane kliniczne, wybór gatunku i schemat; nic z nich nie jest zapisywane jako preferencja.
 
 ## Prywatność
