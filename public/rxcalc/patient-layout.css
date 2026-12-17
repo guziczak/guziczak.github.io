@@ -1,0 +1,147 @@
+/* Keep the same patient inputs and control heights as the product changes. */
+@media screen {
+  .product-selected { padding-block: 0 12px; }
+  .product-selected .product-summary {
+    align-items: center;
+    min-height: 76px;
+    padding-block: 8px;
+  }
+  .product-selected .selection-copy strong { line-height: 1.28; }
+  .product-selected .selection-copy small { line-height: 1.4; margin-top: 3px; }
+  .product-selected .product-strength { display: inline-block; max-width: 100%; }
+  .product-selected .visit-context { margin-top: 0; padding-top: 8px; }
+  .visit-context .patient-fields { margin-top: 8px; }
+  .visit-context .patient-fields .field { gap: 4px; }
+  .visit-context .patient-fields .field label {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    color: var(--ink);
+    min-height: 19px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .visit-context .patient-fields label small,
+  .visit-context .weight-conversion { color: var(--muted); font-size: 11.5px; font-weight: 400; }
+  .visit-context .weight-conversion { grid-column: 1 / -1; }
+  .visit-context .patient-fields .field:has(input:required) label small {
+    color: var(--warn);
+    font-weight: 550;
+  }
+  .visit-context .patient-fields .patient-wheel-trigger {
+    min-height: 44px;
+    padding-block: 7px;
+    font-size: 16px;
+    font-weight: 550;
+  }
+  .visit-context .patient-fields .patient-wheel-value.is-placeholder { font-size: 15px; }
+  .visit-context .patient-fields .input-unit > span { font-size: 13px; }
+  .visit-context .age-input-group { grid-template-columns: minmax(0, 1fr) 63px; gap: 0; }
+  .visit-context .age-input-group > .patient-wheel-trigger {
+    padding-right: 5px;
+    border-radius: 9px 0 0 9px;
+  }
+  .visit-context .age-input-group .patient-wheel-chevron { display: none; }
+  .visit-context .age-input-group .rx-select-trigger {
+    min-height: 44px;
+    border-left: none;
+    border-radius: 0 9px 9px 0;
+    padding: 6px;
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .visit-context .context-selectors .rx-select-trigger { min-height: 44px; }
+  .visit-context .context-selectors .segmented button { min-height: 38px; }
+  .visit-context .context-selectors .segmented button::after {
+    position: absolute;
+    content: "";
+    inset: -3px 0;
+  }
+  .regimen-panel .patient-extras {
+    background: transparent; padding: 12px 0; margin-top: 10px;
+    border: 0; border-top: 1px solid var(--border); border-radius: 0;
+  }
+  .patient-extras .renal-panel { margin-top: 0; padding-top: 0; border-top: 0; }
+  .patient-extras .renal-impairment-option input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    accent-color: var(--accent);
+    margin: 0;
+  }
+  .patient-extras .field label { font-size: 13px; }
+  @container (min-width: 650px) {
+    .visit-context:has(.patient-fields) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+      padding-top: 12px;
+    }
+    .visit-context:has(.patient-fields) .context-selectors,
+    .visit-context .patient-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0;
+    }
+    .visit-context:has(.patient-fields) .context-selectors :is(label, .field-label) {
+      position: static;
+      width: auto;
+      height: auto;
+      min-height: 19px;
+      margin: 0;
+      clip-path: none;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .visit-context .context-selectors :is(.field, .patient-type) {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+  }
+  @container (max-width: 649px) {
+    .product-selected .product-summary { gap: 6px; min-height: 72px; }
+    .product-selected .product-summary > .drug-icon {
+      display: grid;
+      width: 40px;
+      height: 44px;
+      margin-right: 3px;
+    }
+    .product-selected .product-summary > .drug-icon svg { width: 24px; height: 24px; }
+    .product-selected .selection-copy strong { font-size: 18px; letter-spacing: -.5px; }
+    .product-selected .selection-copy small { font-size: 12px; }
+    .product-selected .product-strength { font-size: 13px; }
+    .product-selected .product-summary > button { min-height: 44px; min-width: 44px; }
+    .product-selected .product-summary > .text-button {
+      border: none;
+      padding: 0 2px;
+      font-size: 13px;
+    }
+    .visit-context .context-selectors, .visit-context .patient-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .visit-context .context-selectors .patient-type { grid-column: auto; }
+    .visit-context .context-selectors .rx-select-trigger { padding: 6px; gap: 4px; }
+    .visit-context .context-selectors .segmented button { font-size: 13px; }
+  }
+  @container (max-width: 350px) {
+    .product-selected .product-summary > .drug-icon { display: none; }
+    .product-selected .selection-copy strong { font-size: 16px; }
+    .visit-context .context-selectors, .visit-context .patient-fields { gap: 6px; }
+    .visit-context .context-selectors .segmented button,
+    .visit-context .patient-fields .field label { font-size: 12px; }
+    .visit-context .patient-fields label small { font-size: 11px; }
+    .visit-context .context-selectors .rx-select-symbol { display: none; }
+  }
+  @container (max-width: 290px) {
+    .product-selected .product-summary { min-height: 78px; }
+    .visit-context .patient-fields .field label { display: grid; }
+    .visit-context .context-selectors .segmented button { font-size: 11px; padding: 0; }
+  }
+}

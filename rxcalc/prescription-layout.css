@@ -56,8 +56,8 @@
   .product-panel .drug-name { font-size: 14px; }
   .product-panel .drug-description, .product-panel .custom-trigger { font-size: 12px; }
   .product-panel .drug-check { top: 50%; transform: translateY(-50%); }
-  .visually-hidden, .context-selectors :is(label,.field-label), .scheme-options .mode-field > label,
-  #manual-columns :is(.liquid-dose-heading,#frequency-heading,.duration-choices-label) {
+  .visually-hidden, .context-selectors :is(label,.field-label),
+  .dosing-rows :is(.liquid-dose-heading,#frequency-heading,.duration-choices-label) {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0;
   }
@@ -84,18 +84,12 @@
   }
   .context-selectors .segmented { padding: 3px; }
   .context-selectors .segmented button { padding: 0 4px; font-size: 13px; min-height: 36px; }
-  .visit-context .context-details { border: 0; padding: 0; margin: 0; }
   .visit-context .patient-fields { margin-top: 14px; }
-  .visit-context .context-details > summary, .optional-source > summary {
+  .optional-source > summary {
     display: flex; align-items: center; gap: 7px; min-height: 42px; margin: 0; padding: 6px 0;
     font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--accent); cursor: pointer;
   }
-  :is(.visit-context .context-details, .optional-source) > summary svg { width: 16px; height: 16px; margin: 0; flex: none; }
-  :is(.visit-context .context-details, .optional-source)[open] > summary svg:last-child { transform: rotate(180deg); }
-  @container (min-width: 590px) {
-    .visit-context .context-details > summary { position: absolute; top: 0; right: 0; }
-    .product-selected .context-details > summary { top: 10px; right: var(--card-pad); }
-  }
+  .optional-source[open] > summary svg:last-child { transform: rotate(180deg); }
   @container (min-width: 445px) {
     .product-summary > .drug-icon { display: grid; place-items: center; width: 48px; height: 48px; }
     .product-summary > .drug-icon svg { width: 27px; height: 27px; }
@@ -159,110 +153,180 @@
   .topbar .brand { font-size: 18px; }
 }
 
-/* Manual entry keeps all three controls available alongside the shortcuts. */
+/* One grid for the three inputs. Ancillary controls flow after the named rows,
+   even when the liquid or duration renderer refreshes independently. */
 @media screen {
-  .scheme-options { margin-bottom: 12px; }
-  .scheme-options:empty { display: none; }
-  .scheme-options .mode-field { margin: 0; }
-  .scheme-options .source-mode {
-    display: flex; align-items: center; gap: 7px; min-height: 42px;
-    font-size: 13px; font-weight: 600; text-decoration: none;
+  .panel.regimen-panel:has(.scheme-heading) { padding-top: 0; }
+  .scheme-heading { position: relative; }
+  .scheme-heading .section-heading {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin: 0; min-height: 60px;
   }
-  .source-mode svg { width: 16px; height: 16px; }
-  .source-mode:hover { text-decoration: underline; }
-  .human-regimen-fields.dosing-columns :where(.liquid-dose-heading, #frequency-heading, .duration-choices-label) {
-    display: block; min-height: 24px; margin: 0; font-size: 11px; line-height: 1.5;
+  .scheme-heading .section-heading .trailing { font-size: 12px; }
+  .scheme-heading:has(.optional-source) .section-heading { padding-right: 142px; }
+  .scheme-heading:has(.optional-source) .trailing { display: none; }
+  .scheme-heading :is(.optional-source > summary, .source-mode) {
+    display: flex; align-items: center; gap: 6px; min-height: 44px;
+    position: absolute; top: 8px; right: 0; margin: 0; padding: 0;
+    font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none;
   }
-  .human-regimen-fields.dosing-columns .duration-choices-label { min-height: 16px; }
-  .human-regimen-fields.dosing-columns .duration-choices:has(.duration-choice:nth-of-type(5)) {
-    grid-template-columns: repeat(auto-fit,minmax(68px,1fr));
+  .scheme-heading .section-heading .source-mode { position: static; flex-shrink: 0; }
+  .scheme-heading :is(.optional-source > summary, .source-mode):hover { text-decoration: underline; }
+  .scheme-heading :is(summary, .source-mode) svg { width: 16px; height: 16px; flex: none; }
+  .scheme-heading .optional-source > summary::-webkit-details-marker { display: none; }
+  .source-mode[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+  .scheme-heading .manual-regimen-option {
+    display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 8px 12px;
+    color: var(--accent); background: var(--surface); border: 1px solid var(--border);
+    border-radius: 9px; font-size: 13px; font-weight: 600; min-height: 46px; width: 100%;
   }
-  .human-regimen-fields.dosing-columns .duration-choices:has(.duration-choice:nth-of-type(5)) .duration-choice { min-height: 52px; }
-  .scheme-options .mode-field .rx-select-trigger { min-height: 42px; font-size: 13px; }
-  .scheme-options .optional-source { min-width: 0; }
-  .scheme-options .optional-source[open] { margin-bottom: 10px; }
-  .optional-source .source-regimen-picker { margin: 6px 0; }
-  .optional-source > summary:hover, .visit-context summary:hover { text-decoration: underline; }
-  .dosing-columns.regimen-fields {
-    --tile-height: 48px;
-    --tile-gap: 8px;
-    grid-template-columns: minmax(0, 1.28fr) repeat(2, minmax(0, 1fr));
-    gap: clamp(10px, 1.8cqi, 16px);
-    align-items: start;
+  .manual-regimen-option:hover { background: var(--surface-soft); }
+  .manual-regimen-option svg { width: 16px; height: 16px; flex: none; }
+  .manual-regimen-option svg:last-child { margin-left: auto; }
+  .scheme-heading > .source-regimen-picker { margin: 0 0 6px; }
+  .scheme-heading .optional-source[open] .liquid-starters { margin: 0 0 12px; }
+  .scheme-heading :is(.small-help, .source-regimen-picker) { font-size: 12px; }
+  .regimen-panel .regimen-summary {
+    grid-row: note; grid-column: 1 / -1; margin: 4px 0 6px; align-items: center; padding: 10px 12px;
   }
-  .dosing-columns .tablet-dose-field { position: relative; }
-  .dosing-columns .duration-field { margin: 0; }
-  .dosing-columns > div > .field { max-width: none; gap: 0; margin: 0 0 8px; }
-  .dosing-columns > div > .field > label {
-    display: flex; align-items: center; min-height: 42px; font-size: 13px;
-    font-weight: 600; color: var(--ink); line-height: 1.35; overflow-wrap: anywhere;
+
+  .regimen-fields.dosing-rows {
+    display: grid; align-items: center; min-width: 0;
+    grid-template-columns: minmax(0, 24fr) minmax(180px, 26fr) minmax(0, 50fr);
+    grid-template-rows: [dose dose-picks] auto [frequency frequency-picks] auto [time time-picks] auto [note] auto;
+    gap: 0 12px;
   }
-  .dosing-columns.quick-only > div > .field > label { cursor: pointer; }
-  .dosing-columns.quick-only > div > .field > :is(.input-unit, .rx-select) { display: none; }
-  .dosing-columns .tablet-dose-field:has(.liquid-dose-view) > .field > label { padding-right: 106px; }
-  .dosing-columns .liquid-dose-view {
-    position: absolute; top: 2px; right: 0; margin: 0; gap: 2px; padding: 3px;
-    grid-template-columns: max-content max-content;
+  /* Do not let guidance fill a missing row in an instruction-only scheme. */
+  .dosing-rows::before { content: ""; grid-area: 1 / 1 / -1 / -1; pointer-events: none; }
+  .dosing-rows > .tablet-dose-field { --line: dose; --choices: dose-picks; }
+  .dosing-rows > .frequency-column { --line: frequency; --choices: frequency-picks; }
+  .dosing-rows > .duration-field { --line: time; --choices: time-picks; }
+  .dosing-rows > :is(.tablet-dose-field, .frequency-column, .duration-field),
+  .dosing-rows :is(.field, .source-fact, .tablet-dose-slot, .liquid-dose-slot, .duration-guidance) {
+    display: contents;
   }
-  .dosing-columns .liquid-dose-view button {
-    min-height: 30px; min-width: 36px; gap: 0; padding: 2px; font-size: 0;
+  .dosing-rows > :is(.tablet-dose-field,.frequency-column,.duration-field)::before {
+    content: ""; grid-column: 1 / -1; grid-row: var(--line); align-self: stretch;
+    border-top: 1px solid var(--border); min-height: 70px; pointer-events: none;
   }
-  .dosing-columns .liquid-dose-view button small { font-size: 12px; font-weight: 600; }
-  .dosing-columns .liquid-dose-slot:not(:empty) { display: flex; flex-direction: column; }
-  .dosing-columns .liquid-dose-current { order: 1; }
-  .dosing-columns .liquid-dose-slot .ui-details { order: 2; }
-  .dosing-columns :is(.frequency-shortcuts, .duration-guidance, .quick-days, .ui-details) { margin-top: 0; }
-  .dosing-columns .ui-details > summary { font-size: 12px; }
-  .dosing-columns .duration-field .input-unit input { padding-right: 38px; }
-  .dosing-columns .rx-select-trigger { min-height: 47px; }
-  .dosing-columns .input-unit > .patient-wheel-trigger[data-picker-id="dose"] { padding-right: 84px; }
-  .dosing-columns :is(.frequency-choices,.liquid-dose-choices,.tablet-dose-choices) {
-    grid-template-columns: minmax(0,1fr); grid-auto-flow: row; gap: var(--tile-gap); margin: 0;
+  .regimen-panel .dosing-rows .field > label, .dosing-rows .row-title {
+    grid-area: var(--line) / 1; display: flex; align-items: center; min-width: 0; gap: 9px;
+    color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.35;
+    overflow-wrap: anywhere; padding-block: 6px;
   }
-  .dosing-columns :is(.frequency-choice,.tablet-dose-choice,.liquid-dose-choice):not(:disabled, .liquid-dose-critical, .liquid-dose-warning, .tablet-dose-critical, .tablet-dose-warning, .liquid-dose-source, .liquid-dose-reviewed, .liquid-dose-info, .active, [aria-pressed="true"]) {
+  .dosing-rows :is(label,.row-title) > svg, .entry-note svg {
+    display: block; width: 19px; height: 19px; color: var(--accent); flex: none; stroke-width: 1.7;
+  }
+  .dosing-rows :is(label,.row-title) small {
+    display: block; color: var(--muted); font-weight: 400; font-size: 12px; margin-top: 1px;
+  }
+  .dosing-rows .field > :is(.input-unit,.dose-entry,.rx-select,select),
+  .dosing-rows .fixed-value {
+    grid-area: var(--line) / 2 / auto / -1; min-width: 0;
+  }
+  .dosing-rows > :has(.tablet-dose-choices, .liquid-dose-choices, .frequency-choices, .duration-choices)
+    > .field > :is(.input-unit,.dose-entry,.rx-select,select) { grid-column-end: 3; }
+  .dosing-rows .fixed-value {
+    display: flex; align-items: center; gap: 7px; background: var(--surface-soft);
+    padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; min-height: 44px;
+  }
+  .fixed-value svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
+  .fixed-value strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fixed-value small { margin-left: auto; font-size: 12px; text-align: right; }
+
+  .dosing-rows .field :is(.rx-select-trigger, .input-unit input), .dose-entry {
+    height: auto; min-height: 44px; padding: 8px 11px; border-radius: 9px;
+    background: var(--surface); font-size: 15px; font-weight: 550; letter-spacing: normal;
+    font-variant-numeric: tabular-nums; line-height: 1.4;
+  }
+  .dosing-rows .rx-select-trigger { gap: 5px; }
+  .dosing-rows .field .input-unit input { padding-right: 38px; font-size: 16px; }
+  .dosing-rows .input-unit > span { font-size: 12px; }
+  .dosing-rows .input-unit input::placeholder { font-size: 14px; font-weight: 400; }
+  .dose-entry {
+    display: flex; align-items: center; border: 1px solid var(--border);
+    padding: 0; background: var(--surface);
+  }
+  .dose-entry:focus-within { border-color: var(--accent); }
+  .dose-entry .dose-picker-trigger {
+    min-height: 44px; flex: 1; padding: 6px 6px 6px 11px; border: 0;
+    font-size: 16px; font-weight: 600; background: transparent;
+  }
+  .dose-entry .patient-wheel-chevron { display: none; }
+  .dose-entry .patient-wheel-value { white-space: normal; overflow-wrap: anywhere; }
+  .dose-entry .is-placeholder { font-size: 14px; }
+  .dose-entry .rx-select { flex: none; width: auto; }
+  .dosing-rows .dose-entry .rx-select-trigger {
+    border: 0; padding: 6px 8px; background: transparent; gap: 4px; color: var(--accent);
+    font-size: 13px; min-width: 50px;
+  }
+  .dose-entry .rx-select-trigger::before {
+    content: ""; height: 22px; border-left: 1px solid var(--border); margin-right: 5px;
+  }
+  .dose-entry .dose-suffix { font-size: 13px; padding-right: 10px; color: var(--muted); }
+  .dose-entry .rx-select-trigger:hover, .dose-entry .dose-picker-trigger:hover { background: var(--surface-soft); }
+
+  .dosing-rows :is(.liquid-dose-slot,.duration-guidance) > *,
+  .dosing-rows .duration-field > .small-help { grid-column: 1 / -1; min-width: 0; }
+  .dosing-rows :is(.tablet-dose-choices, .liquid-dose-choices, .frequency-shortcuts, .duration-choices) {
+    grid-row: var(--choices); grid-column: 3; margin: 0; min-width: 0;
+  }
+  .dosing-rows :is(.tablet-dose-choices,.liquid-dose-choices,.frequency-shortcuts,.quick-days.duration-choices) {
+    margin-block: 9px;
+  }
+  .dosing-rows :is(.tablet-dose-choices,.liquid-dose-choices,.frequency-choices,.quick-days.duration-choices) {
+    gap: 6px;
+  }
+  .dosing-rows .frequency-choices { margin: 0; }
+  .dosing-rows .quick-days.duration-choices { grid-template-columns: repeat(auto-fit,minmax(min(55px,100%),1fr)); }
+  .dosing-rows .frequency-choices .frequency-choice,
+  .dosing-rows :is(.tablet-dose-choice, .liquid-dose-choice),
+  .dosing-rows .quick-days.duration-choices .duration-choice {
+    justify-content: center; min-height: 46px; gap: 1px;
+    font-size: 11px; line-height: 1.3; padding: 4px 3px; border-radius: 9px;
+    font-variant-numeric: tabular-nums; text-align: center;
+  }
+  .dosing-rows :is(.liquid-dose-choice,.tablet-dose-choice,.frequency-choice):not(:disabled,.liquid-dose-critical,.liquid-dose-warning,.tablet-dose-critical,.tablet-dose-warning,.liquid-dose-info,.liquid-dose-reviewed,.active,[aria-pressed=true]) {
     background: var(--surface-soft);
   }
-  .dosing-columns .frequency-choices .frequency-choice,
-  .dosing-columns :is(.tablet-dose-choice,.liquid-dose-choice) {
-    flex-direction: row; flex-wrap: wrap; justify-content: flex-start; text-align: left;
-    gap: 4px 8px; padding: 8px clamp(8px,1.4cqi,14px);
-    min-height: var(--tile-height); font-variant-numeric: tabular-nums;
+  .dosing-rows :is(.frequency-choice,.liquid-dose-choice,.tablet-dose-choice,.duration-neutral):enabled:hover {
+    border-color: var(--tile-tone,var(--accent));
   }
-  .dosing-columns .frequency-choices .frequency-choice svg { width: 18px; height: 18px; }
-  .dosing-columns .liquid-dose-choice > svg,
-  .dosing-columns .tablet-dose-choice .tablet-dose-icon { width: 29px; height: 21px; margin: 0; }
-  .dosing-columns :is(.frequency-choice,.liquid-dose-choice,.tablet-dose-choice) strong { font-size: 16px; }
-  .dosing-columns :is(.tablet-dose-choice,.liquid-dose-choice) strong small { font-size: 13px; }
-  .dosing-columns .liquid-dose-choice > span:not(.liquid-dose-selected),
-  .dosing-columns .tablet-dose-choice > span { margin-left: auto; font-size: 13px; }
-  .dosing-columns .liquid-dose-choice.active { padding-right: 22px; }
-  .dosing-columns :is(.liquid-dose-reason,.tablet-dose-reason,.tablet-dose-detail) { flex-basis: 100%; font-size: 11px; }
-  .dosing-columns .liquid-dose-reason:empty { display: none; }
-  .dosing-columns .frequency-choice > span:not(.frequency-check) { font-size: 13px; }
-  .dosing-columns .quick-days.duration-choices { grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--tile-gap); }
-  .dosing-columns .quick-days.duration-choices .duration-choice {
-    min-height: calc((3 * var(--tile-height) + var(--tile-gap)) / 2);
-    padding: 6px 2px;
+  .dosing-rows :is(.frequency-choice,.liquid-dose-choice,.tablet-dose-choice,.duration-choice) strong {
+    font-size: 14px; font-weight: 650;
   }
-  .dosing-columns .duration-choice strong { font-size: 14px; }
-  .dosing-columns .quick-days .duration-neutral { --day-tone: var(--accent); }
-  .dosing-columns .quick-days .duration-choice.active { box-shadow: inset 0 0 0 1px var(--day-tone); }
-  .dosing-columns .duration-selected { display: none; }
-  .dosing-columns .duration-choice.active strong::before { content: "✓ "; }
-  .dosing-columns :is(.duration-neutral,.liquid-dose-choice,.tablet-dose-choice):enabled:hover { border-color: var(--tile-tone, var(--accent)); }
-  .dosing-columns .shortcut-navigation { gap: 4px; }
-  .dosing-columns .shortcut-navigation button { padding: 4px 1px; min-height: 36px; }
-  .entry-actions {
-    display: flex; gap: 8px; align-items: center; justify-content: space-between;
-    font-size: 12px; color: var(--muted); line-height: 1.5;
-    margin-top: 10px; border-top: 1px solid var(--border); padding-top: 6px;
+  .dosing-rows :is(.tablet-dose-choice,.liquid-dose-choice) > :is(small:empty,svg),
+  .dosing-rows .frequency-choice > :is(svg,span), .dosing-rows .frequency-choice .frequency-check,
+  .dosing-rows .tablet-dose-choice:disabled > strong,
+  .dosing-rows .duration-selected, .dosing-rows .liquid-dose-selected { display: none; }
+  .dosing-rows :is(.liquid-dose-choice,.tablet-dose-choice) > :is(small,span),
+  .dosing-rows .duration-choice small { font-size: 11px; }
+  .dosing-rows .tablet-dose-choice:disabled > span { font-size: 13px; font-weight: 600; }
+  .dosing-rows .tablet-dose-choice:disabled { opacity: 1; }
+  .dosing-rows .tablet-dose-choice:disabled .tablet-dose-reason { color: var(--muted); }
+  .dosing-rows .frequency-choice:only-child { flex-direction: row; gap: 5px; }
+  .dosing-rows .frequency-choice:only-child > span:not(.frequency-check) { display: inline; font-size: 13px; }
+  .dosing-rows [aria-pressed=true] > strong::before { content: "✓ "; font-size: 11px; }
+  .dosing-rows :is(.duration-neutral,.frequency-choice,.liquid-dose-choice,.tablet-dose-choice)[aria-pressed=true]:not([class*="-critical"],[class*="-warning"],.liquid-dose-reviewed,.liquid-dose-info) {
+    background: var(--mint); border-color: var(--accent); color: var(--accent); box-shadow: none;
   }
-  .entry-actions .text-button:not([hidden]) {
-    display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 0;
-    font-size: 13px; font-weight: 600; text-decoration: none; flex: none;
+  .dosing-rows .tablet-dose-choice.active:not([class*="-critical"],[class*="-warning"]) strong { color: var(--accent); }
+
+  .dosing-rows .entry-note {
+    grid-column: 1 / -1; grid-row: note; display: flex; gap: 6px; align-items: center;
+    border-top: 1px solid var(--border); color: var(--muted); padding: 9px 0; font-size: 12px;
   }
-  .entry-actions .text-button svg { width: 16px; height: 16px; }
-  .entry-actions .text-button:hover { text-decoration: underline; }
+  .entry-note svg { width: 15px; height: 15px; color: currentColor; }
+  .dosing-rows .shortcut-blocked { margin: 4px 0 0; font-size: 12px; color: var(--warn); }
+  .shortcut-tools { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(290px,100%),1fr)); gap: 10px; }
+  .dosing-rows .liquid-dose-view, .dosing-rows .shortcut-navigation { margin: 0; }
+  .dosing-rows .liquid-dose-view button { min-height: 38px; padding: 4px; }
+  .dosing-rows .shortcut-navigation button { font-size: 12px; }
+  .dosing-rows .ui-details { font-size: 12px; margin-top: 6px; }
+  .dosing-rows :is(.liquid-dose-current,.liquid-dose-measurement,.duration-feedback,.duration-origin,.duration-review,.duration-regimen-context) {
+    order: 1;
+  }
+  .dosing-rows .ui-details { order: 2; }
   .daily-dose-note:has(> [data-ui-section="reference-summary"]) {
     padding: 0; border: 0; background: none; margin-top: 10px;
   }
@@ -273,49 +337,52 @@
   .reference-notice .dose-reference-warning { display: inline; margin: 0; font-size: inherit; }
   .reference-notice > strong::after, .reference-notice .dose-reference-warning + p::before { content: " · "; }
   .daily-dose-note > [data-ui-section="reference-summary"] { margin-top: 6px; font-size: 12px; }
-  @container (min-width: 575px) {
-    .human-regimen-fields.dosing-columns .tablet-dose-slot:has(.tablet-dose-choices) { padding-top: 24px; }
-    .scheme-options:has(:is(.optional-source:not([open]),.source-mode) + .mode-field) {
-      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+
+  @container (max-width: 620px) {
+    .scheme-heading .section-heading { min-height: 51px; }
+    .scheme-heading .section-heading h2 { font-size: 16px; }
+    .scheme-heading .section-heading .trailing { font-size: 11px; }
+    .scheme-heading:has(.optional-source) .section-heading { padding-right: 119px; }
+    .scheme-heading :is(.optional-source > summary, .source-mode) { top: 4px; font-size: 12px; gap: 4px; }
+    .regimen-fields.dosing-rows {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 49%); column-gap: 8px;
+      grid-template-rows: [dose] auto [dose-picks] auto [frequency] auto [frequency-picks] auto [time] auto [time-picks] auto [note] auto;
     }
-    .scheme-options .mode-field { width: min(100%, 310px); }
-    .dosing-columns .liquid-dose-choices[data-align] > .liquid-dose-choice:first-child { grid-column: 1; }
-    .dosing-columns .duration-choices:has(.duration-choice:first-of-type:nth-last-of-type(3)) {
-      grid-template-columns: minmax(0, 1fr);
+    .dosing-rows > :is(.tablet-dose-field,.frequency-column,.duration-field)::before {
+      min-height: 57px;
     }
-    .dosing-columns .duration-choices:has(.duration-choice:first-of-type:nth-last-of-type(3)) .duration-choice { min-height: var(--tile-height); }
-  }
-  @container (max-width: 690px) {
-    .dosing-columns > div > .field > label { min-height: 50px; font-size: 12px; }
-    .dosing-columns .liquid-dose-view { top: 6px; }
-    .dosing-columns .shortcut-navigation button { font-size: 10px; }
-  }
-  @container (max-width: 574px) {
-    .dosing-columns.regimen-fields { grid-template-columns: minmax(0,1fr); gap: 8px; }
-    .dosing-columns > div > .field > label { min-height: 36px; font-size: 13px; }
-    .dosing-columns .tablet-dose-field:has(.liquid-dose-view) > .field > label { min-height: 44px; }
-    .dosing-columns .liquid-dose-view { top: 3px; }
-    .dosing-columns :is(.tablet-dose-choices, .liquid-dose-choices) { grid-template-columns: repeat(3,minmax(0,1fr)); }
-    .dosing-columns .frequency-choices { grid-template-columns: none; grid-auto-flow: column; }
-    .dosing-columns .quick-days.duration-choices { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); }
-    .dosing-columns .quick-days.duration-choices .duration-choice { min-height: 50px; }
-    .dosing-columns .duration-choice strong { font-size: 13px; }
-    .dosing-columns .frequency-choices .frequency-choice,
-    .dosing-columns :is(.tablet-dose-choice,.liquid-dose-choice) {
-      flex-direction: column; flex-wrap: nowrap; padding: 8px 3px; justify-content: center;
-      text-align: center; gap: 4px; min-height: 84px;
+    .regimen-panel .dosing-rows .field > label, .dosing-rows .row-title { font-size: 13px; gap: 7px; }
+    .dosing-rows :is(label,.row-title) small { font-size: 11.5px; }
+    .dosing-rows :is(.tablet-dose-choices,.liquid-dose-choices,.frequency-shortcuts,.quick-days.duration-choices) {
+      grid-column: 1 / -1; margin: 0 0 8px;
     }
-    .dosing-columns .liquid-dose-choice > span:not(.liquid-dose-selected),
-    .dosing-columns .tablet-dose-choice > span { margin: 0; font-size: 12px; }
-    .dosing-columns :is(.liquid-dose-reason,.tablet-dose-reason,.tablet-dose-detail) { flex-basis: auto; }
-    .dosing-columns .shortcut-navigation button { min-height: 44px; font-size: 12px; }
-    .dosing-columns .ui-details > summary { min-height: 42px; padding-block: 11px; }
-    .entry-actions { font-size: 11px; }
-    .entry-actions .text-button:not([hidden]) { min-height: 44px; font-size: 12px; }
+    .dosing-rows .frequency-choices .frequency-choice,
+    .dosing-rows :is(.tablet-dose-choice, .liquid-dose-choice),
+    .dosing-rows .quick-days.duration-choices .duration-choice { min-height: 44px; }
+    .dosing-rows .field .rx-select-trigger { font-size: 14px; padding-inline: 9px; }
+    .dosing-rows .dose-entry .rx-select-trigger { font-size: 13px; padding-inline: 6px; }
+    .dosing-rows .fixed-value,
+    .dosing-rows > :not(:has(.tablet-dose-choices,.liquid-dose-choices,.frequency-choices,.duration-choices))
+      > .field > :is(.input-unit,.dose-entry,.rx-select,select) {
+      grid-area: var(--choices) / 1 / auto / -1; margin-bottom: 8px;
+    }
+    .dosing-rows .fixed-value small { font-size: 11px; }
+    .dosing-rows .liquid-dose-view button { min-height: 44px; }
+    .dosing-rows .entry-note { font-size: 11.5px; }
+    .dosing-rows .ui-details > summary { min-height: 44px; padding-block: 11px; }
   }
-  @container (max-width: 310px) {
-    .dosing-columns.regimen-fields { --tile-gap: 5px; }
-    .dosing-columns .shortcut-navigation button { font-size: 11px; }
-    .dosing-columns .duration-choice strong { font-size: 12px; }
+  @container (max-width: 340px) {
+    .scheme-heading .section-heading h2 { font-size: 15px; }
+    .scheme-heading:has(.optional-source) .section-heading { padding-right: 102px; }
+    .scheme-heading :is(.source-mode, .optional-source > summary) svg:first-child { display: none; }
+    .dosing-rows :is(label, .row-title) > svg { display: none; }
+    .regimen-panel .dosing-rows .field > label, .dosing-rows .row-title { font-size: 12px; }
+    .dosing-rows .field .rx-select-trigger { font-size: 13px; padding-inline: 6px; }
+    .dosing-rows .dose-entry .rx-select-trigger { padding-inline: 3px; font-size: 12px; }
+    .dose-entry .dose-picker-trigger { padding-inline: 6px 2px; }
+    .dose-entry .rx-select-trigger::before { margin-right: 1px; }
+    .dosing-rows .shortcut-navigation button { font-size: 11px; }
+    .dosing-rows .duration-choice strong { font-size: 12px; white-space: normal; }
+    .dosing-rows .entry-note { font-size: 11px; }
   }
 }

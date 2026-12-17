@@ -12,18 +12,25 @@ export const editableHumanSource = source => !!source && source.doseMode !== 'in
 
 const manualFrequencies = [1, 2, 3, 4, 5, 6, 8, 12];
 const clock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/></svg>';
+const frequencyLabel = `${clock}<span>Częstotliwość <small>na dobę</small></span>`;
+
+export function fixedValueMarkup(label, value, id = '') {
+  return `<div class="source-fact"><span class="row-title">${label}</span>
+    <span class="fixed-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg>
+    <strong${id ? ` id="${id}"` : ''}>${esc(value)}</strong><small>Ze schematu</small></span></div>`;
+}
 
 /** Manual overrides stay in the select. Shortcuts for a chosen regimen only
  * show its own frequencies, including the maximum for as-needed use. */
 export function frequencyFieldMarkup({ source = null, editable = false, frequency = '' } = {}) {
   if (source && !editable && !source.frequencyOptions) {
-    return source.frequency ? `<div class="source-fact"><small>Częstotliwość</small><strong id="source-frequency-value">${n(source.frequency)} × na dobę</strong></div>` : '';
+    return source.frequency ? fixedValueMarkup(frequencyLabel, `${n(source.frequency)} × na dobę`, 'source-frequency-value') : '';
   }
   const choices = source ? (source.frequencyOptions ?? [source.frequency]).filter(Number.isSafeInteger) : manualFrequencies;
   if (!choices.length) return '';
   const options = editable ? [...new Set([...manualFrequencies, ...choices])].sort((a,b) => a-b) : choices;
   const prefix = source?.asNeeded ? 'Do ' : '';
-  const label = source?.asNeeded ? 'Maks. liczba podań na dobę' : 'Częstotliwość';
+  const label = source?.asNeeded ? `${clock}<span>Maks. liczba podań na dobę</span>` : frequencyLabel;
   const heading = source ? 'Częstotliwość ze schematu' : 'Szybki wybór częstotliwości';
   const selected = value => String(value) === String(frequency);
   const select = `<div class="field"><label for="frequency">${label}</label>

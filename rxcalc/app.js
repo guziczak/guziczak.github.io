@@ -24,7 +24,7 @@ import { assessDoseRounding, hasScopedRoundingEvidence, applyRoundingPresentatio
 import { roundingReviewMarkup } from './rounding-review-view.js';
 import { resolveDurationGuidance, durationResultWarning, durationDayChoices } from './duration-guidance.js';
 import { durationGuidanceMarkup, renderDurationGuidance } from './duration-view.js';
-import { editableHumanSource, sourceInitialValues, sourceEditState, sourceEditMarkup, frequencyFieldMarkup } from './regimen-edit.js';
+import { editableHumanSource, sourceInitialValues, sourceEditState, sourceEditMarkup, frequencyFieldMarkup, fixedValueMarkup } from './regimen-edit.js';
 import { normalizeDecimalPlaces, normalizeRoundingMode, supportsDecimalRounding } from './decimal-rounding.js';
 import { createPrescriptionCart, savePrescriptionItem, removePrescriptionItem, assessPrescriptionCart, prescriptionCartText, preparePrescriptionEdit, completePrescriptionCartAge } from './prescription-cart.js';
 import { revalidatePrescriptionAge } from './cart-age-validation.js';
@@ -51,6 +51,9 @@ const paths = {
   phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4M11 18h2"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
   newPatient: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2m3-14v6m-3-3h6"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M3 10h18M8 14h1m3 0h1m3 0h.1M8 17h1m3 0h1"/>',
+  clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>',
+  syringe: '<path d="m3 21 4-4m-2-2 4 4 10-10-4-4L5 15Zm8-12 8 8m-4-4 4-4m-2-2 4 4M9 11l2 2"/>',
   arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
   down: '<path d="m7 10 5 5 5-5"/>',
   tooth: '<path d="M12 5c-2-2-7-3-8 1-1 3 1 6 2 9s1 6 3 5c1-1 1-6 3-6s2 5 3 6c2 1 2-2 3-5s3-6 2-9c-1-4-6-3-8-1Z"/><path d="M9 4c1 2 3 3 5 3"/>',
@@ -105,21 +108,20 @@ const state = {
 const ui = {
   productChosen: false, formChosen: false, productExpanded: true,
   filtersOpen: false, showAll: false, manualRegimen: false, regimenExpanded: false,
-  sourceDetailsOpen: false, patientDetailsOpen: false, advancedOpen: false,
-  manualInputsOpen:false, liquidDoseView: null,
+  sourceDetailsOpen: false, advancedOpen: false, liquidDoseView: null,
 };
 const catalogueExpanded = () => ui.showAll && !state.custom && (!ui.productChosen || ui.productExpanded);
 const productReady = () => ui.productChosen && ui.formChosen && (!isVeterinary() || !!state.species);
 function resetProductView() {
   Object.assign(ui, { productChosen:false, formChosen:false, productExpanded:true, filtersOpen:false,
     showAll:false, manualRegimen:false, regimenExpanded:false, sourceDetailsOpen:false,
-    patientDetailsOpen:false, advancedOpen:false, manualInputsOpen:false, liquidDoseView:null });
+    advancedOpen:false, liquidDoseView:null });
   state.confirmed = false;
   latest = null; latestText = ''; latestTexts = { full:'', ds:'' };
 }
 let theme = window.RxCalcTheme?.current || readPreference('theme', 'light');
 document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
-let latest = null, latestText = '', deferredInstall = null, swRegistration = null, toastTimer = null, copyObserver = null;
+let latest = null, latestText = '', deferredInstall = null, swRegistration = null, toastTimer = null;
 let latestTexts = { full:'', ds:'' };
 // Patient calculations and the basket live only in this tab's memory.
 let prescriptionCart = createPrescriptionCart(), editingCartId = null, cartMode = 'full', cartFeedback = '';
@@ -172,7 +174,6 @@ function resetRegimen() {
   if (state.demo) Object.assign(state, { age: '', weight: '' });
   Object.assign(state, { dose: '', doseMicrograms: '', frequency: '', days: '', manualMax: '', extraInstructions: '', instructionPacks: '', sourceConfirmations: [], confirmed: false, demo: false, regimenId: '', roundingMode:'auto', roundDoses:false, roundingStep:'' });
   ui.manualRegimen = false; ui.regimenExpanded = false; ui.sourceDetailsOpen = false;
-  ui.manualInputsOpen = false;
   ui.liquidDoseView = null;
 }
 const isSingleDose = form => form?.calculationMode === 'single-dose';
@@ -351,43 +352,83 @@ resetProductView();
 function sourceRegimenPicker() {
   if ((isVeterinary() && !state.species) || isReference(getForm())) return '';
   const choices = getAvailableRegimens(), source = getSourceRegimen();
-  if (!choices.length) return `<p class="small-help">${isInstruction(getForm()) ? 'Brak schematu źródłowego dla tej grupy pacjenta. Sprawdź grupę i dokumentację preparatu.' : state.specialty==='cardio'&&state.patientType==='child' ? 'Gotowe schematy kardiologiczne obejmują dorosłych. Dla dziecka potrzebny jest odrębny schemat lekarza.' : `Schemat ręczny · parametry ustala ${isVeterinary() ? 'lekarz weterynarii' : 'lekarz'}.`}</p>`;
-  if (!source && supportsLiquidChoices(getForm(),isVeterinary()) && !state.custom) {
-    return `<details class="optional-source" data-disclosure="regimenExpanded" ${ui.regimenExpanded ? 'open' : ''}>
-      <summary>${icon('book')}Uzupełnij ze schematu ${icon('down')}</summary>
-      ${liquidStarterMarkup(choices)}
-    </details>`;
+  if (!choices.length) {
+    if (isInstruction(getForm())) return '<p class="small-help">Brak schematu źródłowego dla tej grupy pacjenta. Sprawdź grupę i dokumentację preparatu.</p>';
+    if (state.specialty === 'cardio' && state.patientType === 'child') return '<p class="small-help">Gotowe schematy kardiologiczne obejmują dorosłych. Dla dziecka potrzebny jest odrębny schemat lekarza.</p>';
+    return '';
   }
-  if (ui.manualRegimen && !source) return `<button class="text-button source-mode" data-action="source-mode">${icon('book')}Wybierz schemat ze źródła</button>`;
-  if (source && !ui.regimenExpanded) return `<div class="regimen-summary"><div class="selection-copy"><strong>${esc(sourceLabel(source))}</strong>${source.phaseLabel ? `<small>${canEditSourceValues() ? 'Źródło: ' : ''}${esc(source.phaseLabel)}</small>` : ''}</div><button class="text-button" data-action="edit-regimen">Zmień schemat</button></div>`;
-  return `<div class="source-regimen-picker"><div class="field"><label for="regimenId">${isVeterinary() ? 'Wskazanie i etap leczenia' : 'Wskazanie i schemat ze źródła'}</label><select id="regimenId" data-field="regimenId"><option value="">Wybierz właściwy schemat…</option>${choices.map(r => `<option value="${esc(r.id)}" ${r.id === state.regimenId ? 'selected' : ''}>${esc(sourceLabel(r))}</option>`).join('')}</select></div>${!source ? `<p class="small-help">${isVeterinary() ? 'Wybór uzupełni dawkę i częstość dla wskazanego etapu.' : 'Wybór uzupełni wartości określone w źródle. Gdy podano zakres, dawkę wybiera lekarz.'}</p>${!isInstruction(getForm()) ? '<button class="text-button" data-action="manual-regimen">Wprowadź własny schemat</button>' : ''}` : ''}</div>`;
+  const liquid = !source && supportsLiquidChoices(getForm(),isVeterinary()) && !state.custom;
+  const optional = !source && (liquid || ui.manualRegimen);
+  const picker = liquid ? liquidStarterMarkup(choices) : `<div class="source-regimen-picker">
+    <div class="field">
+      <label for="regimenId">${isVeterinary() ? 'Wskazanie i etap leczenia' : 'Wskazanie i schemat ze źródła'}</label>
+      <select id="regimenId" data-field="regimenId">
+        <option value="">Wybierz właściwy schemat…</option>
+        ${choices.map(r => `<option value="${esc(r.id)}" ${r.id === state.regimenId ? 'selected' : ''}>${esc(sourceLabel(r))}</option>`).join('')}
+      </select>
+    </div>
+    ${!source ? `<p class="small-help">${isVeterinary() ? 'Wybór uzupełni dawkę i częstość dla wskazanego etapu.' : 'Wybór uzupełni wartości określone w źródle. Gdy podano zakres, dawkę wybiera lekarz.'}</p>
+      ${!optional && !isInstruction(getForm()) ? `<button class="manual-regimen-option" data-action="manual-regimen">${icon('settings')}Wprowadź własny schemat${icon('arrow')}</button>` : ''}` : ''}
+  </div>`;
+  if (!optional) return picker;
+  return `<details class="optional-source" data-disclosure="regimenExpanded" ${ui.regimenExpanded ? 'open' : ''}>
+    <summary aria-label="Tryb ręczny. Uzupełnij ze schematu" title="Uzupełnij ze schematu">${icon('book')}<span>Tryb ręczny</span>${icon('down')}</summary>
+    ${picker}
+  </details>`;
 }
 
-function ageFields(required = false) {
-  const label = required ? 'Wiek pacjenta' : 'Wiek (opcjonalnie)';
-  if (!isVeterinary()) return `<div class="field age-field"><label for="age">${label}</label><div class="age-input-group"><input id="age" data-field="age" data-patient-picker type="text" inputmode="decimal" autocomplete="off" value="${esc(state.age)}" placeholder="${state.patientType === 'child' ? 'Wiek dziecka' : 'np. 35'}" ${required ? 'required' : ''}><select id="humanAgeUnit" data-field="humanAgeUnit" aria-label="Jednostka wieku">${[['years','lat'],['months','mies.'],['days','dni']].map(([v,l]) => `<option value="${v}" ${state.humanAgeUnit === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>`;
-  return `<div class="field age-field"><label for="age">${label}</label><div class="age-input-group"><input id="age" data-field="age" data-patient-picker type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(state.age)}" placeholder="Wiek" ${required ? 'required' : ''}><select id="vetAgeUnit" data-field="vetAgeUnit" aria-label="Jednostka wieku">${[['years','lat'],['months','mies.'],['weeks','tyg.'],['days','dni']].map(([v,l]) => `<option value="${v}" ${state.vetAgeUnit === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>`;
+function regimenSummary(source) {
+  return `<div class="regimen-summary"><div class="selection-copy">
+    <strong>${esc(sourceLabel(source))}</strong>
+    ${source.phaseLabel ? `<small>${canEditSourceValues() ? 'Źródło: ' : ''}${esc(source.phaseLabel)}</small>` : ''}
+  </div></div>`;
 }
+
+// Entered values make an optional field visible in the progressive workflow.
+// Check with blank values so that typing never changes the requirement label.
+function patientRequirements(f) {
+  const source = getSourceRegimen();
+  const needs = isSingleDose(f) ? { age:true, weight:false, foodChain:false }
+    : patientFieldsFor({ ...state, form:f, source, age:'', weight:'' });
+  const renal = !isVeterinary() && (source?.renalPolicy || source?.minCrCl != null || source?.maxCrCl != null || source?.requireCrCl);
+  const calculateRenal = renal && !isCrClIgnored(state) && state.renalInputMode === 'calculate';
+  return { ...needs, renal, age:needs.age || calculateRenal, weight:needs.weight || calculateRenal };
+}
+
+function ageFields(required) {
+  const unit = isVeterinary() ? 'vetAgeUnit' : 'humanAgeUnit';
+  const options = [['years','lat'],['months','mies.'],...(isVeterinary() ? [['weeks','tyg.']] : []),['days','dni']];
+  return `<div class="field age-field">
+    <label for="age">Wiek <small>${required ? 'wymagany' : 'opcjonalnie'}</small></label>
+    <div class="age-input-group">
+      <input id="age" data-field="age" data-patient-picker type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(state.age)}" placeholder="—" ${required ? 'required' : ''}>
+      <select id="${unit}" data-field="${unit}" aria-label="Jednostka wieku">${options.map(([v,l]) => `<option value="${v}" ${state[unit] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    </div>
+  </div>`;
+}
+
 function patientPanel(f) {
   if (!productReady() || isReference(f)) return '';
-  const source = getSourceRegimen();
-  const baseNeeds = isSingleDose(f) ? { age:true, weight:false, foodChain:false }
-    : patientFieldsFor({ ...state, form:f, source });
-  const renalRelevant = !isVeterinary() && (source?.renalPolicy || source?.minCrCl != null || source?.maxCrCl != null || source?.requireCrCl);
-  const calculateRenal = renalRelevant && !isCrClIgnored(state) && state.renalInputMode === 'calculate';
-  const needs = {...baseNeeds,age:baseNeeds.age||calculateRenal,weight:baseNeeds.weight||calculateRenal};
-  const weight = required => field('weight', required ? 'Masa ciała' : 'Masa (opcjonalnie)', state.weight, isVeterinary() ? getAnimal()?.weight || 'kg' : state.patientType === 'child' ? 'np. 24' : 'np. 70', 'kg', `data-patient-picker ${required ? 'required' : ''}`);
-  const renal = renalRelevant ? renalPanelMarkup(renalViewOptions()) : '';
-  const renalImpairment = !isVeterinary() && source?.renalPolicy ? `<div class="field renal-details-field"><label class="renal-impairment-option" for="renalImpairment"><input id="renalImpairment" type="checkbox" ${state.renalStatus === 'impaired' ? 'checked' : ''}><span>Rozpoznane zaburzenia czynności nerek</span></label><small>Opcjonalnie, jeśli dotyczy pacjenta. CrCl podawaj w ml/min, nie jako eGFR na 1,73 m².</small></div>` : '';
-  const essential = `${needs.weight ? weight(true) : ''}${needs.age ? ageFields(true) : ''}${needs.foodChain ? foodChainField() : ''}`;
-  const additional = `${!needs.age ? ageFields() : ''}${!needs.weight ? weight(false) : ''}${renalImpairment}`;
-  return `${additional ? `<details class="context-details" data-disclosure="patientDetailsOpen" ${ui.patientDetailsOpen ? 'open' : ''}>
-    <summary id="patient-title">${icon('user')}${essential ? 'Dodatkowe dane' : 'Dane pacjenta'}${icon('down')}</summary>
-    <div class="patient-fields">${additional}</div>
-  </details>` : ''}
-  ${essential ? `<div class="patient-fields ${isVeterinary() ? 'vet-patient-fields' : ''}">${essential}</div>` : ''}
-  ${isVeterinary() ? '<p class="small-help">Masę wpisz w kg. 100 g = 0,1 kg.</p>' : ''}
-  ${renal}`;
+  const { weight, age } = patientRequirements(f);
+  return `<div class="patient-fields" id="patient-title" role="group" aria-label="Masa i wiek" tabindex="-1">
+    ${field('weight', `Masa ciała <small>${weight ? 'wymagana' : 'opcjonalnie'}</small>`, state.weight, '—', 'kg', `data-patient-picker ${weight ? 'required' : ''}`)}
+    ${ageFields(age)}
+    ${isVeterinary() && ['hamster','rat'].includes(state.species) ? '<small class="weight-conversion">Masę wpisz w gramach. 100 g = 0,1 kg.</small>' : ''}
+  </div>`;
+}
+
+function patientExtras(f) {
+  if (!productReady() || isReference(f)) return '';
+  const { foodChain, renal } = patientRequirements(f);
+  if (foodChain) return `<section class="panel patient-extras" aria-label="Dane konia">${foodChainField()}</section>`;
+  if (!renal) return '';
+  return `<section class="panel patient-extras" aria-label="Dodatkowe dane pacjenta">
+    ${renalPanelMarkup(renalViewOptions())}
+    ${getSourceRegimen()?.renalPolicy ? `<div class="field renal-details-field">
+      <label class="renal-impairment-option" for="renalImpairment"><input id="renalImpairment" type="checkbox" ${state.renalStatus === 'impaired' ? 'checked' : ''}><span>Rozpoznane zaburzenia czynności nerek</span></label>
+      <small>Opcjonalnie, jeśli dotyczy pacjenta. CrCl podawaj w ml/min, nie jako eGFR na 1,73 m².</small>
+    </div>` : ''}
+  </section>`;
 }
 
 function sourceRequirementsMarkup(source) {
@@ -400,54 +441,76 @@ function clearSourceConfirmations(field) {
   document.querySelectorAll('[data-source-requirement]').forEach(input=>{input.checked=state.sourceConfirmations.includes(input.dataset.sourceRequirement);});
 }
 
+// Keep editable, read-only and manual schedules in the same three positions.
+// Instructions and single administrations retain their own applicable controls.
+function regimenRows(f, source = null) {
+  const veterinary = isVeterinary();
+  const editable = !source || canEditSourceValues();
+  const instruction = isInstruction(f);
+  const title = (symbol, text) => `${icon(symbol)}<span>${text}</span>`;
+  const doseTitle = title(f.form === 'tablet' ? 'pill' : 'syringe',
+    esc(doseLabel()).replace(/^(Dawka|Ilość) (.+)$/, '$1 <small>$2</small>'));
+  const timeTitle = title('calendar', instruction && !source?.fixedDays && !source?.minDays && !source?.maxDays
+    ? 'Czas <small>jeśli ustalony</small>' : 'Czas <small>stosowania</small>');
+  let dose = '';
+  if (editable || (!veterinary && source?.doseRange)) {
+    const mode = !source && !f.unitOnly && !['spray','gel'].includes(f.form);
+    const unit = mode ? `<select id="doseMode" data-field="doseMode" aria-label="Sposób przeliczenia">${modeOptions(f)}</select>`
+      : `<span class="dose-suffix">${esc(doseUnit())}</span>`;
+    dose = `<div class="field"><label for="dose">${doseTitle}</label>
+      <div class="dose-entry">
+        <input id="dose" data-field="dose" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+          value="${esc(state.dose)}" data-patient-picker placeholder="${source?.doseRange ? 'Z zakresu' : 'Wpisz'}">
+        ${unit}
+      </div></div>${tabletDoseButtons()}${liquidDoseButtons()}`;
+  } else if (!instruction && (veterinary || source?.dose != null)) {
+    dose = fixedValueMarkup(doseTitle, state.dose !== '' ? `${n(num(state.dose),10)} ${doseUnit()}` : 'Po uzupełnieniu danych', 'source-dose-value');
+  }
+  const frequency = veterinary && source
+    ? fixedValueMarkup(title('clock','Częstotliwość <small>na dobę</small>'), state.frequency !== '' ? `${n(num(state.frequency))} × na dobę` : '—', 'source-frequency-value')
+    : frequencyFieldMarkup({ source, editable:!!source && editable, frequency:state.frequency });
+  const duration = source?.fixedDays
+    ? fixedValueMarkup(timeTitle, `${n(source.fixedDays)} ${source.fixedDays === 1 ? 'dzień' : 'dni'}`)
+    : field('days',timeTitle,state.days,'Wpisz','dni');
+  const hint = durationHint(source);
+  return `<div class="regimen-fields dosing-rows${instruction ? ' instruction-rows' : ''}">
+    ${dose ? `<div class="tablet-dose-field">${dose}</div>` : ''}
+    ${frequency ? `<div class="frequency-column">${frequency}</div>` : ''}
+    <div class="duration-field">${duration}
+      ${hint ? `<p class="small-help">${esc(hint)}</p>` : ''}
+      ${durationChoices(source,state.specialty === 'cardio')}
+    </div>
+    ${!source ? `<div class="entry-note">${icon('info')}Skróty wpisywania · schemat ustala ${veterinary ? 'lekarz weterynarii' : 'lekarz'}</div>` : !ui.regimenExpanded ? regimenSummary(source) : ''}
+  </div>`;
+}
+
+function schemeHeading({ source, manual, instruction = false }) {
+  const provenance = source ? (sourceIsModified() ? 'Zmodyfikowany' : 'Ze źródła') : manual ? 'Tryb ręczny' : '';
+  const picker = !source || ui.regimenExpanded ? sourceRegimenPicker() : '';
+  return `<div class="scheme-heading">
+    <div class="section-heading"><span class="step-number">02</span>
+      <h2 id="regimen-title">${instruction ? 'Sposób stosowania' : 'Schemat podawania'}</h2>
+      ${source ? `<button class="text-button source-mode" data-action="edit-regimen"
+        aria-label="${ui.regimenExpanded ? 'Zwiń wybór schematu' : 'Zmień schemat ze źródła'}" aria-expanded="${ui.regimenExpanded}">
+        ${icon('book')}<span id="regimen-provenance">${provenance}</span>${icon('down')}
+      </button>` : `<span class="trailing">${provenance}</span>`}
+    </div>
+    ${picker}
+  </div>`;
+}
+
 function humanRegimenPanel(f) {
   const source = getSourceRegimen();
   const instruction = isInstruction(f);
   const editable = canEditSourceValues();
-  const doseControl = editable || source?.doseRange ? `<div class="tablet-dose-field">${field('dose',doseLabel(),state.dose,source.doseRange ? 'Wybierz dawkę z zakresu' : 'Wpisz dawkę',doseUnit(),'data-patient-picker')}${tabletDoseButtons()}${liquidDoseButtons()}</div>` : !instruction && source?.dose ? `<div class="source-fact"><small>${esc(doseLabel())} · ze źródła</small><strong id="source-dose-value">${n(source.dose,10)} ${esc(doseUnit())}</strong></div>` : '';
-  const frequencyField = source && frequencyFieldMarkup({source, editable, frequency:state.frequency});
-  const frequencyControl = frequencyField ? `<div class="frequency-column">${frequencyField}</div>` : '';
-  const duration = source?.fixedDays ? `<p class="source-duration">Czas tego schematu: <strong>${n(source.fixedDays)} ${source.fixedDays === 1 ? 'dzień' : 'dni'}</strong></p>${durationChoices(source,false)}` : `<div class="duration-field">${field('days',instruction && !source?.minDays && !source?.maxDays ? 'Czas stosowania (jeśli ustalony)' : 'Czas stosowania',state.days,'Ustala lekarz','dni')}${durationHint(source) ? `<p class="small-help">${esc(durationHint(source))}</p>` : ''}${durationChoices(source,false)}</div>`;
-  const columns = editable && !!frequencyControl && !source?.fixedDays;
-  const fields = `<div class="regimen-fields human-regimen-fields${columns ? ' dosing-columns' : ''}">
-    ${doseControl}${frequencyControl}${columns ? duration : ''}
-  </div>`;
-  return `<section class="panel regimen-panel human-regimen" aria-labelledby="regimen-title"><div class="section-heading"><span class="step-number">02</span><h2 id="regimen-title">${instruction ? 'Sposób stosowania' : 'Schemat podawania'}</h2><span class="trailing" id="regimen-provenance">${source ? (sourceIsModified() ? 'Zmodyfikowany' : 'Ze źródła') : ''}</span></div>${sourceRegimenPicker()}${source ? `${sourceRequirementsMarkup(source)}<div class="human-source-body">${instruction ? `<div class="instruction-summary">${icon('book')}<p>${esc(source.instructionText || source.administration || '')}</p></div>` : ''}${fields}${editable ? `<div class="source-edit-note" id="source-edit-note">${sourceEditMarkup(source,state,doseUnit(),assessDoseRounding(currentRoundingOptions()))}</div>` : ''}${source.asNeeded ? `<p class="small-help">W razie potrzeby. ${source.minIntervalHours ? `Odstęp między podaniami: co najmniej ${n(source.minIntervalHours)} godz.` : ''} Zapas pokazuje maksymalne planowane zużycie.</p>` : ''}${columns ? '' : duration}${dailyDoseSlot(f)}${instruction ? `<div class="instruction-supply">${field('instructionPacks','Liczba opakowań (jeśli ustalona)',state.instructionPacks,'Ustala lekarz','op.')}<p class="small-help">Ilości preparatu i liczby opakowań nie wyliczamy z umownej porcji. Wpisana liczba opakowań jest decyzją lekarza.</p></div>` : ''}${source.screening ? `<p class="source-screening">${icon('shield')}<span>${esc(source.screening)}</span></p>` : ''}<details class="advanced" data-disclosure="advancedOpen" ${ui.advancedOpen ? 'open' : ''}><summary>${icon('settings')}Dodatkowe zalecenia${instruction ? '' : ' i limit'}</summary><div class="advanced-grid">${!instruction && !f.unitOnly ? field('manualMax','Własny niższy limit dobowy',state.manualMax,'Opcjonalnie','mg') : ''}<div class="field full"><label for="extraInstructions">Dodatkowe zalecenia</label><input id="extraInstructions" data-field="extraInstructions" value="${esc(state.extraInstructions)}" maxlength="500" placeholder="Ustalone przez lekarza" autocomplete="off"></div></div></details><details class="source-details" data-disclosure="sourceDetailsOpen" ${ui.sourceDetailsOpen ? 'open' : ''}><summary>${icon('book')}Źródło i zakres schematu</summary><ul>${(source.notes || []).map(note => `<li>${esc(note)}</li>`).join('')}</ul>${source.administration ? `<p><strong>Sposób podania w źródle:</strong> ${esc(source.administration)}</p>` : ''}<a href="${esc(source.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(source.sourceLabel)}${source.sourceSection ? ` · ${esc(source.sourceSection)}` : ''} ↗</a>${(source.additionalSources||[]).map(item=>`<p><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.label)} ↗</a></p>`).join('')}<p class="small-help">Źródło sprawdzone: ${esc(source.sourceCheckedAt)}. Schemat obejmuje opisane warunki, nie pełną ocenę kliniczną.</p>${!instruction ? '<button class="text-button" data-action="manual-regimen">Edytuj jako schemat ręczny</button>' : ''}</details></div>` : ''}</section>`;
-}
-
-function manualFields(f, duration) {
-  const quick = !state.custom && ['fixed','units'].includes(state.doseMode) &&
-    (supportsLiquidChoices(f,isVeterinary()) || currentTabletDoseChoices().length > 0);
-  return `<div class="regimen-fields dosing-columns" id="manual-columns">
-    <div class="tablet-dose-field">
-      ${field('dose',doseLabel(),state.dose,'Wpisz dawkę',doseUnit(),'data-patient-picker')}
-      ${tabletDoseButtons()}${liquidDoseButtons()}
-    </div>
-    <div class="frequency-column">${frequencyFieldMarkup({frequency:state.frequency})}</div>
-    ${duration}
-  </div>
-  ${quick ? `<div class="entry-actions"><span>Skróty wpisywania · schemat ustala ${isVeterinary() ? 'lekarz weterynarii' : 'lekarz'}</span>
-    <button class="text-button" data-action="manual-inputs" aria-controls="manual-columns">${icon('settings')}Inne wartości</button>
-  </div>` : ''}`;
-}
-
-// Keep every value visible when a free entry has no matching shortcut.
-function syncManualInputs() {
-  const button = $('[data-action="manual-inputs"]');
-  if (!button) return;
-  const grid = $('#manual-columns');
-  const canFold = [['dose','.tablet-dose-choice, .liquid-dose-choice'],['frequency','.frequency-choice'],['days','.duration-choice']]
-    .every(([key,selector]) => {
-      const tiles = grid.querySelectorAll(selector);
-      return tiles.length && (state[key] === '' || [...tiles].some(tile => tile.getAttribute('aria-pressed') === 'true'));
-    });
-  // Never collapse during typing, even when one digit matches a shortcut.
-  if (!canFold) ui.manualInputsOpen = true;
-  const expanded = ui.manualInputsOpen;
-  grid.classList.toggle('quick-only',!expanded);
-  button.hidden = !canFold;
-  button.setAttribute('aria-expanded',String(expanded));
-  button.lastChild.textContent = expanded ? 'Zwiń pola ręczne' : 'Inne wartości';
+  return `<section class="panel regimen-panel human-regimen" aria-labelledby="regimen-title">
+    ${schemeHeading({source, instruction})}
+    ${source ? `<div class="human-source-body">
+      ${instruction ? `<div class="instruction-summary">${icon('book')}<p>${esc(source.instructionText || source.administration || '')}</p></div>` : ''}
+      ${regimenRows(f, source)}
+      ${patientExtras(f)}
+      ${sourceRequirementsMarkup(source)}
+      ${editable ? `<div class="source-edit-note" id="source-edit-note">${sourceEditMarkup(source,state,doseUnit(),assessDoseRounding(currentRoundingOptions()))}</div>` : ''}${source.asNeeded ? `<p class="small-help">W razie potrzeby. ${source.minIntervalHours ? `Odstęp między podaniami: co najmniej ${n(source.minIntervalHours)} godz.` : ''} Zapas pokazuje maksymalne planowane zużycie.</p>` : ''}${dailyDoseSlot(f)}${instruction ? `<div class="instruction-supply">${field('instructionPacks','Liczba opakowań (jeśli ustalona)',state.instructionPacks,'Ustala lekarz','op.')}<p class="small-help">Ilości preparatu i liczby opakowań nie wyliczamy z umownej porcji. Wpisana liczba opakowań jest decyzją lekarza.</p></div>` : ''}${source.screening ? `<p class="source-screening">${icon('shield')}<span>${esc(source.screening)}</span></p>` : ''}<details class="advanced" data-disclosure="advancedOpen" ${ui.advancedOpen ? 'open' : ''}><summary>${icon('settings')}Dodatkowe zalecenia${instruction ? '' : ' i limit'}</summary><div class="advanced-grid">${!instruction && !f.unitOnly ? field('manualMax','Własny niższy limit dobowy',state.manualMax,'Opcjonalnie','mg') : ''}<div class="field full"><label for="extraInstructions">Dodatkowe zalecenia</label><input id="extraInstructions" data-field="extraInstructions" value="${esc(state.extraInstructions)}" maxlength="500" placeholder="Ustalone przez lekarza" autocomplete="off"></div></div></details><details class="source-details" data-disclosure="sourceDetailsOpen" ${ui.sourceDetailsOpen ? 'open' : ''}><summary>${icon('book')}Źródło i zakres schematu</summary><ul>${(source.notes || []).map(note => `<li>${esc(note)}</li>`).join('')}</ul>${source.administration ? `<p><strong>Sposób podania w źródle:</strong> ${esc(source.administration)}</p>` : ''}<a href="${esc(source.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(source.sourceLabel)}${source.sourceSection ? ` · ${esc(source.sourceSection)}` : ''} ↗</a>${(source.additionalSources||[]).map(item=>`<p><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.label)} ↗</a></p>`).join('')}<p class="small-help">Źródło sprawdzone: ${esc(source.sourceCheckedAt)}. Schemat obejmuje opisane warunki, nie pełną ocenę kliniczną.</p>${!instruction ? '<button class="text-button" data-action="manual-regimen">Edytuj jako schemat ręczny</button>' : ''}</details></div>` : ''}</section>`;
 }
 
 function regimenPanel(f) {
@@ -461,11 +524,13 @@ function regimenPanel(f) {
   const manual = !isVeterinary() || ui.manualRegimen || !getAvailableRegimens().length;
   const instructions = `<div class="field" style="grid-column:1/-1"><label for="extraInstructions">${!isVeterinary() && f.form === 'injection' ? 'Droga i sposób podania (wymagane)' : 'Dodatkowe zalecenia do D.S.'}</label><input id="extraInstructions" data-field="extraInstructions" value="${esc(state.extraInstructions)}" placeholder="Np. wstrząsnąć przed użyciem" maxlength="500" autocomplete="off" ${!isVeterinary() && f.form === 'injection' ? 'required' : ''}></div>`;
   const requiredInstructions = !isVeterinary() && f.form === 'injection';
-  const sourcePicker = sourceRegimenPicker();
-  const mode = manual && !sourceLocked ? `<div class="field mode-field"><label for="doseMode">Sposób przeliczenia</label><select id="doseMode" data-field="doseMode">${modeOptions(f)}</select></div>` : '';
-  const duration = !source?.fixedDays ? `<div class="duration-field">${field('days','Czas stosowania',state.days,'Wpisz czas','dni')}${durationHint(source) ? `<p class="small-help">${esc(durationHint(source))}</p>` : ''}${durationChoices(source,state.specialty === 'cardio')}</div>` : durationChoices(source,state.specialty === 'cardio');
-  const fields = sourceLocked || !manual ? '' : manualFields(f,duration);
-  return `<section class="panel regimen-panel" aria-labelledby="regimen-title"><div class="section-heading"><span class="step-number">02</span><h2 id="regimen-title">Schemat podawania</h2><span class="trailing">${sourceLocked ? 'Ze źródła' : manual ? 'Tryb ręczny' : ''}</span></div><div class="scheme-options">${sourcePicker}${mode}</div>${sourceLocked || manual ? `<fieldset class="regimen-body">${sourceLocked ? `<div class="regimen-facts"><div><small>${esc(doseLabel())}</small><strong id="source-dose-value">${state.dose !== '' ? `${n(num(state.dose),10)} ${esc(doseUnit())}` : 'Po uzupełnieniu danych'}</strong></div><div><small>Częstotliwość</small><strong id="source-frequency-value">${state.frequency !== '' ? `${n(num(state.frequency))} × na dobę` : '—'}</strong></div>${source?.fixedDays ? `<div><small>Czas tego etapu</small><strong>${n(source.fixedDays)} ${source.fixedDays === 1 ? 'dzień' : 'dni'}</strong></div>` : ''}</div>` : fields}${sourceLocked ? duration : ''}${dailyDoseSlot(f)}${f.measurementNote ? `<p class="measurement-note">${icon('info')}<span>${esc(f.measurementNote)}</span></p>` : ''}${f.combinationNote ? `<p class="small-help">${esc(f.combinationNote)}</p>` : ''}${source?.screening ? `<p class="source-screening">${icon('shield')}<span>${esc(source.screening)}</span></p>` : ''}${requiredInstructions ? instructions : ''}<details class="advanced" data-disclosure="advancedOpen" ${ui.advancedOpen ? 'open' : ''}><summary>${icon('settings')}Szczegóły przeliczenia i zalecenia</summary><div class="advanced-grid">${!f.unitOnly?field('manualMax','Limit dobowy z ChPL (opcjonalnie)',state.manualMax,'Ustalony przez lekarza','mg'):''}${!requiredInstructions ? instructions : ''}</div><p class="small-help">Limit ręczny może zaostrzyć limit katalogowy. Uwzględnienie innych leków z tą samą substancją wymaga oceny lekarza.</p></details>${source ? `<details class="source-details" data-disclosure="sourceDetailsOpen" ${ui.sourceDetailsOpen ? 'open' : ''}><summary>${icon('book')}Źródło i objaśnienia schematu</summary><ul>${(source.notes || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul><a href="${esc(source.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(source.sourceLabel)} · sekcje ${esc(source.sourceSection)} ↗</a><p class="small-help">Sprawdzenie źródła: ${esc(source.sourceCheckedAt)}. Potwierdź aktualność dla preparatu.</p><button class="text-button" data-action="manual-regimen">Edytuj schemat ręcznie</button></details>` : ''}</fieldset>` : ''}</section>`;
+  return `<section class="panel regimen-panel" aria-labelledby="regimen-title">
+    ${schemeHeading({source, manual})}
+    ${!sourceLocked && !manual ? patientExtras(f) : ''}
+    ${sourceLocked || manual ? `<fieldset class="regimen-body">
+      ${regimenRows(f, source)}
+      ${patientExtras(f)}
+      ${dailyDoseSlot(f)}${f.measurementNote ? `<p class="measurement-note">${icon('info')}<span>${esc(f.measurementNote)}</span></p>` : ''}${f.combinationNote ? `<p class="small-help">${esc(f.combinationNote)}</p>` : ''}${source?.screening ? `<p class="source-screening">${icon('shield')}<span>${esc(source.screening)}</span></p>` : ''}${requiredInstructions ? instructions : ''}<details class="advanced" data-disclosure="advancedOpen" ${ui.advancedOpen ? 'open' : ''}><summary>${icon('settings')}Szczegóły przeliczenia i zalecenia</summary><div class="advanced-grid">${!f.unitOnly?field('manualMax','Limit dobowy z ChPL (opcjonalnie)',state.manualMax,'Ustalony przez lekarza','mg'):''}${!requiredInstructions ? instructions : ''}</div><p class="small-help">Limit ręczny może zaostrzyć limit katalogowy. Uwzględnienie innych leków z tą samą substancją wymaga oceny lekarza.</p></details>${source ? `<details class="source-details" data-disclosure="sourceDetailsOpen" ${ui.sourceDetailsOpen ? 'open' : ''}><summary>${icon('book')}Źródło i objaśnienia schematu</summary><ul>${(source.notes || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul><a href="${esc(source.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(source.sourceLabel)} · sekcje ${esc(source.sourceSection)} ↗</a><p class="small-help">Sprawdzenie źródła: ${esc(source.sourceCheckedAt)}. Potwierdź aktualność dla preparatu.</p><button class="text-button" data-action="manual-regimen">Edytuj schemat ręcznie</button></details>` : ''}</fieldset>` : ''}</section>`;
 }
 
 function resultPanel(f) {
@@ -474,6 +539,70 @@ function resultPanel(f) {
   if (isReference(f)) return `<aside class="result-column" id="result"><div class="empty-workflow reference-result">${icon('book')}<h2>Karta informacyjna</h2><p>${esc(f.marketStatusLabel || f.calculationNote || 'Dokumentacja tej postaci wymaga osobnej weryfikacji przed zastosowaniem.')}</p><small>Ta pozycja nie uzupełnia dawki ani recepty.</small></div></aside>`;
   if (isSingleDose(f)) return singleDoseResultMarkup({ form:f, state, icon });
   return `<aside class="result-column" id="result" aria-label="Wynik obliczenia"><div class="result-card"><div class="result-top"><div class="result-title">${isInstruction(f) ? 'Sposób stosowania' : 'Na jedno podanie'} <span class="live-tag">Na żywo</span></div><div class="dose-output"><span class="number" id="dose-value">—</span><span class="unit" id="dose-unit">${esc(f.unitLabel)}</span></div><p class="frequency-output" id="frequency-output">Uzupełnij schemat podawania</p><div class="dose-equivalent" id="dose-equivalent">Wynik pojawi się automatycznie.</div></div><div class="result-body"><p class="cart-editing-note" id="cart-editing-note" hidden></p><div class="safety-heading"><span>Kontrola dawki</span><span class="status-badge" id="status-badge">${icon('info')} Oczekuje na dane</span></div><div class="dose-meter" id="dose-meter"><span style="width:0%"></span></div><div class="limit-text" id="limit-text"><span>Dawka dobowa</span><span>—</span></div><div class="result-alerts" id="result-alerts"></div><div class="result-review" id="result-review"></div><div class="supply-box"><div class="supply-head">${icon('box')}<span>${state.regimenId ? 'Na wybrany etap' : 'Na całą kurację'}</span><span id="total-units">—</span></div><div class="package-result" id="package-result">— opakowań</div><div class="package-description" id="package-description"></div>${!state.custom && f.packOptions.length > 1 ? `<select class="package-select" id="packageId" data-field="packageId" aria-label="Wielkość opakowania">${f.packOptions.map(p => `<option value="${p.id}" ${p.id === state.packageId ? 'selected' : ''}>Opakowanie: ${esc(p.label)}</option>`).join('')}</select>` : ''}<div id="best-package"></div></div><div class="rx-section"><div class="rx-heading"><h3>${isVeterinary() ? 'Zalecenia do dokumentacji' : 'Zapis do dokumentacji'}</h3><div class="rx-tabs"><button data-action="rx-mode" data-value="full" class="${state.rxMode === 'full' ? 'active' : ''}" aria-pressed="${state.rxMode === 'full'}">${prescriptionPrefix(f,isVeterinary()) === 'Rp.' ? 'Rp. + D.S.' : 'Preparat + D.S.'}</button><button data-action="rx-mode" data-value="ds" class="${state.rxMode === 'ds' ? 'active' : ''}" aria-pressed="${state.rxMode === 'ds'}">Zalecenia</button></div></div><div class="rx-output"><pre class="rx-preview placeholder" id="rx-preview">Wprowadź schemat i wymagane dane, aby przygotować zapis.</pre>${decimalRoundingMarkup({supported:supportsDecimalRounding(f,getSourceRegimen())||hasScopedRoundingEvidence(f,getSourceRegimen()),customSupported:supportsDecimalRounding(f,getSourceRegimen()),mode:state.roundingMode,places:state.roundingPlaces,unit:f.unitLabel})}</div></div><label class="confirm-row"><input id="confirmed" type="checkbox" ${state.confirmed ? 'checked' : ''}><span>${isVeterinary() ? 'Potwierdzam jako lekarz weterynarii wskazanie, etap, drogę podania i schemat dla tego pacjenta. Sprawdziłem przeciwwskazania, inne leki i aktualną dokumentację preparatu.' : 'Potwierdzam dobór preparatu i schemat w aktualnej dokumentacji dla tego pacjenta.'}</span></label><div class="result-actions"><button class="copy-button" id="copy-button" data-action="copy" disabled>${icon('copy')}${state.rxMode === 'ds' ? 'Kopiuj zalecenia' : 'Kopiuj zapis'}</button><button class="cart-add-button" id="cart-add" data-action="cart-add" disabled>${icon('cart')}Dodaj do koszyka</button></div><div class="cart-add-feedback" id="cart-add-feedback" role="status" aria-live="polite"></div><p class="copy-caption" id="result-requirements">Uzupełnij dane i potwierdź schemat.</p></div></div><p class="result-footnote">${icon('shield')}Kalkulator wspiera przeliczenie i odczyt instrukcji. Nie ocenia wszystkich przeciwwskazań ani interakcji.</p></aside>`;
+}
+
+function mobileSummary(f) {
+  if (!productReady() || isReference(f)) return '';
+  return `<button type="button" class="mobile-action-bar" id="mobile-action-bar" data-action="result" aria-haspopup="dialog" aria-controls="result-sheet">
+    <span class="mobile-action-summary" aria-live="polite" aria-atomic="true">
+      <small id="mobile-action-label">Na jedno podanie</small>
+      <span class="mobile-action-amount"><strong id="mobile-action-value">—</strong><span class="mobile-result-warning">${icon('alert')} Uwagi</span></span>
+    </span>
+    <span class="mobile-action-open">Podsumowanie${icon('down')}</span>
+  </button>
+  <dialog id="result-sheet" aria-labelledby="result-sheet-title">
+    <div class="result-sheet-heading">
+      <h2 id="result-sheet-title" tabindex="-1" autofocus>Podsumowanie</h2>
+      <button type="button" class="icon-button" data-action="close-result" aria-label="Zamknij podsumowanie">${icon('close')}</button>
+    </div>
+  </dialog>`;
+}
+
+// Move the live result so package, rounding, confirmation and cart controls
+// always share the same state and event handlers in both layouts.
+const mobileResultLayout = window.matchMedia('screen and (max-width: 780px)');
+function placeResult() {
+  const sheet = $('#result-sheet');
+  if (!sheet) return;
+  const result = $('#result');
+  if (mobileResultLayout.matches) {
+    result.tabIndex = 0;
+    sheet.append(result);
+  } else if (sheet.contains(result)) {
+    selectMenus.close();
+    sheet.close();
+    $('.result-jumps', result)?.remove();
+    result.removeAttribute('tabindex');
+    $('.calculator-grid').append(result);
+  }
+}
+mobileResultLayout.addEventListener('change', placeResult);
+
+function resultFieldLinks() {
+  $('.result-jumps')?.remove();
+  if (latest?.valid) return;
+  const fields = [['weight', 'Masa ciała'], ['age', 'Wiek']];
+  if ($('#regimenId') && !$('#regimenId').closest('.optional-source')) fields.push(['regimenId', 'Schemat']);
+  if (!isInstruction(getForm())) fields.push(['dose', 'Dawka'], ['doseMicrograms', 'Dawka'], ['frequency', 'Częstotliwość'], ['days', 'Czas']);
+  const links = fields.filter(([id]) => {
+    const input = document.getElementById(id);
+    if (!input || input.disabled || input.value) return false;
+    return input.required || !['age','weight'].includes(id);
+  }).map(([id,label]) => `<button type="button" data-action="complete-patient-data" data-focus-field="${id}">${label}</button>`);
+  if (links.length) {
+    $('#result .result-body').insertAdjacentHTML('afterbegin', `<div class="result-jumps"><span>Uzupełnij</span>${links.join('')}</div>`);
+  }
+}
+
+function openResultSheet() {
+  const sheet = $('#result-sheet');
+  if (!sheet || sheet.open || !mobileResultLayout.matches) return;
+  patientPickers.close(false);
+  selectMenus.close();
+  resultFieldLinks();
+  $('#mobile-action-bar').focus({preventScroll:true});
+  sheet.showModal();
+  $('#result').scrollTop = 0;
 }
 
 function specialtyPicker() {
@@ -555,18 +684,15 @@ function render() {
         <footer class="page-footer"><span>${icon('lock')} Dane pacjenta pozostają w tej karcie</span><div class="footer-links">${!vet ? '<button data-action="example">Przykład obliczenia</button>' : ''}<button data-action="install">Zainstaluj</button><button data-action="about">O aplikacji</button></div></footer>
       </main>
     </div>
-    <div class="mobile-action-bar" id="mobile-action-bar" ${!productReady() || isReference(f) ? 'hidden' : ''}><button class="mobile-action-summary" data-action="result" aria-label="Przejdź do podsumowania obliczenia"><small id="mobile-action-label">Sprawdź wynik</small><strong id="mobile-action-value">Uzupełnij dane</strong></button><button class="copy-button" id="mobile-copy" data-action="copy" disabled>${icon('copy')}Kopiuj</button></div>`;
+    ${mobileSummary(f)}`;
+  placeResult();
+  $('#result-sheet')?.addEventListener('click', event => {
+    if (event.target === event.currentTarget) event.currentTarget.close();
+  });
   observeProduct();
   selectMenus.enhance($('#app'));
   patientPickers.enhance($('#app'));
   renderDrugs(); updateResult(); updateConnection(); showUpdate();
-  copyObserver?.disconnect();
-  if ('IntersectionObserver' in window && $('#copy-button')) {
-    copyObserver = new IntersectionObserver(entries => {
-      $('#mobile-action-bar')?.classList.toggle('inline-copy-visible', entries[0].intersectionRatio >= 0.95);
-    }, { threshold:[0,0.95,1] });
-    copyObserver.observe($('#copy-button'));
-  }
   $('#app').querySelectorAll('details[data-disclosure]').forEach(el => el.addEventListener('toggle', () => { if(el.isConnected) ui[el.dataset.disclosure] = el.open; }));
   let nextFocus = focusId ? document.getElementById(focusId) : null;
   if(!nextFocus && focusAction) nextFocus = [...$('#app').querySelectorAll('[data-action]')].find(el => el.dataset.action === focusAction && el.dataset.value === focusValue);
@@ -622,8 +748,13 @@ function customFields() {
   return `<div class="custom-fields"><div class="field full"><label for="customName">Nazwa i moc preparatu</label><input id="customName" data-field="customName" value="${esc(state.customName)}" placeholder="Pełna nazwa, moc i postać" maxlength="160" autocomplete="off"></div><div class="field full"><label for="customForm">Postać leku</label><select id="customForm" data-field="customForm">${Object.entries(forms).filter(([id]) => isVeterinary() || !['oralPaste','oralPowder','oralGel'].includes(id)).map(([id,[label]]) => `<option value="${id}" ${id === state.customForm ? 'selected' : ''}>${label}</option>`).join('')}</select></div>${liquid ? `${field('customConcentration', 'Substancja w stężeniu', state.customConcentration, 'np. 400', 'mg')}${field('customVolume', 'W objętości', state.customVolume, 'np. 5', 'ml')}` : field('customStrength', oralMass ? 'Substancja w 1 g preparatu' : ['tablet','capsule'].includes(state.customForm) ? 'Moc 1 tabletki / kapsułki' : 'Substancja w 1 jednostce (opcjonalnie)', state.customStrength, oralMass ? 'Z dokumentacji produktu' : 'np. 500', oralMass ? 'mg/g' : 'mg')}${field('customPack', state.customForm === 'injection' ? 'Objętość 1 ampułki / strzykawki' : 'Wielkość opakowania', state.customPack, state.customForm === 'injection' ? 'np. 1' : 'np. 20', forms[state.customForm][1])}${state.customForm === 'injection' ? field('customContainers','Ampułek w opakowaniu',state.customContainers,'np. 10','szt.') : ''}${state.customForm === 'drops' ? field('customDrops','Kalibracja preparatu',state.customDrops,'Z ChPL','kropli/ml') : ''}${state.customForm === 'tablet' ? `<div class="field full"><label for="customFractions">Podzielność potwierdzona w ChPL</label><select id="customFractions" data-field="customFractions"><option value="1" ${state.customFractions==='1'?'selected':''}>Tylko cała tabletka / kapsułka</option><option value="1,0.5" ${state.customFractions==='1,0.5'?'selected':''}>Cała tabletka lub połowa</option><option value="1,0.25,0.5,0.75" ${state.customFractions==='1,0.25,0.5,0.75'?'selected':''}>Podział na ćwiartki</option></select></div>` : ''}${isVeterinary() ? `<div class="field full"><label for="vetRoute">Droga podania (wymagana)</label><input id="vetRoute" data-field="vetRoute" value="${esc(state.vetRoute)}" placeholder="Np. doustnie" maxlength="100" autocomplete="off" required></div>` : ''}</div><p class="small-help">${isVeterinary() ? 'Wprowadź dane z odpowiedniego źródła weterynaryjnego. Schemat i stężenie nie są dobierane automatycznie.' : 'Wprowadź dane dokładnie z ChPL.'} Dla pasty, żelu i granulatu doustnego podaj mg substancji w 1 g całego preparatu, a opakowanie w gramach preparatu. Dla kropli opakowanie podaj w liczbie kropli. Dla aerozolu — w liczbie dozowanych rozpyleń. Dla postaci „Iniekcja” ampułki / ampułkostrzykawki są jednorazowe; pozostałość po podaniu jest odrzucana.</p>`;
 }
 function modeOptions(f) {
-  const opts = [['fixed','Dawka jednorazowa · mg'],['perKgDay','Według masy · mg/kg/dobę'],['perKgDose','Według masy · mg/kg/podanie'],['units',`Ilość preparatu · ${f.unitLabel}/podanie`]];
-  return opts.filter(([id]) => (!f.unitOnly && !['spray','gel'].includes(f.form)) || id === 'units').map(([id,label]) => `<option value="${id}" ${state.doseMode === id ? 'selected' : ''}>${esc(label)}</option>`).join('');
+  const opts = [
+    ['fixed','mg','Dawka jednorazowa · mg'],
+    ['perKgDay','mg/kg/d','Według masy · mg/kg/dobę'],
+    ['perKgDose','mg/kg','Według masy · mg/kg/podanie'],
+    ['units',f.unitLabel,`Ilość preparatu · ${f.unitLabel}/podanie`],
+  ];
+  return opts.map(([id,unit,label]) => `<option value="${id}" data-short-label="${esc(unit)}" ${state.doseMode === id ? 'selected' : ''}>${esc(label)}</option>`).join('');
 }
 const doseLabel = () => {
   const form=getForm();
@@ -735,7 +866,10 @@ function updateLiquidDoseButtons() {
   if(slot.innerHTML!==markup){
     const focused=slot.contains(document.activeElement)?document.activeElement:null;
     const action=focused?.dataset.action,value=focused?.dataset.value;
+    const toolsOpen = slot.querySelector('.liquid-dose-tools')?.open;
     slot.innerHTML=markup;
+    const tools = slot.querySelector('.liquid-dose-tools');
+    if (toolsOpen && tools) tools.open = true;
     if(action&&value)Array.from(slot.querySelectorAll('button[data-action]:not(:disabled)'))
       .find(button=>button.dataset.action===action&&button.dataset.value===value)?.focus({preventScroll:true});
   }
@@ -760,7 +894,7 @@ function tabletAmountIcon(tablets, splittable=tabletCanSplitInHalf()) {
   return `<svg class="tablet-dose-icon" data-splittable="${splittable}" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${shape}</svg>`;
 }
 function tabletChoiceReason(choice) {
-  if(choice.reason==='Brak podziału na połowy'&&getForm()?.unitLabel==='kaps.')return 'Kapsułki stosuje się w całości';
+  if(choice.reason==='Brak podziału na połowy')return getForm()?.unitLabel==='kaps.'?'Tylko w całości':'Brak podziału';
   return choice.reason;
 }
 function tabletChoiceDetail(choice) {
@@ -894,7 +1028,6 @@ function updateInstructionResult(check) {
   $('#copy-button').disabled=!r.valid||!state.confirmed||state.demo;
   $('#copy-button').innerHTML=`${icon('copy')}${state.rxMode==='ds'?'Kopiuj zalecenia':'Kopiuj zapis'}`;
   $('#result-requirements').textContent=!r.valid?'Uzupełnij kontekst i sprawdź ograniczenia.':!state.confirmed?'Potwierdź zgodność instrukcji z pacjentem i dokumentacją.':'Gotowe do skopiowania.';
-  if($('#mobile-copy'))$('#mobile-copy').disabled=!r.valid||!state.confirmed||state.demo;
   if($('#mobile-action-value'))$('#mobile-action-value').textContent=r.valid?'Instrukcja gotowa':'Sprawdź instrukcję';
   if($('#mobile-action-label'))$('#mobile-action-label').textContent='Zalecenia do dokumentacji';
 }
@@ -912,7 +1045,21 @@ function updateSingleDoseResult() {
     demo:state.demo,text:latestText,rxMode:state.rxMode,icon});
 }
 function updateResult() {
-  try { updateResultContent(); } finally {
+  try {
+    updateResultContent();
+    const bar = $('#mobile-action-bar');
+    if (bar && latest) {
+      const critical = latest.status === 'critical';
+      const warning = !!$('#result .alert.warning');
+      bar.dataset.status = critical ? 'critical' : warning ? 'warning' : '';
+      if (critical) {
+        $('#mobile-action-label').textContent = $('#result .safety-heading > span').textContent;
+        $('#mobile-action-value').textContent = $('#result .status-badge').textContent;
+      } else if (isSingleDose(getForm()) && !latest.valid) {
+        $('#mobile-action-value').textContent = 'Uzupełnij dane';
+      }
+    }
+  } finally {
     if($('#renal-panel'))updateRenalPanel(document,renalViewOptions());
     updateCartControls();selectMenus.refresh();patientPickers.refresh();
     if(!isSingleDose(getForm())) {
@@ -921,7 +1068,6 @@ function updateResult() {
         button.setAttribute('aria-pressed', String(button.dataset.value === state.frequency));
       });
       updateSourceEditNotice();updateRoundingReview();updateDurationGuidance();
-      syncManualInputs();
     }
   }
 }
@@ -931,7 +1077,6 @@ function updateResultContent() {
   }
   if(!productReady() || !$('#dose-value')) {
     latest=null;latestText='';latestTexts={full:'',ds:''};state.confirmed=false;
-    if($('#mobile-copy')) $('#mobile-copy').disabled=true;
     return;
   }
   const sourceCheck=syncSourceRegimen();
@@ -1035,9 +1180,8 @@ function updateResultContent() {
   if(f.requiresFoodChainExclusion||source?.requiresFoodChainExclusion)review.push(['Paszport',({excluded:'Wykluczony z uboju',notExcluded:'Niewykluczony z uboju',unknown:'Do sprawdzenia'})[state.foodChainStatus]]);
   $('#result-review').innerHTML=`<h3>Sprawdź przed skopiowaniem</h3><dl>${review.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
   $('#result-requirements').textContent=state.demo?'Przykład · kopiowanie wyłączone.':!r.valid?'Uzupełnij dane i usuń wskazane niezgodności.':!state.confirmed?'Potwierdź schemat powyżej, aby skopiować.':'Gotowe do wklejenia w systemie gabinetowym.';
-  if($('#mobile-copy'))$('#mobile-copy').disabled=!r.valid||!state.confirmed||state.demo;
-  if($('#mobile-action-value'))$('#mobile-action-value').textContent=hasResult?`${n(divisions??r.singleUnits,isVeterinary()?10:6)} ${divisions!==null?divisionUnit(divisions):f.unitLabel}`:r.status==='critical'?'Sprawdź schemat':'Uzupełnij dane';
-  if($('#mobile-action-label'))$('#mobile-action-label').textContent=r.valid&&!state.confirmed?'Sprawdź i potwierdź':r.valid?'Zobacz podsumowanie':'Przejdź do wyniku';
+  $('#mobile-action-label').textContent=r.valid?$('#frequency-output').textContent:started?'Sprawdź dane':'Na jedno podanie';
+  $('#mobile-action-value').textContent=`${r.valid?$('#dose-value').textContent:'—'} ${$('#dose-unit').textContent}`;
 
 }
 function prescription(r,f,input,mode=state.rxMode) {
@@ -1196,7 +1340,7 @@ function editCartItem(id) {
   editingCartId=id;cartFeedback='';roundingReview=null;
   Object.assign(ui,{productChosen:true,formChosen:true,productExpanded:false,filtersOpen:false,
     showAll:false,manualRegimen:!state.regimenId,regimenExpanded:false,sourceDetailsOpen:false,
-    patientDetailsOpen:false,advancedOpen:false,manualInputsOpen:false,liquidDoseView:null});
+    advancedOpen:false,liquidDoseView:null});
   $('#dialog').close();render();
   $('#regimen-title')?.scrollIntoView({block:'start',behavior:'smooth'});
 }
@@ -1277,7 +1421,7 @@ async function installApp() {
 function copyPrescription(button) {
   if(!productReady()||!latest?.valid||!state.confirmed||state.demo||!latestText)return;
   const text=latestText,dialog=$('#dialog'),dialogContent=dialog.firstElementChild;
-  const currentLabel=()=>button.id==='mobile-copy'?'Kopiuj':state.rxMode==='ds'?'Kopiuj zalecenia':'Kopiuj zapis';
+  const currentLabel=()=>state.rxMode==='ds'?'Kopiuj zalecenia':'Kopiuj zapis';
   const label=currentLabel();
   copyPreparedText({text,button,label,
     successMessage:'Dawkowanie skopiowane. Możesz wkleić je do dokumentacji.',
@@ -1305,11 +1449,6 @@ function example() {
 }
 
  document.addEventListener('click',e=>{
-  if (e.target.closest('[data-browse]')) syncManualInputs();
-  if (e.target.closest('.dosing-columns.quick-only label')) {
-    ui.manualInputsOpen = true;
-    syncManualInputs();
-  }
   const b=e.target.closest('[data-action]');if(!b)return;
   const {action,value}=b.dataset;
   switch(action){
@@ -1360,7 +1499,10 @@ function example() {
       if($('#frequency'))$('#frequency').value=state.frequency;
       updateResult();$('#dose-wheel-trigger')?.focus({preventScroll:true});toast('Przywrócono dawkę i częstotliwość ze źródła.');break;
     }
-    case 'edit-regimen':ui.regimenExpanded=true;render();selectMenus.focus('regimenId');break;
+    case 'edit-regimen':
+      ui.regimenExpanded=!ui.regimenExpanded;render();
+      if(ui.regimenExpanded)selectMenus.focus('regimenId');
+      break;
     case 'daily-dose-source':ui.manualRegimen=false;ui.regimenExpanded=true;dirty();render();selectMenus.focus('regimenId');break;
     case 'renal-mode':{
       if(isCrClIgnored(state)||!['manual','calculate'].includes(value)||value===state.renalInputMode)break;
@@ -1370,31 +1512,31 @@ function example() {
       break;
     }
     case 'complete-patient-data':{
+      b.closest('#result-sheet')?.close();
       let target=b.dataset.focusField;
+      if(target==='regimenId') {
+        const trigger=$('#regimenId-trigger');
+        trigger?.scrollIntoView({block:'center',behavior:'instant'});
+        trigger?.click();
+        break;
+      }
       if(target==='source') {ui.regimenExpanded=true;render();selectMenus.focus('regimenId');break;}
       if(target==='crcl'&&state.renalInputMode==='calculate')target=renalAssessmentForState(state).issues[0]?.field||'serumCreatinine';
-      const ids={crcl:'humanCrCl',serumCreatinine:'humanSerumCreatinine',creatinineUnit:'renalCreatinineUnit',sex:'renalSex',calculationWeight:'renalCalculationWeight',renalStable:'renalCalculationReviewed',weightReviewed:'renalCalculationReviewed',mode:'renal-panel',age:'age',ageUnit:'humanAgeUnit',weight:'weight',renalStatus:'renalImpairment',days:'days'};
+      const ids={crcl:'humanCrCl',serumCreatinine:'humanSerumCreatinine',creatinineUnit:'renalCreatinineUnit',sex:'renalSex',calculationWeight:'renalCalculationWeight',renalStable:'renalCalculationReviewed',weightReviewed:'renalCalculationReviewed',mode:'renal-panel',age:'age',ageUnit:'humanAgeUnit',weight:'weight',renalStatus:'renalImpairment',days:'days',dose:'dose',doseMicrograms:'doseMicrograms',frequency:'frequency'};
       let input=target==='sourceConfirmations'?$('.source-conditions input:not(:checked)'):document.getElementById(ids[target]||'renal-panel');
       if(!input)input=$('#renal-panel')||$('#patient-title');
-      if (input?.closest('.quick-only')) { ui.manualInputsOpen = true; syncManualInputs(); }
       const picker=input?.hasAttribute('data-patient-picker')?document.getElementById(`${input.id}-wheel-trigger`):null;
       if(picker)input=picker;
+      else if(input?.tagName==='SELECT')input=document.getElementById(`${input.id}-trigger`)||input;
       if(input){
         let details=input.closest('details');while(details){details.open=true;details=details.parentElement?.closest('details');}
-        input.scrollIntoView({block:'center',behavior:picker||window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-        if(picker)picker.click();else if(input.tagName==='SELECT')selectMenus.focus(input.id);else input.focus({preventScroll:true});
+        input.scrollIntoView({block:'center',behavior:picker||target==='frequency'||window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+        if(picker||target==='frequency')input.click();else if(input.tagName==='SELECT')selectMenus.focus(input.id);else input.focus({preventScroll:true});
       }
       break;
     }
-    case 'source-mode':resetRegimen();ui.regimenExpanded=true;render();selectMenus.focus('regimenId');break;
     case 'manual-regimen':if(isSingleDose(getForm())||isInstruction(getForm()))break;clearSourceConfirmations();state.regimenId='';ui.manualRegimen=true;ui.regimenExpanded=false;ui.sourceDetailsOpen=false;dirty();render();toast('Tryb ręczny — wartości wymagają własnej weryfikacji.');break;
     case 'days':if(isSingleDose(getForm())||getSourceRegimen()?.fixedDays)break;state.days=value;dirty();if($('#days'))$('#days').value=value;document.querySelectorAll('[data-action=days]').forEach(x=>{x.classList.toggle('active',x.dataset.value===value);x.setAttribute('aria-pressed',String(x.dataset.value===value));});updateResult();break;
-    case 'manual-inputs':{
-      ui.manualInputsOpen = !ui.manualInputsOpen;
-      syncManualInputs();
-      if (ui.manualInputsOpen) ($('#dose-wheel-trigger') || $('#dose'))?.focus();
-      break;
-    }
     case 'frequency':{
       const select = $('#frequency');
       if (!select || select.matches(':disabled') || select.value === value) break;
@@ -1421,7 +1563,7 @@ function example() {
       if(!['dose','volume'].includes(value)||!supportsLiquidDoseView(getForm(),{doseMode:state.doseMode,veterinary:isVeterinary()}))break;
       // Presentation only: preserve the entered amount, rounding review and
       // confirmation. Editing a dose remains a separate, explicit action.
-      ui.liquidDoseView=value;updateLiquidDoseButtons();syncManualInputs();break;
+      ui.liquidDoseView=value;updateLiquidDoseButtons();break;
     }
     case 'liquid-dose':{
       const choice=currentLiquidDoseChoices().find(item=>item.ml===num(value));
@@ -1467,7 +1609,8 @@ function example() {
     case 'source':if(productReady())sourceDialog();break;
     case 'close-dialog':$('#dialog').close();break;
     case 'calculator':viewportLayout.showStart();break;
-    case 'result':$('#result')?.scrollIntoView({behavior:'smooth',block:'start'});break;
+    case 'result':openResultSheet();break;
+    case 'close-result':$('#result-sheet').close();break;
     case 'example':example();break;
     case 'update':if(swRegistration?.waiting){requestedUpdate=true;swRegistration.waiting.postMessage({type:'SKIP_WAITING'});}break;
   }

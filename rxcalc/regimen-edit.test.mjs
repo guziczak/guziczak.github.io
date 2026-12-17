@@ -43,7 +43,10 @@ test('fixed source shortcuts exclude manual overrides and respect read-only fiel
   assert.equal(selectedShortcut(html),undefined);
   assert.equal(selectedShortcut(frequencyFieldMarkup({source,editable:true,frequency:'2'})),'2');
   const locked=HUMAN_REGIMENS.find(r=>r.id==='nystatin-adult-oral');
-  assert.doesNotMatch(frequencyFieldMarkup({source:locked}),/<button|<select/);
+  const readOnly=frequencyFieldMarkup({source:locked});
+  assert.doesNotMatch(readOnly,/<button|<select/);
+  assert.match(readOnly,/id="source-frequency-value"/);
+  assert.match(readOnly,/Ze schematu/);
   assert.equal(frequencyFieldMarkup({source:{doseMode:'instruction'}}),'');
 });
 

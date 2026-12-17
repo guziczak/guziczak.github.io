@@ -21,7 +21,7 @@ export function createSelectMenus({ icon }) {
   function refreshOne(record) {
     const { native, trigger, value, leading } = record;
     const selected = native.selectedOptions[0];
-    value.textContent = selected?.label || 'Wybierz…';
+    value.textContent = selected?.dataset.shortLabel || selected?.label || 'Wybierz…';
     trigger.title = selected?.label || '';
     trigger.disabled = native.matches(':disabled');
     trigger.setAttribute('aria-required', String(native.required));
@@ -65,7 +65,9 @@ export function createSelectMenus({ icon }) {
     const height = viewport?.height || window.innerHeight;
     const inset = 10, gap = 7;
     if (rect.bottom < top || rect.top > top + height) { close(); return; }
-    const menuWidth = Math.min(Math.max(rect.width, 150), width - inset * 2);
+    // Abbreviated triggers (e.g. the dose unit) still open a full, readable menu.
+    const minWidth = active.native.selectedOptions[0]?.dataset.shortLabel ? 288 : 150;
+    const menuWidth = Math.min(Math.max(rect.width, minWidth), width - inset * 2);
     menu.style.width = `${menuWidth}px`;
     menu.style.left = `${Math.max(left + inset, Math.min(rect.left, left + width - menuWidth - inset))}px`;
     const below = top + height - rect.bottom - gap - inset;
@@ -149,9 +151,10 @@ export function createSelectMenus({ icon }) {
     position();
     const indexes = enabledIndexes(record);
     highlight(record, indexes.includes(initialIndex) ? initialIndex : indexes[0]);
-    menu.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'mouse') event.preventDefault();
-    });
+    // A touch tap also emits mousedown. Keep focus on the trigger so a
+    // containing dialog doesn't take focus and dismiss the menu before click.
+    // Leave touch and pointer scrolling through long lists untouched.
+    menu.addEventListener('mousedown', event => event.preventDefault());
     menu.addEventListener('pointermove', event => {
       const row = event.target.closest('.rx-select-option');
       if (row && event.pointerType !== 'touch') highlight(record, Number(row.dataset.index));

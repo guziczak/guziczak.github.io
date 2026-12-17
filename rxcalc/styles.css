@@ -210,10 +210,6 @@ main{padding-top:24px}
 .regimen-summary p{margin:0}
 .regimen-summary p+p{margin-top:5px}
 .regimen-summary small{display:block;color:var(--muted);font-size:11px;line-height:1.6;margin-top:4px}
-.regimen-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:11px;margin:12px 0;min-width:0}
-.regimen-facts>div{min-width:0;display:flex;flex-direction:column;gap:3px}
-.regimen-facts dt,.regimen-facts small,.regimen-facts .fact-label{font-size:10px;line-height:1.5;color:var(--muted);margin:0}
-.regimen-facts dd,.regimen-facts strong,.regimen-facts .fact-value{font-size:13px;line-height:1.5;color:var(--ink);margin:0;font-weight:550;overflow-wrap:anywhere}
 .regimen-fields{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
 .duration-field{margin-top:16px;min-width:0}
 .daily-dose-note{margin:16px 0 0;padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface-soft);min-width:0;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
@@ -372,9 +368,6 @@ dl.result-review{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2f
   .source-regimen-picker .field label{font-size:12px}
   .regimen-summary{font-size:12px;line-height:1.7;padding:12px;margin:12px 0}
   .regimen-summary>.text-button{min-height:44px;font-size:12px}
-  .regimen-facts{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .regimen-facts dt,.regimen-facts small,.regimen-facts .fact-label{font-size:11px}
-  .regimen-facts dd,.regimen-facts strong,.regimen-facts .fact-value{font-size:14px}
   .source-details,.context-details,.source-screening,.regimen-panel .measurement-note{font-size:12px}
   .source-details>summary,.context-details>summary{min-height:44px;font-size:12px;padding:11px 0}
   .source-details small{font-size:11px}
@@ -397,14 +390,6 @@ dl.result-review{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2f
   .confirm-row input{width:20px;height:20px;margin-top:1px}
   .copy-button{min-height:48px}
   .copy-caption{font-size:10px}
-  .mobile-action-bar{position:fixed;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:24;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -6px 24px #13392b08}
-  .mobile-action-summary{display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;min-height:46px;max-width:none;width:auto;padding:0;border:0;border-radius:0;background:transparent;text-align:left;font-size:12px;line-height:1.45;color:var(--muted)}
-  .mobile-action-summary strong{font-size:15px;line-height:1.4;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
-  .mobile-action-summary small,.mobile-action-summary>span{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
-  .mobile-action-bar>button:not(.mobile-action-summary){display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-height:46px;min-width:106px;width:auto;max-width:48%;padding:12px 14px;border:0;border-radius:9px;background:var(--accent);color:var(--surface);font-size:12px;font-weight:600;line-height:1.4}
-  .mobile-action-bar>button:not(.mobile-action-summary) svg{width:16px;height:16px}
-  .mobile-action-bar>button:not(.mobile-action-summary):disabled{opacity:.45}
-  .keyboard-open .mobile-action-bar{display:none}
   .panel,.patient-card,.context-bar,.result-card{scroll-margin-top:16px;scroll-margin-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
   .toast{bottom:calc(112px + env(safe-area-inset-bottom,0px));font-size:12px}
   .dialog-header .icon-button{width:44px;height:44px}
@@ -433,8 +418,6 @@ dl.result-review{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2f
   .favorite-shortcuts button>svg{display:none}
   .left-stack .patient-fields{gap:10px}
   .patient-card .section-heading .trailing{max-width:100px}
-  .mobile-action-bar{gap:9px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
-  .mobile-action-bar>button:not(.mobile-action-summary){min-width:98px;padding:11px;font-size:12px}
   .result-top,.result-body{padding:17px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -448,7 +431,6 @@ dl.result-review{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2f
 .age-input-group{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:6px;min-width:0}
 .age-input-group input{min-width:0;padding-left:10px;padding-right:8px}
 .age-input-group select{min-width:0;padding-left:7px;padding-right:16px}
-.mobile-action-bar.inline-copy-visible{display:none}
 @media(max-width:780px){.regimen-panel .embedded-context{padding:16px 0;margin:16px 0}.embedded-context .section-heading h3{font-size:14px}.age-input-group{grid-template-columns:minmax(0,1fr) 65px;gap:4px}}
 
 /* Exact commercial variants and source-based dental instructions. */
@@ -464,9 +446,6 @@ dl.result-review{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2f
 .renal-details-field>small{line-height:1.6;color:var(--muted);font-size:11px}
 .field .renal-impairment-option{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .left-stack .patient-fields .renal-impairment-option input{width:18px;height:18px;min-height:18px;flex:0 0 18px;margin:0;accent-color:var(--accent)}
-.human-regimen-fields{align-items:start;margin-top:15px;min-width:0}
-.human-regimen-fields>div{min-width:0}
-.human-regimen-fields .input-unit input{padding-right:90px}
 .source-fact{display:flex;flex-direction:column;gap:4px;padding:8px 0;min-width:0}
 .source-fact small{color:var(--muted);font-size:11px;line-height:1.5}
 .source-fact strong{font-size:17px;line-height:1.5;overflow-wrap:anywhere}
@@ -477,8 +456,6 @@ dl.result-review{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2f
 .source-condition+.source-condition{border-top:1px solid var(--border)}
 .source-condition input{width:18px;height:18px;flex:0 0 18px;margin:3px 0 0;accent-color:var(--accent)}
 .source-condition small{display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.6}
-.source-duration{font-size:13px;color:var(--muted);margin:15px 0}
-.source-duration strong{color:var(--ink)}
 .instruction-summary{display:flex;gap:10px;background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:13px;line-height:1.75;margin:12px 0;color:var(--ink)}
 .instruction-summary>svg{width:20px;height:20px;flex:0 0 20px;color:var(--accent);margin-top:3px}
 .instruction-summary>p{margin:0;min-width:0;overflow-wrap:anywhere}
@@ -493,8 +470,6 @@ dl.result-review{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2f
  .product-hit .drug-name{font-size:14px}
  .product-pack{font-size:12px}
  .product-hit .drug-description{font-size:11px;overflow-wrap:anywhere}
- .human-regimen-fields{grid-template-columns:minmax(0,1fr);gap:12px}
- .human-regimen-fields .source-fact{padding:0}
  .source-fact small,.renal-details-field>small{font-size:12px}
  .source-fact strong{font-size:18px}
  .instruction-summary{font-size:14px;padding:12px}
@@ -603,13 +578,6 @@ html{scroll-padding-top:calc(var(--pinned-header-offset) + 12px)}
 .frequency-check{display:none;position:absolute;top:4px;right:6px;color:var(--accent);font-size:13px;font-weight:700}
 .frequency-choice[aria-pressed="true"] .frequency-check{display:block}
 .frequency-choice:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.frequency-choice:only-child{flex-direction:row;gap:6px;min-height:48px}
-@media(min-width:781px){
-  .human-regimen-fields:not(.dosing-columns):has(.liquid-dose-choices,.tablet-dose-choices){grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr))}
-  .frequency-column>.field .rx-select-trigger{min-height:47px}
-  .human-regimen-fields:not(.dosing-columns):has(.liquid-dose-choices) .frequency-choice:not(:only-child){min-height:105px}
-  .human-regimen-fields:not(.dosing-columns):has(.liquid-dose-choices) .frequency-choice svg{width:27px;height:27px}
-}
 @media(max-width:780px){
   #frequency-heading{font-size:12px}
   .frequency-choice{min-height:76px}

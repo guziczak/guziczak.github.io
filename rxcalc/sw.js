@@ -1,11 +1,11 @@
 /* RxCalc only caches its static application. Patient inputs never enter this worker. */
-const CACHE_VERSION = '2026-12-16.89';
+const CACHE_VERSION = '2026-12-17.90';
 const SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = `rxcalc:${encodeURIComponent(SCOPE.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 const SHELL_URL = new URL('index.html', SCOPE).href;
 const STATIC_PATHS = [
-  'theme-init.js', 'viewport-layout.js', 'catalogue-motion.js', 'cart-feedback.js', 'cart-feedback.css',
+  'theme-init.js', 'viewport-layout.js', 'catalogue-motion.js', 'cart-feedback.js', 'cart-feedback.css', 'patient-layout.css',
   'patient-picker.js', 'patient-picker-model.js', 'dose-picker-model.js', 'patient-picker.css', 'wheel-motion.js', 'wheel-feedback.js',
   'index.html', 'styles.css','prescription-layout.css','result-card.css', 'app.js', 'select-menu.js', 'engine.js', 'daily-dose.js','dose-safety-view.js','dose-regimen.js','dose-reference.js','dose-safety.css', 'catalogue.js', 'catalogue-selection.js', 'workflow.js', 'dental-systemic.js', 'dental-topicals.js', 'nystatin-regimens.js','cardio-anticoagulant-regimens.js','cardio-maintenance-regimens.js','cardio-fentanyl.js','single-dose.js','single-dose-view.js','single-dose.css','renal-function.js','renal-state.js','renal-view.js','renal.css','source-confirmations.js','periodontal-source-regimens.js','source-result.js','human-regimens.js', 'human-regimen-engine.js','regimen-edit.js', 'product-search.js', 'tablet-doses.js','adaptive-dose-choices.js','rounded-volume-shortcuts.js','rounding-assessment.js','rounding-review-view.js','shortcut-browser.js','liquid-doses.js','liquid-starters.js','liquid-doses.css','duration-rules.js','duration-source-review.js','duration-reference.js','duration-regimen.js','duration-guidance.js','duration-view.js','duration.css','concise-ui.js','concise-ui.css','decimal-rounding.js','prescription-cart.js','calculation-state.js','cart-age-validation.js','clipboard.js','prescription-tools-view.js','prescription-tools.css', 'dental-output.js', 'regimens.js', 'regimen-engine.js', 'equine-nsaids.js', 'equine-antiparasitics.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',

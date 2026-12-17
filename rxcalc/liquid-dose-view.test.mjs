@@ -183,6 +183,22 @@ test('missing dose or conversion inputs do not produce a fabricated current-sele
   assert.equal(currentSummary(liquidDoseChoicesMarkup(list,{dose:35,unit:'mg/kg/dobę'})),'');
 });
 
+test('a missing weight leaves the manual field available without labelling volumes as doses',()=>{
+  const list=choices('dose',{source:childSource,doseMode:'perKgDay',weight:null,roundingContext:null});
+  const markup=liquidDoseChoicesMarkup(list,{unit:'mg/kg/d'});
+  assert.match(markup,/Uzupełnij poprawną masę/);
+  assert.doesNotMatch(markup,/mg\/kg|data-action="liquid-dose"/);
+});
+
+test('one visible explanation covers a whole disabled row and leaves the individual buttons disabled',()=>{
+  const markup=html('dose',875,{eligibility:{valid:false}});
+  const tiles=buttons(markup).filter(item=>item.includes('data-action="liquid-dose"'));
+  assert.equal(tiles.length,3);
+  assert.ok(tiles.every(item=>/\sdisabled\b/.test(item)));
+  assert.equal(text(markup).match(/Sprawdź dane pacjenta/g)?.length,1);
+  assert.ok(markup.indexOf('liquid-dose-choices') < markup.indexOf('liquid-dose-tools'));
+});
+
 test('legacy callers without an explicit view keep the previous shortcut calculation',()=>{
   assert.deepEqual(choices().map(c=>[c.ml,c.value]),[[10,800],[11,880],[12.5,1000]]);
 });

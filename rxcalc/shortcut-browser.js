@@ -22,6 +22,8 @@ if(typeof customElements!=='undefined'&&!customElements.get('rx-shortcut-browser
         const direction=Number(button.dataset.browse),render=renderer;
         page=direction===0?0:page+direction;
         const html=render();slot.innerHTML=html;
+        const tools=slot.querySelector('.liquid-dose-tools');
+        if(tools)tools.open=true;
         const focus=slot.querySelector(`button[data-browse="${direction}"]:not(:disabled)`)
           ||slot.querySelector('button[data-browse="0"]:not(:disabled)');
         focus?.focus({preventScroll:true});
