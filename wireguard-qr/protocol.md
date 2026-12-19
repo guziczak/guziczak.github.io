@@ -473,6 +473,8 @@ The current `WGCalibration.create({landscapeOnly:true,...})` emits CAL/SET versi
 | `compareLayouts:true` | 1×1, 2×1, 3×1, 3×2 | 24 / 40 | 18 or 30 / 6 slots |
 | Current layout | One permitted grid, including 5×4 | 6 / 10 | 0 / selected grid area |
 
+The browser starts with a basic current-layout trial (six profiles, about 30 seconds). The user can also choose the quick comparison or all layouts. When initial decoding misses a grid, the scanner can locate candidate symbols from a small contrast preview. A validated CAL packet supplies the layout for calibration. This does not change the packet format.
+
 The new 5×4 group occupies basic indices 60–65 or extended indices 100–109. The all-layout END marker therefore names index 65 or 109. All profile durations remain four seconds; with the UI's one-second settling interval, the full plan lasts nominally **330 or 550 seconds**, plus the user-controlled initial setup. Quick-comparison durations and indices do not change.
 
 `WGCalibration.landscapeGrids` is now a frozen list of eleven frozen grid objects. `landscapeComparedGrids` stays the same four-grid list. The frozen public `limits` object is `{columns:5,rows:4,lanes:20}`. `allGrids` intentionally remains the legacy v4 list of fifteen grids. The parser has separate version-specific plans: **v4 all-layout remains 90/150 profiles, v5 landscape all-layout remains 60/100, and every version from v1 through v5 rejects a fourth row**. A larger current grid registry does not expand any older wire format.

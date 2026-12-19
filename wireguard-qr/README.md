@@ -2,21 +2,35 @@
 
 Konwerter pojedynczych i animowanych kodów QR, działający lokalnie w przeglądarce. Adres: https://guziczak.github.io/wireguard-qr/
 
+## Transfer między laptopami
+
+1. Otwórz stronę na obu laptopach i ustaw ekrany naprzeciwko siebie. Na pierwszym wybierz **Utwórz QR → Wybierz pliki**, potem **Duży widok QR**.
+2. Na drugim laptopie wybierz **Odczytaj QR → Uruchom kamerę**. Zmieść kod z całym białym marginesem w podglądzie. W przypadku dużego transferu najpierw rozwiń **Duży plik i wznawianie** i włącz zapis.
+3. Dla serii wybierz **Odtwórz serię** na pierwszym laptopie. Na drugim poczekaj na zakończenie odbioru i wybierz **Pobierz plik**. Potwierdzenie możesz przekazać w drugą stronę, pokazując ekran odbiornika kamerze nadajnika.
+
+Zacznij z jednym kodem. Dla przykładu **Test 100 KiB** pierwsze nadanie danych wraz z opisami przy domyślnych 384 B i dwóch zmianach na sekundę trwa nominalnie 2 min 22 s. Jeśli kamera nadąża, w **Ustawieniach transferu** wypróbuj poziomy układ 2 × 1. Na odbiorniku ustaw ten sam układ w sekcji **Układ i kadr kamery**. Opcjonalna **Kalibracja** mierzy bieżący układ w około 30 sekund.
+
+## Instalacja i praca offline
+
+Otwórz aplikację przez HTTPS na obu laptopach. Przy pierwszej wizycie potrzebne jest połączenie z witryną. Poczekaj na komunikat **Aplikacja gotowa do pracy offline** pod konwerterem. Następnie możesz otworzyć ten sam adres w tym samym profilu przeglądarki bez sieci. Jeśli przeglądarka udostępnia instalację, użyj **Zainstaluj aplikację** lub polecenia w jej menu. Możesz również pozostać przy zwykłej karcie.
+
+Service worker działa w katalogu aplikacji. Zapisuje w Cache Storage tylko jej stronę, skrypty, style, ikony i manifest. Oddzielny magazyn OPFS służy do jawnie włączanego zapisu dużych transferów. Przeglądarka może usunąć dane witryny, na przykład przy braku miejsca. Przed pracą bez połączenia sprawdź ponowne otwarcie strony offline. Zakończ transfer przed zamknięciem okna. Aktualizacja zainstalowana w tle zacznie działać po zamknięciu wszystkich kart i okien aplikacji korzystających z poprzedniej wersji.
+
 ## Użycie
 
-Możesz zacząć od **Kalibracji przed transferem**, bez wybierania pliku. Strona sama tworzy sztuczne kody do ustawienia telefonu i pomiaru. Po przekazaniu wyniku QR-em zachowuje wybraną siatkę, gęstość, korekcję M/L i tempo w aktualnej karcie; później wybierasz właściwy plik i tworzysz serię z tymi ustawieniami. Kalibrację można też przeprowadzić po wyborze pliku — pozostaje on w pauzie, a próbne kody nie zawierają jego danych.
+Możesz zacząć od **Kalibracji**, bez wybierania pliku. Strona sama tworzy sztuczne kody do ustawienia kamery i pomiaru. Po przekazaniu wyniku QR-em zachowuje wybraną siatkę, gęstość, korekcję M/L i tempo w aktualnej karcie; później wybierasz właściwy plik i tworzysz serię z tymi ustawieniami. Kalibrację można też przeprowadzić po wyborze pliku — pozostaje on w pauzie, a próbne kody nie zawierają jego danych.
 
 Na odbiorniku karta **Odczytaj QR** ma dwa tryby: **Odbiór pliku** i **Kalibracja**. Wybór jest zachowywany do ręcznego przełączenia; samo przełączanie nie usuwa odebranych fragmentów ani mapy i nie uruchamia kamery. **Kalibracja przyjmuje wyłącznie próbne CAL**: zwykłe, puste, obce i błędnie rozpoznane kody nie przełączają widoku ani nie zatrzymują aparatu. Ręcznie wybrany **Odbiór pliku** pomija CAL. Dopóki nie wybrano trybu ręcznie, pierwszy poprawny CAL może automatycznie otworzyć kalibrację. Po END nadal pozostaje ona wybrana; przed przesyłaniem pliku przełącz na **Odbiór pliku**. Poprawnie odebrany plik pozostaje dostępny w swoim widoku.
 
 1. **Utwórz QR:** przeciągnij jeden lub kilka plików albo użyj przycisku wyboru. Kilka plików zostanie lokalnie skompresowanych do `pliki.zip` i wysłanych małą serią, jeśli archiwum zmieści się w jej limicie. Gotowe archiwum ZIP jest przesyłane bez ponownego pakowania. Pozostałe pliki do 2 953 bajtów otrzymują w trybie automatycznym zwykły QR, pliki do 10 MiB — serię w pamięci, a większe, do **200 MiB** — domyślnie duży transfer ze wznawianiem. Wyjątek: zaznaczona opcja **Zmniejsz pojedynczy plik serii przez ZIP** pozwala najpierw spróbować kompresji pojedynczego pliku do 32 MiB, także w przedziale 10–32 MiB. Jawny wybór dużego trybu zawsze pomija pakowanie i może być użyty również dla mniejszego pliku.
 2. **Seria:** ustaw **Kolumny** od 1 do 5 oraz **Wiersze** od 1 do 4, a następnie „Odtwórz serię”. Można pokazać od jednego do dwudziestu niezależnych QR naraz, także w układach 3 × 2, 4 × 2, 5 × 3 i 5 × 4. Domyślne tempo to 2 zmiany całej siatki/s, z wyborem **1/s, 2/s, 5/s, 10/s, 15/s i 20/s**. Przykładowo siatka 2 × 2 przy 5 zmianach/s pokazuje do 20 kodów/s. Dostępne są pauza, ręczny wybór części oraz „Duży widok QR”. Seria zaczyna w pauzie, a ukrycie karty zatrzymuje odtwarzanie. Gęste siatki i wysokie tempo są eksperymentalne: ich przydatność sprawdź kalibracją i czasem odbioru na swoich urządzeniach.
-3. **Odczytaj QR:** wybierz jeden lub wiele obrazów albo ustaw takie same kolumny i wiersze odbiornika i uruchom kamerę. Zmieść całą siatkę z białymi marginesami w kadrze; wybierz orientację telefonu pasującą do ekranu. Telefon może dołączyć w dowolnym momencie serii; opis pliku jest regularnie powtarzany. Odbiornik pokazuje przyrost niezależnych porcji danych, postęp składania oraz rzeczywistą szybkość odbioru. Po odtworzeniu całości i sprawdzeniu zgodności można pobrać plik.
+3. **Odczytaj QR:** wybierz jeden lub wiele obrazów albo ustaw takie same kolumny i wiersze odbiornika i uruchom kamerę. Zmieść całą siatkę z białymi marginesami w kadrze. Odbiornik może dołączyć w dowolnym momencie serii; opis pliku jest regularnie powtarzany. Odbiornik pokazuje przyrost niezależnych porcji danych, postęp składania oraz rzeczywistą szybkość odbioru. Po odtworzeniu całości i sprawdzeniu zgodności można pobrać plik.
 4. **Reset odbioru:** odrzuć bieżący odbiór w pamięci. Zatrzymanie kamery i przełączanie zakładek zachowują postęp małej serii; odświeżenie strony go usuwa. Trwale zapisane segmenty dużego transferu pozostają dostępne po resecie.
 5. **Wyczyść:** usuń pliki, fragmenty i wyniki z bieżącego widoku. Duże segmenty usuwa osobny przycisk **Usuń zapisany transfer**, po potwierdzeniu. Pobrane pliki i zrzuty ekranu usuwa się oddzielnie.
 
 Dla konfiguracji WireGuarda **zwykły pojedynczy QR** zawiera bezpośrednio treść pliku klienta `.conf`, bez adresu strony, JSON, kodowania base64 ani własnego nagłówka. Aplikacja WireGuard może zeskanować go bezpośrednio. **Serię należy odebrać na tej stronie**, pobrać odtworzony `.conf`, a następnie zaimportować go z pliku w WireGuardzie. Skaner WireGuarda nie składa naszego formatu wieloczęściowego. Narzędzie nie konfiguruje serwera VPN i nie generuje kluczy.
 
-Dostępne są przykłady pojedynczego QR, serii pięciu kodów danych (1 920 bajtów, 384 bajty na część), ZIP-a utworzonego z trzech plików, **Test 100 KiB** z powtarzalnymi danymi binarnymi oraz **Duży plik · 4 MiB**, składający się z dwóch segmentów dużego transferu. Serie obejmują też opisy i kody naprawcze, dlatego liczba widocznych QR może być większa od liczby części danych. Dane są demonstracyjne i nie zawierają działających kluczy VPN.
+Sekcja **Przykładowe pliki** zawiera przykłady pojedynczego QR, serii pięciu kodów danych (1 920 bajtów, 384 bajty na część), ZIP-a utworzonego z trzech plików, **Test 100 KiB** z powtarzalnymi danymi binarnymi oraz **Duży plik · 4 MiB**, składający się z dwóch segmentów dużego transferu. Serie obejmują też opisy i kody naprawcze, dlatego liczba widocznych QR może być większa od liczby części danych. Dane są demonstracyjne i nie zawierają działających kluczy VPN.
 
 ## Duży plik lub gotowy ZIP do 200 MiB
 
@@ -27,7 +41,7 @@ Plik dzielony jest na segmenty po **2 MiB**; ostatni może być krótszy. Nadajn
 ### Rozpoczęcie i odbiór
 
 1. Na nadajniku wybierz jeden gotowy plik. Tryb automatyczny domyślnie przechodzi na duży transfer powyżej 10 MiB. Przy włączonej opcji kompresji plik do 32 MiB może najpierw przejść próbę pakowania do małej serii; gotowy ZIP nie jest rekompresowany. Jawny wybór dużego trybu zawsze przesyła oryginał bez pakowania i umożliwia próbę na mniejszym pliku, np. **Duży plik · 4 MiB**.
-2. Na odbiorniku wybierz **Włącz zapis i wznawianie**. W ten sposób włączasz przechowywanie odebranych segmentów w lokalnym magazynie tej strony — OPFS. Aplikacja sprawdza dostępność zapisu i blokady chroniącej przed jednoczesnym użyciem magazynu przez drugą kartę.
+2. Na odbiorniku rozwiń **Duży plik i wznawianie** i wybierz **Włącz zapis i wznawianie**. W ten sposób włączasz przechowywanie odebranych segmentów w lokalnym magazynie tej strony — OPFS. Aplikacja sprawdza dostępność zapisu i blokady chroniącej przed jednoczesnym użyciem magazynu przez drugą kartę.
 3. Wybierz zgodne kolumny i wiersze na obu urządzeniach, uruchom kamerę i odtwarzanie. Można wcześniej dobrać tempo próbą; w dużym trybie jej syntetyczne kody mają taki sam narzut jak pakiety v4.
 4. Obserwuj oddzielnie **trwale zapisane segmenty** oraz postęp bieżącego segmentu. Za ukończony uznawany jest dopiero segment sprawdzony i zapisany. Zwrotny QR potwierdza wyłącznie takie segmenty.
 5. Po odebraniu wszystkich segmentów strona sprawdza ich uporządkowaną sumę i sekwencyjnie tworzy końcowy plik. Pobieranie staje się dostępne po zakończeniu sprawdzania i zapisu.
@@ -38,7 +52,7 @@ Po przekazaniu zbiorczego QR z postępem nadajnik wybiera wyłącznie brakujące
 
 ### Wznawianie po przerwie
 
-Na odbiorniku użyj **Wznów zapisany transfer**. Strona ponownie sprawdzi zapisane segmenty; uszkodzone lub niekompletne nie są potwierdzane jako odebrane. Na nadajniku ponownie wybierz **dokładnie ten sam plik z tą samą nazwą**, a następnie przekaż mu QR z listą braków. Tożsamość całego pliku pozostaje stała również po zmianie gęstości 384/600 B, tempa, układu kodów lub ponownym otwarciu strony. Nowa wewnętrzna sesja segmentu może odrzucić częściowy postęp aktualnej części, ale nie usuwa wcześniej zapisanych segmentów.
+Po otwarciu strony ponownie włącz zapis. Jeśli jest już włączony i chcesz przywrócić wynik po resecie, użyj **Wznów zapisany transfer**. W trakcie składania segmentu przycisk jest zablokowany, aby nie skasować postępu w pamięci. Przekazanie potwierdzenia podczas odbioru tej samej brakującej części zachowuje aktywną sesję nadajnika. Strona ponownie sprawdzi zapisane segmenty; uszkodzone lub niekompletne nie są potwierdzane jako odebrane. Na nadajniku ponownie wybierz **dokładnie ten sam plik z tą samą nazwą**, a następnie przekaż mu QR z listą braków. Tożsamość całego pliku pozostaje stała również po zmianie gęstości 384/600 B, tempa, układu kodów lub ponownym otwarciu strony. Nowa wewnętrzna sesja segmentu może odrzucić częściowy postęp aktualnej części, ale nie usuwa wcześniej zapisanych segmentów.
 
 Po zamknięciu strony mogą przepaść nieukończone dane bieżącego segmentu. **Reset odbioru** i **Wyczyść** nie kasują trwałych segmentów. Służy do tego **Usuń zapisany transfer**, wymagający osobnego potwierdzenia. Opuszczenie strony zwalnia blokadę magazynu, zachowując zatwierdzone dane. Wyczyszczenie danych witryny w przeglądarce również usuwa możliwość wznowienia.
 
@@ -58,19 +72,19 @@ Każde pole siatki zawiera zwykły, kwadratowy QR z osobnym pakietem jednej seri
 
 Więcej pól nie gwarantuje szybszego odbioru. Na tym samym ekranie każdy kod staje się mniejszy, a dekoder ma więcej pracy. Przykładowo 2 kody po 384 B przy 5 zmianach/s dają nominalnie 3 840 B/s porcji danych — tyle samo co jeden kod po 384 B przy 10 zmianach/s. Dłuższa obecność kodu na ekranie może pomagać, ale utrata czytelności może zniwelować korzyść. Siatki 3 × 2, 4 × 2, 5 × 3 i 5 × 4 wymagają szczególnie starannego pomiaru. Manifesty, pominięte odczyty i zależne równania zmniejszają skuteczną szybkość. Ostatecznie porównuj czas odbioru tego samego pliku do końcowej weryfikacji.
 
-Kalibracja generuje numerowane dane testowe o rozmiarze odpowiadającym właściwym pakietom. **Nie wymaga wyboru ani tworzenia pliku.** Jest dostępna od razu w osobnej sekcji na początku karty nadajnika. Przycisk **Kalibracja** uruchamia próbę tylko po stronie nadawcy. Na odbiorniku wybierz **Odczytaj QR → Kalibracja → Uruchom kamerę**. Jeżeli plik jest już wybrany na nadajniku, pozostaje zachowany w pauzie; próbne kody nie zawierają jego bajtów. Najpierw ustawiasz kadr na nieruchomych kodach, a dopiero osobnym przyciskiem uruchamiasz pomiar.
+Kalibracja generuje numerowane dane testowe o rozmiarze odpowiadającym właściwym pakietom. **Nie wymaga wyboru ani tworzenia pliku.** Rozwiń sekcję **Kalibracja** pod polem wyboru pliku. Przycisk **Kalibracja** uruchamia próbę tylko po stronie nadawcy. Na odbiorniku wybierz **Odczytaj QR → Kalibracja → Uruchom kamerę**. Jeżeli plik jest już wybrany na nadajniku, pozostaje zachowany w pauzie; próbne kody nie zawierają jego bajtów. Najpierw ustawiasz kadr na nieruchomych kodach, a dopiero osobnym przyciskiem uruchamiasz pomiar.
 
 ### Zakres i czas próby
 
-Domyślne **1 QR i układy poziome do 5×4** sprawdza 11 siatek: **1 × 1, 2 × 1, 3 × 1, 4 × 1, 5 × 1, 3 × 2, 4 × 2, 5 × 2, 4 × 3, 5 × 3 i 5 × 4**. Dla więcej niż jednego kodu liczba kolumn musi być większa od liczby wierszy. Nie ma prób pionowych ani kwadratowych układów wielu QR. Pomiar zaczyna od 1 × 1, a kończy na 5 × 4. Przed rozpoczęciem widać plan układów, gęstości i tempa oraz łączny czas. **Tylko bieżący układ** sprawdza jedną poziomą siatkę lub pojedynczy QR; przy innym układzie przycisk startu jest nieaktywny i pojawia się wyjaśnienie. Dostępne jest też **Szybkie porównanie: 1×1, 2×1, 3×1, 3×2**.
+Domyślnie wybrana jest opcja **Tylko bieżący układ**. Opcja **Wszystkie układy poziome i 1 QR** sprawdza 11 siatek, w tym **1 × 1, 2 × 1, 3 × 1, 4 × 1, 5 × 1, 3 × 2, 4 × 2, 5 × 2, 4 × 3, 5 × 3 i 5 × 4**. Dla więcej niż jednego kodu liczba kolumn musi być większa od liczby wierszy. Nie ma prób pionowych ani kwadratowych układów wielu QR. Pomiar zaczyna od 1 × 1, a kończy na 5 × 4. Przed rozpoczęciem widać plan układów, gęstości i tempa oraz łączny czas. **Tylko bieżący układ** sprawdza jedną poziomą siatkę lub pojedynczy QR; przy innym układzie przycisk startu jest nieaktywny i pojawia się wyjaśnienie. Dostępne jest też **Szybkie porównanie 4 układów** (1×1, 2×1, 3×1, 3×2).
 
 | Porównywane układy | Zakres kalibracji | Profile | Czas po rozpoczęciu pomiaru |
 | --- | --- | ---: | ---: |
-| Tylko bieżący układ | Podstawowy: 384/600 B, po 2/5/10 zmian/s | 6 | około 30 s |
+| Tylko bieżący układ — domyślnie | Podstawowy: 384/600 B, po 2/5/10 zmian/s | 6 | około 30 s |
 | Tylko bieżący układ | Pełny: 384/600 B, po 2/5/10/15/20 zmian/s | 10 | około 50 s |
 | Cztery wskazane układy | Podstawowy | 24 | około 120 s |
 | Cztery wskazane układy | Pełny | 40 | około 200 s |
-| Jeden QR i dziesięć układów poziomych — domyślnie | Podstawowy | 66 | około 330 s (5 min 30 s) |
+| Jeden QR i dziesięć układów poziomych | Podstawowy | 66 | około 330 s (5 min 30 s) |
 | Jeden QR i dziesięć układów poziomych | Pełny | 110 | około 550 s (9 min 10 s) |
 
 Domyślny zakres jest podstawowy. Jeden profil obejmuje 1 sekundę na zmianę ustawień i **4 sekundy numerowanych paczek pomiarowych**. Nieruchomy etap ustawienia przed próbą nie ma limitu czasu i nie wchodzi do podanych wartości. Hz oznacza zmiany całej siatki na sekundę, a 384/600 B — dane testowe w jednym kodzie. Poziom korekcji M/L pozostaje stały w ramach próby.
@@ -78,7 +92,7 @@ Domyślny zakres jest podstawowy. Jeden profil obejmuje 1 sekundę na zmianę us
 ### Przebieg kalibracji
 
 1. Otwórz nadajnik i wybierz korekcję M/L, zakres oraz porównywane układy. Dla próby jednej siatki ustaw również kolumny i wiersze. **Plik możesz wybrać po kalibracji.** Jeśli jest już wybrany, nie trzeba go usuwać ani zastępować przykładem.
-2. Na nadajniku wybierz **Kalibracja**. Przy domyślnym porównaniu nadajnik pokaże 20 nieruchomych, rzadkich kodów w siatce 5 × 4, aby cały układ zmieścił się w kadrze. Każdy zawiera 40 B opisu próby. Właściwy pomiar używa gęstszych kodów z danymi testowymi, zaczyna od 1 × 1 i przechodzi wyłącznie przez poziome siatki do 5 × 4. Szybkie porównanie zaczyna ustawianie od sześciu kodów w siatce 3 × 2.
+2. Na nadajniku rozwiń **Kalibracja** i rozpocznij próbę. Domyślnie nadajnik pokazuje kody wybranego układu, początkowo jeden QR. Pełne porównanie zaczyna od ustawienia kadru na 20 kodach w siatce 5 × 4, a szybkie od sześciu kodów w siatce 3 × 2. Każdy kod ustawienia zawiera 40 B opisu próby. Właściwy pomiar używa gęstszych kodów z danymi testowymi.
 3. Na odbiorniku wybierz **Kalibracja** i osobno uruchom kamerę. Rozwiń **Układ i kadr kamery**, aby w razie potrzeby ustawić siatkę odpowiadającą widocznym kodom. Jeżeli wcześniej odbierano fragmenty pliku, najpierw wybierz **Reset odbioru**. Wybrany tryb pozostaje aktywny, nawet gdy kamera zobaczy inny kod. Wskaźnik pokazuje liczbę kodów odczytywanych obecnie; po utracie obrazu wygasa. Komunikat o stabilnym odczycie wynika z powtarzanych rozpoznań. Nie jest pomiarem ostrości aparatu i nie przewiduje jeszcze szybkości animacji.
 4. Gdy wszystkie pola są czytelne, na nadajniku wybierz **2. Rozpocznij pomiar**. Zachowaj tę samą odległość, rozmiar widoku i oświetlenie przez całą próbę. Ruchome kody pozostają syntetyczne. Przy zmianie profilu odbiornik dopasowuje siatkę skanera bez ponownego uruchamiania kamery.
 5. Po zakończeniu zostaw na nadajniku kod końca próby, aż odbiornik pokaże raport. Jeśli jest dostępny profil bez luk, wybierz **Pokaż wynik nadajnikowi**, a na nadajniku **Zeskanuj potwierdzenie**. Wynik przechodzi wyłącznie przez QR; nie potrzeba serwera, Wi-Fi ani kanału sieciowego między urządzeniami. Nadajnik przyjmuje tylko wynik swojej bieżącej próby.
@@ -92,7 +106,7 @@ Przyjęte ustawienia dotyczą bieżącej karty przeglądarki. Nie są zapisywane
 
 Widok **Kalibracja** pokazuje u góry aktualne **kolumny × wiersze kodów**, **tempo w Hz** oraz **moduły pojedynczego QR**. To różne wielkości: siatka 2 × 2 oznacza cztery QR na ekranie, natomiast np. 85 × 85 modułów opisuje liczbę małych pól wewnątrz jednego kodu. Liczba modułów wynika z rozmiaru testowego pakietu i korekcji M/L; nie jest rozdzielczością aparatu.
 
-Mapa zawiera osobne tabele dla **384 B** i **600 B danych na kod**. Wiersze odpowiadają badanym układom QR, a kolumny — tempu w Hz. Domyślny plan daje 11 wierszy w każdej tabeli: jeden QR i dziesięć układów poziomych. Szybkie porównanie daje cztery wiersze, a **Tylko bieżący układ** jeden wiersz wybranej siatki. W etapie ustawiania odbiornik odróżnia rzadkie kody 40 B od planowanej gęstości pomiaru. Każda komórka pokazuje liczbę odebranych i oczekiwanych paczek oraz stan profilu:
+Mapa zawiera osobne tabele dla **384 B** i **600 B danych na kod**. Wiersze odpowiadają badanym układom QR, a kolumny — tempu w Hz. Pełny plan daje 11 wierszy w każdej tabeli: jeden QR i dziesięć układów poziomych. Szybkie porównanie daje cztery wiersze, a **Tylko bieżący układ** jeden wiersz wybranej siatki. W etapie ustawiania odbiornik odróżnia rzadkie kody 40 B od planowanej gęstości pomiaru. Każda komórka pokazuje liczbę odebranych i oczekiwanych paczek oraz stan profilu:
 
 - **Oczekujący / nieprzetestowany:** profil jeszcze nie został zakończony ani rozpoczęty jako pomiar. Nieruchome ustawianie kadru nie daje wyniku i nie powoduje oznaczenia innych profili jako nieudanych.
 - **W trakcie:** odbiornik zbiera paczki bieżącego profilu. Liczniki aktualizują się na żywo, również gdy nadal trwa ten sam profil. Zebranie kompletu nie kończy jego okna pomiarowego przed czasem.
@@ -111,11 +125,11 @@ To najlepszy wynik **spośród zmierzonych ustawień w krótkiej próbie**, bez 
 
 Nowa kalibracja pozioma używa **CAL/SET v6**, odrębnego od wersji protokołu pliku. Obie strony należy odświeżyć przed próbą. Odbiornik zachowuje zgodność z CAL/SET v1–v5, w tym dawne plany czterech i piętnastu siatek oraz dziesięciu poziomych siatek v5; ich indeksy i bajty nie zostały zmienione. Gdy plik jest już wybrany, paczki pomiarowe odpowiadają jego trybowi: 424/640 B dla małej serii albo 476/692 B dla dużego transferu. Bez pliku używane są większe pakiety testowe, aby próba uwzględniała narzut przyszłego dużego transferu. Krótkie kody 40 B służą ustawieniu kadru i zakończeniu próby; nie zastępują pełnych paczek pomiarowych. Oznaczenie rozmiaru próby jest związane z jej sesją.
 
-W **Odporność kodów serii** domyślna korekcja **M** zapewnia większą nadmiarowość wewnątrz QR. Eksperymentalne **L** może dla tej samej porcji danych zmniejszyć liczbę modułów, kosztem słabszej korekcji uszkodzonych fragmentów obrazu. To odrębna warstwa od kodów naprawczych całej serii. Próba dobiera tempo i gęstość dla aktualnie wybranego M/L; nie przełącza automatycznie poziomu korekcji.
+W sekcji **Ustawienia transferu** domyślna korekcja **M** zapewnia większą nadmiarowość wewnątrz QR. Eksperymentalne **L** może dla tej samej porcji danych zmniejszyć liczbę modułów, kosztem słabszej korekcji uszkodzonych fragmentów obrazu. To odrębna warstwa od kodów naprawczych całej serii. Próba dobiera tempo i gęstość dla aktualnie wybranego M/L; nie przełącza automatycznie poziomu korekcji.
 
 **Kadr kamery** oferuje **Automatycznie**, **Szeroki · 16:9** i **Klasyczny · 4:3**. Są to preferencje przekazywane przeglądarce, a nie gwarancja trybu sensora. Diagnostyka zapisuje rozdzielczość i FPS zgłoszone przez kamerę przy uruchomieniu. Pod podglądem pokazywane są aktualne wymiary obrazu video, które mogą zmieniać się po obróceniu telefonu. Proporcje kadru nie zmieniają kwadratowego kształtu QR.
 
-Podgląd kamery oraz odczytu potwierdzenia zachowuje proporcje aktualnych `videoWidth` i `videoHeight`. Jego szerokość i wysokość dopasowują się razem do dostępnego miejsca, także po obrocie telefonu albo zmianie wielkości okna. Jedna obwódka oznacza obszar podglądu. Skaner szuka pól zgodnie z wybraną siatką, próbuje również zamienionych osi i odczytuje kody obrócone o 90°. Nie zawsze znajdzie dużą siatkę automatycznie, gdy odbiornik ustawiono na jeden kod; pomóż mu, wybierając zgodne kolumny i wiersze. Obrót urządzenia i zmiana rozmiaru podglądu nie uruchamiają ponownie kamery ani nie resetują odebranych danych. Aparat warto skierować na wprost ekranu i zmieścić całe białe marginesy; ułożenie telefonu pionowo lub poziomo pozostaje wyborem użytkownika.
+Podgląd kamery oraz odczytu potwierdzenia zachowuje proporcje aktualnych `videoWidth` i `videoHeight`. Jego szerokość i wysokość dopasowują się razem do dostępnego miejsca, także po obrocie telefonu albo zmianie wielkości okna. Jedna obwódka oznacza obszar podglądu. Skaner szuka pól zgodnie z wybraną siatką, próbuje również zamienionych osi i odczytuje kody obrócone o 90°. W kalibracji skaner po nieudanych próbach szuka na miniaturze charakterystycznych pasów i jasnych odstępów między QR. Odczyt poprawnego kodu CAL pozwala zmienić siatkę odbiornika. Jeśli to się nie uda, ustaw zgodne kolumny i wiersze ręcznie. Obrót urządzenia i zmiana rozmiaru podglądu nie uruchamiają ponownie kamery ani nie resetują odebranych danych. Aparat warto skierować na wprost ekranu i zmieścić całe białe marginesy; ułożenie telefonu pionowo lub poziomo pozostaje wyborem użytkownika.
 
 ### Jak porównać szybkość na swoich urządzeniach
 
@@ -126,7 +140,11 @@ Podgląd kamery oraz odczytu potwierdzenia zachowuje proporcje aktualnych `video
 
 ## Odbiór przy pomijaniu klatek
 
-Nowe małe serie używają kompaktowego protokołu **v3**; duże korzystają z tych samych równań wewnątrz segmentów otoczonych ramką **v4**. Nazwa, rozmiar, SHA-256 i wymiary małego transferu znajdują się w osobnym opisie pliku — manifeście. Nadajnik pokazuje go na początku i ponownie po każdych 16 pakietach danych lub naprawy. Zwykły pakiet v3 ma tylko 36 bajtów nagłówka i 4 bajty CRC32 poza porcją danych, zamiast powtarzać pełne metadane w każdym QR. Odbiornik, który dołącza w trakcie, czeka na kolejny manifest; wcześniejsze pakiety nie są buforowane ani zaliczane jako postęp.
+Nowe małe serie używają kompaktowego protokołu **v3**; duże korzystają z tych samych równań wewnątrz segmentów otoczonych ramką **v4**. Nazwa, rozmiar, SHA-256 i wymiary małego transferu znajdują się w osobnym opisie pliku — manifeście. Nadajnik pokazuje go na początku i ponownie po każdych 16 pakietach danych lub naprawy. Zwykły pakiet v3 ma tylko 36 bajtów nagłówka i 4 bajty CRC32 poza porcją danych, zamiast powtarzać pełne metadane w każdym QR. Przy skanowaniu kamerą odbiornik dołączający w trakcie czeka na kolejny manifest. Wcześniejsze pakiety nie zwiększają postępu.
+
+Przy imporcie wielu obrazów wybierz komplet PNG wraz z opisem pliku w jednej operacji. Opis może znaleźć się na końcu listy. Odbiornik przechowuje do 512 KiB oczekujących danych i w razie potrzeby ponownie skanuje wybrane obrazy po odnalezieniu opisu. Pamięć oczekujących pakietów jest zwalniana po zakończeniu importu.
+
+Nieczytelny obraz lub odmowa dostępu do kamery pozostawia ostatni plik do pobrania. Po rozpoczęciu następnej serii ten plik jest oznaczony jako **Poprzedni wynik**. Zastępuje go nowy ukończony wynik. **Reset odbioru** i **Wyczyść** usuwają go z widoku.
 
 V3 zachowuje systematyczne kody fountain oparte na równaniach XOR, w blokach po najwyżej 32 porcje. Najpierw nadawane są części źródłowe, następnie nowe kody naprawcze. **Części źródłowe są przeplatane między blokami**: najpierw po jednej z każdego bloku, potem kolejne. Krótka przerwa w odczycie rozkłada więc braki między blokami, zamiast pomijać wiele sąsiednich porcji jednego bloku. Zmiana kolejności nie zwiększa liczby pakietów ani nie zmienia formatu v3. Ręczny wybór fragmentu nadal odnosi się do jego położenia w pliku.
 
@@ -134,7 +152,7 @@ Odbiornik zwiększa postęp tylko dla niezależnych równań. Po uzyskaniu pełn
 
 **Uzupełnij brakujące** na odbiorniku zatrzymuje kamerę i tworzy QR z potwierdzeniem postępu. Na nadajniku przycisk **Zeskanuj potwierdzenie** pozwala odczytać ten kod kamerą albo wczytać jego obraz. Potwierdzenie zawiera identyfikację bieżącego transferu, bitmapę ukończonych bloków oraz wskazówkę tempa. W v3 dodatkowo wskazuje potrzebne porcje w maksymalnie 16 nieukończonych blokach i może zalecać tempo 1, 2, 5, 10, 15 albo 20 zmian/s. Potwierdzenia starszych serii zachowują zestaw 1, 2, 5 i 10 zmian/s. Nadajnik najpierw wysyła wskazane porcje, a następnie kody naprawcze tylko dla nieukończonych bloków. Odtwarzanie wznawia użytkownik. Ukończenie całego pliku jest potwierdzane dopiero po zgodnym SHA-256. Potwierdzenie innej sesji jest odrzucane.
 
-Jest to synchronizacja po przekazaniu potwierdzenia, bez ukrytego kanału sieciowego. Gdy telefon używa tylnej kamery, na czas pokazania potwierdzenia trzeba odwrócić go ekranem do kamery nadajnika. Następnie **Wróć do skanowania** przywraca odbiór z zachowanym postępem.
+Jest to synchronizacja po przekazaniu potwierdzenia, bez ukrytego kanału sieciowego. Ustaw kamerę nadajnika tak, aby obejmowała cały kod zwrotny z ekranu drugiego laptopa. Następnie **Wróć do skanowania** przywraca odbiór z zachowanym postępem.
 
 Skaner po znalezieniu QR śledzi jego położenie i analizuje wycinek z zapasem wokół kodu. Każdy symbol siatki ma osobne śledzenie, maksymalnie 20 naraz. Rozdzielczość stabilnego wycinka jest dobierana do wielkości modułów i czasu dekodowania; nieudany odczyt przywraca dokładniejszą analizę. Po utracie kodu skaner przeszukuje obraz ponownie, również w wyższej rozdzielczości. Płótna są ponownie wymiarowane tylko przy zmianie potrzebnego rozmiaru. Czarne kody na białym tle używają szybkiej ścieżki dekodowania; ponowne wyszukiwanie i import obrazów zachowują obsługę odwróconych kodów.
 
@@ -162,7 +180,7 @@ Przycisk **Kopiuj diagnostykę** tworzy lokalny raport JSON z wersją aplikacji,
 
 ## Kompresja pojedynczego pliku i paczki ZIP
 
-Opcja **Zmniejsz pojedynczy plik serii przez ZIP** jest domyślnie wyłączona. Po jej włączeniu pojedynczy plik przeznaczony do serii jest kompresowany lokalnie, a archiwum zastępuje oryginał w transferze tylko wtedy, gdy oszczędza **co najmniej 5% i co najmniej 128 bajtów**, z uwzględnieniem nagłówków ZIP-a. Przy mniejszej korzyści wysyłany jest oryginalny plik. Mały plik do 2 953 B w trybie automatycznym oraz tryb **Jeden QR — WireGuard** zachowują bezpośrednią treść QR. Gotowy ZIP nie jest ponownie pakowany.
+Opcja **Zmniejsz pojedynczy plik serii przez ZIP** jest domyślnie wyłączona. Po jej włączeniu pojedynczy plik przeznaczony do serii jest kompresowany lokalnie, a archiwum zastępuje oryginał w transferze tylko wtedy, gdy oszczędza **co najmniej 5% i co najmniej 128 bajtów**, z uwzględnieniem nagłówków ZIP-a. Przy mniejszej korzyści wysyłany jest oryginalny plik. Mały plik do 2 953 B w trybie automatycznym oraz tryb **Jeden QR** zachowują bezpośrednią treść QR. Gotowy ZIP nie jest ponownie pakowany.
 
 Gdy kompresja zostanie użyta w małej serii, interfejs pokazuje archiwum jako wysyłany plik. **Odbiornik pobiera ZIP**, który trzeba rozpakować na urządzeniu; strona nie rozpakowuje go automatycznie. Dotyczy to także konfiguracji `.conf` wysłanej jako skompresowana seria — do WireGuarda importuje się plik wyjęty z archiwum. Limity mechanizmu pakowania pozostają **32 MiB wejścia** oraz **10 MiB gotowego archiwum**. W trybie automatycznym z zaznaczoną kompresją również plik 10–32 MiB może najpierw zostać spakowany do małej serii. Gdy pakowanie przekracza swój limit, wybierz jawnie duży transfer, aby wysłać oryginał. Przy wyłączonej kompresji albo wejściu większym niż 32 MiB plik powyżej 10 MiB trafia bezpośrednio do dużego transferu. Jawny duży tryb zawsze omija kompresję, a gotowe archiwa ZIP nigdy nie są ponownie pakowane.
 
@@ -204,6 +222,11 @@ Obrazy: do 20 MB i 50 megapikseli, z dodatkowym limitem dłuższego boku 20 000 
 ## Pliki i publikacja
 
 - `index.html`, `styles.css`, `app.js` — interfejs i obsługa plików/kamery.
+- `assets/qr-reception.js` — przechowywanie wyniku, pobieranie i import wielu obrazów.
+- `assets/qr-video.js` — dostęp do kamery, pętla skanowania i rozmiar podglądu.
+- `assets/qr-dashboard.js` i `assets/qr-diagnostics.js` — prezentacja wyników kalibracji i statystyk odbioru.
+- `assets/qr-samples.js` — obsługa wbudowanych przykładów.
+- `manifest.webmanifest`, `sw.js`, `assets/pwa.js`, `assets/pwa.css` i ikony PNG — instalacja i działanie offline. Przy wydaniu zmień wersję pamięci podręcznej w `sw.js` i sprawdź zgodność listy plików z odnośnikami w HTML.
 - `assets/qr-core.js` — gotowy, samodzielny bundle kodera i dekodera.
 - `assets/qr-render.js` — bitmapa z całkowitą liczbą pikseli na moduł, podgląd wypełniający pole i ponowne wykorzystanie bufora obrazu.
 - `assets/qr-encoder.js`, `assets/qr-encoder-worker.js` — asynchroniczne przygotowanie najwyżej dwudziestu matryc QR w lokalnym workerze, anulowanie i awaryjny powrót do głównego wątku.
@@ -239,11 +262,11 @@ Budowanie zapisuje `../assets/qr-core.js`, `../assets/zip-core.js`, wspólny pli
 
 Testy używają wyłącznie syntetycznych danych i obejmują zarówno rzeczywiste PNG, jak i obrazy pikselowe odczytywane przez jsQR. Sprawdzają m.in. BOM, CRLF, polskie znaki, emoji, dane binarne, białe znaki, kody odwrócone i graniczne rozmiary, a także utracone/przemieszane/powtórzone fragmenty serii, izolowanie sesji, uszkodzone nagłówki, CRC, SHA-256 i reset podczas asynchronicznego sprawdzania pliku. Scenariusze protokołu obejmują zgodność v1/v2, kompaktowe pakiety v3, oczekiwanie na manifest, odtwarzanie z kodów naprawczych i naprawę wskazanych części po potwierdzeniu. Plan nadawania ma testy przeplatania bloków, przerw obejmujących kolejne obrazy, przywracania pozycji po pauzie i pomijania ukończonych bloków. Próba ustawień sprawdza zakresy CAL/SET, zgodność bajtów starszych wersji v1/v2/v3/v4/v5, wszystkie 15 dawnych siatek v4, 10 poziomych wariantów v5 oraz 11 wariantów v6, brakujące paczki, duplikaty, osobne okna czasu oraz wybór kompletnego profilu bez zastępowania go szybszym profilem z lukami. Testy aplikacji obejmują mapę 66 profili, widoczność całkowicie nieodczytanych siatek po zakończeniu, zastosowanie wyniku 5 × 4 oraz aktualizację mapy raz na klatkę kamery zawierającą 20 kodów. Osobne regresje sprawdzają zachowanie trybu, mapy i kamery przy obcych i pustych QR, uszkodzonym CAL oraz mieszanej klatce zawierającej CAL i dane pliku.
 
-Testy skanera wykorzystują syntetyczny obraz, śledzą niezależne symbole, sprawdzają ponowne znalezienie kodu i współrzędne po przycięciu wspólnego kadru. Obejmują rzeczywisty odczyt pikseli siatek 2 × 2, 3 × 3, 4 × 2, 5 × 3 i 5 × 4 oraz odtworzenie asymetrycznych siatek po obrocie całego obrazu o 90°. Testy workerów sprawdzają zgodność bajtów, pojedyncze przechwycenie klatki dla dwudziestu pól, przekazywanie buforów, ograniczenie oczekującej pracy, zmianę siatki, reset, spóźnione odpowiedzi i awarie. Dekoder po awarii musi odtworzyć ten sam przechwycony obraz nawet wtedy, gdy bieżący obraz kamery już się zmienił. Testy renderera weryfikują odtworzenie bajtów, margines oraz rozmiar modułów przy różnych gęstościach ekranu. **Nie są to pomiary transferu fizyczną kamerą** i nie dowodzą konkretnego przyspieszenia na telefonie użytkownika.
+Testy skanera wykorzystują syntetyczny obraz, śledzą niezależne symbole, sprawdzają ponowne znalezienie kodu i współrzędne po przycięciu wspólnego kadru. Obejmują rzeczywisty odczyt pikseli siatek 2 × 2, 3 × 3, 4 × 2, 5 × 3 i 5 × 4 oraz odtworzenie asymetrycznych siatek po obrocie całego obrazu o 90°. Testy workerów sprawdzają zgodność bajtów, pojedyncze przechwycenie klatki dla dwudziestu pól, przekazywanie buforów, ograniczenie oczekującej pracy, zmianę siatki, reset, spóźnione odpowiedzi i awarie. Dekoder po awarii musi odtworzyć ten sam przechwycony obraz nawet wtedy, gdy bieżący obraz kamery już się zmienił. Testy renderera weryfikują odtworzenie bajtów, margines oraz rozmiar modułów przy różnych gęstościach ekranu. **Nie są to pomiary transferu fizyczną kamerą** i nie dowodzą konkretnego przyspieszenia na konkretnym urządzeniu.
 
-Testy ZIP (`npm run test:zip`) sprawdzają standardowym czytnikiem Pythona zgodność bajtów i nazw, kompresję, limity, przerwanie pakowania oraz odtworzenie archiwum z przemieszanych fragmentów serii; wymagają `python3`.
+Testy ZIP (`npm run test:zip`) sprawdzają standardowym czytnikiem Pythona zgodność bajtów i nazw, kompresję, limity, przerwanie pakowania oraz odtworzenie archiwum z przemieszanych fragmentów serii; wymagają Pythona 3 dostępnego jako `py` w Windows lub `python3` w innych systemach.
 
-Testy dużego transportu sprawdzają stałą tożsamość przy zmianie gęstości, odczyt źródła wyłącznie segmentami, utratę manifestów, naprawę FEC, pełną zgodność binarną, granice pakietów, wznowienie i odrzucanie spóźnionych operacji. ACK nie może potwierdzić segmentu przed trwałym zapisem; wynik nie może być udostępniony przed zgodnym uporządkowanym rootem. Reprezentatywne manifesty, dane, naprawy i potwierdzenia v4 przechodzą również przez rzeczywiste kodowanie QR i odczyt jsQR. Test magazynu dyskowego nie zastępuje sprawdzenia limitów i zachowania OPFS na docelowym telefonie.
+Testy dużego transportu sprawdzają stałą tożsamość przy zmianie gęstości, odczyt źródła wyłącznie segmentami, utratę manifestów, naprawę FEC, pełną zgodność binarną, granice pakietów, wznowienie i odrzucanie spóźnionych operacji. ACK nie może potwierdzić segmentu przed trwałym zapisem; wynik nie może być udostępniony przed zgodnym uporządkowanym rootem. Reprezentatywne manifesty, dane, naprawy i potwierdzenia v4 przechodzą również przez rzeczywiste kodowanie QR i odczyt jsQR. Test magazynu dyskowego nie zastępuje sprawdzenia limitów i zachowania OPFS na docelowym urządzeniu.
 
 Z tego samego katalogu można uruchomić testy dużego transferu osobno:
 
@@ -253,6 +276,17 @@ npm run test:large:200mib
 ```
 
 Pierwsze polecenie sprawdza protokół, zapis i scenariusze integracyjne dużego transferu. Drugie jest **osobnym, uruchamianym świadomie testem pełnych 200 MiB**: przesyła wszystkie ramki przez nadajnik, kolektor i magazyn dyskowy, składa wynik oraz porównuje go z niezależnie wyliczonym SHA-256 oryginału. Weryfikuje też tożsamość opartą na uporządkowanych sumach segmentów. Pełny strumień jest przekazywany jako bajty ramek, bez rasteryzacji każdego QR. Czas tego testu opisuje wykonanie lokalnego pipeline'u programowego, **nie prędkość kamery ani fizycznego transferu optycznego**.
+
+### Testy przeglądarkowe
+
+W katalogu `development` po `npm ci` uruchom poniższe polecenia.
+
+```sh
+npx playwright install chromium
+npm run test:browser
+```
+
+Playwright uruchamia lokalny serwer testowy na `127.0.0.1:4189`. Sprawdza widoczność przycisków na ekranach laptopów, instalowalność aplikacji, pracę bez sieci, import PNG, zachowanie ostatniego wyniku po błędzie, kalibrację oraz zapis OPFS. Test dwóch niezależnych okien przekazuje obrazy QR z płótna nadawcy do symulowanej kamery odbiornika i odsyła potwierdzenie tą samą drogą. Testy używają wyłącznie syntetycznych danych i nie otwierają fizycznej kamery.
 
 ## Biblioteki i dokumentacja
 

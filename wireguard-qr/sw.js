@@ -3,10 +3,10 @@
 // Bump on every release of the application shell. Never store files, camera frames or diagnostics.
 const scope = self.registration.scope;
 const prefix = 'wgqr:' + scope + ':';
-const cacheName = prefix + '2026.12.19';
+const cacheName = prefix + '2026.12.19.2';
 const index = new URL('index.html', scope).href;
 const shell = new Set([
-  'index.html', 'manifest.webmanifest', 'styles.css?v=16', 'app.js?v=21',
+  'index.html', 'manifest.webmanifest', 'styles.css?v=17', 'app.js?v=21',
   'assets/favicon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
   'assets/pwa.css?v=1', 'assets/pwa.js?v=1',
   'assets/qr-core.js?v=3', 'assets/qr-render.js?v=2', 'assets/qr-encoder.js?v=4',
