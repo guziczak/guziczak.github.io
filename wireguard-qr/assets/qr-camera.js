@@ -5,12 +5,64 @@
   const SEARCH_EDGE = 960;
   const DETAIL_EDGE = 1600;
   const TRACK_EDGE = 960;
+  const PREVIEW_EDGE = 384;
   const WORKER_TIMEOUT = 3000;
   const CORNERS = ['topLeftCorner', 'topRightCorner', 'bottomRightCorner', 'bottomLeftCorner'];
 
   function validGrid(columns, rows) {
     return Number.isInteger(columns) && columns >= 1 && columns <= 5
       && Number.isInteger(rows) && rows >= 1 && rows <= 4;
+  }
+
+  // A row of QR symbols has many black/white transitions inside each symbol
+  // and very few in the quiet zones. Bridge isolated low-contrast scan lines.
+  function bands(counts) {
+    const threshold = Math.max(4, Math.max(...counts) * 0.2);
+    const result = [];
+    let start = -1, last = -1;
+    for (let i = 0; i <= counts.length; i++) {
+      if (counts[i] >= threshold) {
+        if (start < 0) start = i;
+        last = i;
+      } else if (start >= 0 && (i === counts.length || i - last >= 3)) {
+        if (last - start + 1 >= 14) result.push({ start, end: last + 1 });
+        start = -1;
+      }
+    }
+    return result;
+  }
+
+  function symbolRegions(preview, sourceWidth, sourceHeight) {
+    const { data, width, height } = preview;
+    const xs = new Uint16Array(width), ys = new Uint16Array(height);
+    // Adjacent green samples supply a cheap contrast estimate on a small
+    // preview. A candidate only guides cropping. It never sets a protocol grid.
+    for (let y = 1; y < height; y++) {
+      for (let x = 1, i = (y * width + 1) * 4 + 1; x < width; x++, i += 4) {
+        if (Math.abs(data[i] - data[i - width * 4]) > 50) xs[x]++;
+        if (Math.abs(data[i] - data[i - 4]) > 50) ys[y]++;
+      }
+    }
+    const horizontal = bands(xs), vertical = bands(ys);
+    if ((!validGrid(horizontal.length, vertical.length) && !validGrid(vertical.length, horizontal.length))
+      || horizontal.length * vertical.length === 1) return [];
+    function intervals(list, sourceSize, limit) {
+      const scale = sourceSize / limit;
+      return list.map(({ start, end }, i) => {
+        const margin = (end - start) * 0.2;
+        const left = Math.max(start - margin, i ? (list[i - 1].end + start) / 2 : 0);
+        const right = Math.min(end + margin, i + 1 < list.length ? (list[i + 1].start + end) / 2 : limit);
+        return { from: Math.floor(left * scale), to: Math.min(sourceSize, Math.ceil(right * scale)), size: end - start };
+      });
+    }
+    const columns = intervals(horizontal, sourceWidth, width);
+    const rows = intervals(vertical, sourceHeight, height);
+    const regions = [];
+    for (const x of columns) for (const y of rows) {
+      if (Math.max(x.size, y.size) > 1.5 * Math.min(x.size, y.size)) continue;
+      regions.push({ x: x.from, y: y.from, width: x.to - x.from, height: y.to - y.from });
+    }
+    return regions;
   }
 
   function createScanner({ decode, lanes, columns, rows, workerUrl = null } = {}) {
@@ -39,6 +91,7 @@
     const surfaces = [makeSurface()];
     let states = Array.from({ length: lanes }, state);
     let snapshot = null;
+    let preview = null;
     let disposed = false;
     let sourceWidth = 0;
     let sourceHeight = 0;
@@ -177,7 +230,26 @@
       if (snapshot.canvas.width < width || snapshot.canvas.width > roundedWidth * 1.5) snapshot.canvas.width = roundedWidth;
       if (snapshot.canvas.height < height || snapshot.canvas.height > roundedHeight * 1.5) snapshot.canvas.height = roundedHeight;
     }
-    function prepare(video) {
+    function discover(video, width, height) {
+      if (!snapshot) snapshot = makeSurface();
+      if (!preview) preview = makeSurface();
+      sizeSnapshot(width, height);
+      snapshot.context.drawImage(video, 0, 0, width, height, 0, 0, width, height);
+      const ratio = Math.min(1, PREVIEW_EDGE / Math.max(width, height));
+      const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
+      if (preview.canvas.width !== w) preview.canvas.width = w;
+      if (preview.canvas.height !== h) preview.canvas.height = h;
+      preview.context.drawImage(snapshot.canvas, 0, 0, width, height, 0, 0, w, h);
+      const regions = symbolRegions(preview.context.getImageData(0, 0, w, h), width, height);
+      const available = regions.filter(region => !states.some(({ tracked }) => tracked && samePosition(tracked, {
+        left: region.x, top: region.y, right: region.x + region.width, bottom: region.y + region.height
+      })));
+      // When the grid is still unknown a single lane can try only one crop.
+      // Try a different symbol next time in case of reflections on the first.
+      if (lanes === 1 && available.length) return [available[Math.floor(searchRound / 4) % available.length]];
+      return available;
+    }
+    function prepare(video, { discoverGrid = false } = {}) {
       if (disposed || !video) return null;
       const width = video.videoWidth;
       const height = video.videoHeight;
@@ -186,10 +258,16 @@
         clearTracking(); sourceWidth = width; sourceHeight = height;
       }
       const started = now();
+      // Only after a miss. Keep full-frame detail searches, one video capture
+      // and the usual decode budget even before the first CAL tells us the grid.
+      const probe = discoverGrid && searchRound % 4 === 1 && states.some(lane => !lane.tracked);
+      const candidates = probe ? discover(video, width, height) : [];
+      let candidate = 0;
       const frames = states.map((lane, index) => {
         const tracked = lane.tracked !== null;
         const detail = !tracked && (lane.forceDetail || lane.searches % 4 === 3);
-        const region = tracked ? trackedRegion(lane, width, height) : searchRegion(index, width, height, detail);
+        const region = tracked ? trackedRegion(lane, width, height)
+          : candidates[candidate++] || searchRegion(index, width, height, detail);
         if (!tracked) lane.searches++;
         const edge = tracked ? trackedEdge(lane, region) : detail ? DETAIL_EDGE : SEARCH_EDGE;
         const ratio = Math.min(1, edge / Math.max(region.width, region.height));
@@ -201,9 +279,9 @@
         return { index, tracked, region, width: pixelWidth, height: pixelHeight, inversionAttempts, sourceIndex: index };
       });
       if (frames.some(frame => !frame.tracked)) searchRound++;
-      let image = video;
+      let image = probe ? snapshot.canvas : video;
       let captureX = 0, captureY = 0;
-      if (lanes > 1) {
+      if (lanes > 1 && !probe) {
         // Freeze ONE source frame, at 1:1 resolution, covering the union of the
         // planned crops. Stable tracks do not need a full-frame extra copy.
         captureX = Math.min(...frames.map(frame => frame.region.x));
@@ -341,14 +419,14 @@
       }).then(answer => disposed || epoch !== generation ? { cancelled: true } : answer.cancelled ? answer : answer.answers
         ? { ...answer, decoder: 'worker' } : { answers: decodeSync(frames), decoder: 'main' });
     }
-    function scan(video) {
+    function scan(video, options) {
       if (activeScan) return empty({ busy: true });
-      const batch = prepare(video);
+      const batch = prepare(video, options);
       return batch ? finish(batch, decodeSync(batch.frames), 'main') : empty();
     }
-    function scanAsync(video) {
+    function scanAsync(video, options) {
       if (activeScan) return Promise.resolve(empty({ busy: true }));
-      const batch = prepare(video);
+      const batch = prepare(video, options);
       if (!batch) return Promise.resolve(empty());
       const operation = decodeAsync(batch.frames).then(answer => answer.cancelled ? empty()
         : finish(batch, answer.answers, answer.decoder));
@@ -361,7 +439,7 @@
       activeScan = null;
       clearTracking(); sourceWidth = sourceHeight = 0;
       if (!disposed) {
-        for (const surface of [...surfaces, snapshot].filter(Boolean)) {
+        for (const surface of [...surfaces, snapshot, preview].filter(Boolean)) {
           surface.context.clearRect(0, 0, surface.canvas.width, surface.canvas.height);
         }
       }
@@ -381,7 +459,7 @@
     function dispose() {
       if (disposed) return;
       reset(); disposed = true;
-      for (const surface of [...surfaces, snapshot].filter(Boolean)) {
+      for (const surface of [...surfaces, snapshot, preview].filter(Boolean)) {
         if (surface.canvas.width !== 1) surface.canvas.width = 1;
         if (surface.canvas.height !== 1) surface.canvas.height = 1;
       }

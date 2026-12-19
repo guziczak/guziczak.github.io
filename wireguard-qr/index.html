@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl" data-app-version="2026.11.23-calibration.8">
+<html lang="pl" data-app-version="2026.12.19">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,16 +7,19 @@
   <meta name="theme-color" content="#f5f6f2">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Przesyłaj pliki i paczki ZIP kodami QR. Wybierz kilka plików, spakuj je lokalnie i odbierz serią kodów na drugim urządzeniu. Bez konta i wysyłania plików na serwer.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Plik ↔ QR — lokalny konwerter</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=15">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./styles.css?v=16">
+  <link rel="stylesheet" href="./assets/pwa.css?v=1">
   <script src="./assets/qr-core.js?v=3" defer></script>
   <script src="./assets/qr-render.js?v=2" defer></script>
   <script src="./assets/qr-encoder.js?v=4" defer></script>
   <script src="./assets/qr-transfer.js?v=2" defer></script>
   <script src="./assets/qr-resilient.js?v=3" defer></script>
-  <script src="./assets/qr-camera.js?v=6" defer></script>
+  <script src="./assets/qr-camera.js?v=7" defer></script>
   <script src="./assets/zip-core.js?v=2" defer></script>
   <script src="./assets/qr-telemetry.js?v=5" defer></script>
   <script src="./assets/qr-calibration.js?v=8" defer></script>
@@ -24,7 +27,13 @@
   <script src="./assets/qr-playback.js?v=5" defer></script>
   <script src="./assets/qr-large-store.js?v=1" defer></script>
   <script src="./assets/qr-large.js?v=1" defer></script>
-  <script src="./app.js?v=20" defer></script>
+  <script src="./assets/qr-reception.js?v=1" defer></script>
+  <script src="./assets/qr-video.js?v=1" defer></script>
+  <script src="./assets/qr-dashboard.js?v=1" defer></script>
+  <script src="./assets/qr-diagnostics.js?v=1" defer></script>
+  <script src="./assets/qr-samples.js?v=1" defer></script>
+  <script src="./app.js?v=21" defer></script>
+  <script src="./assets/pwa.js?v=1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#converter">Przejdź do konwertera</a>
@@ -38,10 +47,8 @@
 
   <main class="shell">
     <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">TWÓJ PLIK. TWOJE URZĄDZENIA.</p>
-      <h1 id="page-title">Plik z ekranu.<br class="mobile-break"> Prosto na telefon.</h1>
-      <p class="intro-copy">Jeden plik lub paczka ZIP, przesyłane kodami QR.<br class="desktop-break"> Przeciągnij, zeskanuj i odbierz całość. W obie strony.</p>
-      <div class="trust-line"><span>Bez logowania</span><span>Bez wysyłania na serwer</span><span>Bez instalacji</span></div>
+      <h1 id="page-title">Prześlij plik przez QR</h1>
+      <p class="intro-copy">Otwórz tę stronę na obu urządzeniach. Plik trafi z ekranu do kamery bez wysyłania na serwer.</p>
     </section>
 
     <section class="converter" id="converter" aria-label="Konwerter pliku i kodu QR">
@@ -58,89 +65,16 @@
       </div>
 
       <section id="encode-panel" class="workspace" role="tabpanel" aria-labelledby="encode-tab">
-        <div id="calibration-home" class="calibration-home">
-          <section id="calibration-setup" class="calibration-controls" aria-labelledby="calibration-setup-title">
-            <div class="calibration-overview">
-              <div class="calibration-heading"><h2 id="calibration-setup-title">Kalibracja przed transferem</h2><span class="calibration-optional">Opcjonalnie</span></div>
-              <p class="calibration-intro">Najpierw ustaw telefon i sprawdź odbiór próbnych kodów. <strong>Nie musisz jeszcze wybierać pliku.</strong> Wynik pomoże dobrać układ, tempo i gęstość serii.</p>
-              <ol class="calibration-steps" role="list"><li>Ustaw telefon</li><li>Zmierz odbiór</li><li>Przekaż wynik QR</li></ol>
-              <p class="series-hint">Próbne kody zawierają dane syntetyczne. Po ustawieniu telefonu utrzymuj oba urządzenia nieruchomo. Jeśli odbiornik przyjął już dane pliku, najpierw wybierz „Reset odbioru”.</p>
-            </div>
-            <div class="calibration-configuration">
-              <div class="format-field">
-                <label for="calibration-layout-scope">Porównywane układy</label>
-                <div class="select-wrap"><select id="calibration-layout-scope" aria-describedby="calibration-duration"><option value="all" selected>1 QR i układy poziome do 5×4</option><option value="compare">Szybkie porównanie: 1×1, 2×1, 3×1, 3×2</option><option value="current">Tylko bieżący układ</option></select></div>
-              </div>
-              <div class="format-field">
-                <label for="calibration-range">Zakres kalibracji</label>
-                <div class="select-wrap"><select id="calibration-range" aria-describedby="calibration-duration"><option value="basic" selected>Podstawowy · do 10 zmian/s</option><option value="fast">Pełny · do 20 zmian/s</option></select></div>
-              </div>
-              <p id="calibration-duration" class="calibration-duration" role="status" aria-live="polite">Jeden QR i 10 układów poziomych, w tym 3 × 2, 4 × 2, 5 × 3 i 5 × 4. Gęstości: 384/600 B na QR. Tempo: 2, 5, 10 Hz. Liczba profili: 66 · około 330 s pomiaru. Najpierw zmieść w kadrze 20 rzadkich kodów ustawienia.</p>
-              <p id="calibration-step" class="calibration-step" role="status" aria-live="polite">Zacznij od ustawienia telefonu. Pomiar uruchomisz osobno, gdy kody będą czytelne.</p>
-              <div class="calibration-actions">
-                <button id="start-calibration" class="button secondary full-width" type="button">Kalibracja</button>
-                <button id="begin-calibration" class="button primary full-width" type="button" hidden>2. Rozpocznij pomiar</button>
-                <button id="stop-calibration" class="button secondary full-width" type="button" hidden>Zatrzymaj kalibrację</button>
-              </div>
-              <p id="calibration-status" class="message" role="status" aria-live="polite"></p>
-            </div>
-            <div id="sender-feedback" class="feedback-sender">
-              <button id="scan-feedback" class="button secondary full-width" type="button">Zeskanuj potwierdzenie</button>
-              <p class="series-hint">Po kalibracji na odbiorniku wybierz „Pokaż wynik nadajnikowi”. Podczas transferu użyj „Uzupełnij brakujące”. Tutaj zeskanuj otrzymany kod QR.</p>
-              <div id="feedback-scan-panel" class="feedback-scan-panel" hidden>
-                <div id="feedback-camera-stage" class="camera-stage"><video id="feedback-video" playsinline muted aria-label="Kamera do odczytania wyniku kalibracji lub potwierdzenia odbioru"></video></div>
-                <div class="feedback-actions"><button id="choose-feedback-image" class="button secondary" type="button">Wczytaj obraz potwierdzenia</button><button id="stop-feedback-camera" class="button secondary" type="button">Zamknij skanowanie</button></div>
-                <input id="feedback-image-input" class="visually-hidden" type="file" accept="image/*" tabindex="-1" aria-label="Wybierz obraz wyniku kalibracji lub potwierdzenia odbioru">
-              </div>
-              <p id="feedback-message" class="message" role="status" aria-live="polite"></p>
-            </div>
-          </section>
-        </div>
         <div class="input-pane">
-          <div class="pane-heading"><h2>Wybierz pliki</h2><span class="small-tag">PLIKI → QR</span></div>
-          <div class="format-field">
-            <label for="transfer-mode">Sposób przesyłania</label>
-            <div class="select-wrap"><select id="transfer-mode" aria-describedby="format-help"><option value="auto" selected>Auto — jeden QR lub seria</option><option value="single">Jeden QR — WireGuard</option><option value="series">Seria QR — większy plik</option><option value="large">Duży plik — zapis części i wznawianie</option></select></div>
-            <p id="format-help">Do 2 953 bajtów: zwykły QR. Seria do 10 MiB działa w pamięci. Większy plik lub gotowy ZIP, do 200 MiB, wysyłamy częściami z lokalnym zapisem na odbiorniku.</p>
-          </div>
-          <div class="format-field density-field">
-            <label for="qr-density">Gęstość serii QR</label>
-            <div class="select-wrap"><select id="qr-density" aria-describedby="density-help"><option value="384" selected>Czytelniejszy — 384 B na kod</option><option value="600">Gęstszy — 600 B na kod</option></select></div>
-            <p id="density-help">Zacznij od czytelniejszego kodu. Zmiana po rozpoczęciu tworzy nową serię — wtedy użyj „Reset odbioru” na drugim urządzeniu.</p>
-          </div>
-          <fieldset class="format-field layout-field qr-grid-settings" aria-describedby="layout-help">
-            <legend>Układ serii</legend>
-            <div class="qr-grid-fields">
-              <div><label for="qr-columns">Kolumny</label><div class="select-wrap"><select id="qr-columns"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div></div>
-              <span class="qr-grid-times" aria-hidden="true">×</span>
-              <div><label for="qr-rows">Wiersze</label><div class="select-wrap"><select id="qr-rows"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div></div>
-            </div>
-            <p id="qr-grid-count" class="qr-grid-count" role="status" aria-live="polite">1 QR jednocześnie</p>
-            <p id="layout-help">Do 20 kodów na ekranie: 1–5 kolumn × 1–4 wiersze. Więcej kodów oznacza mniejsze pola — porównaj czytelność i odbiór w kalibracji. Użyj dużego widoku i zmieść wszystkie białe marginesy w kamerze. Zwykły QR WireGuarda pozostaje pojedynczy.</p>
-            <select id="qr-layout" hidden aria-hidden="true" tabindex="-1"><option value="single" selected>Jeden kod</option><option value="dual">Dwa kody</option></select>
-          </fieldset>
-          <details class="advanced-transfer">
-            <summary>Odporność kodów serii</summary>
-            <div class="format-field">
-              <label for="series-ecc">Korekcja błędów</label>
-              <div class="select-wrap"><select id="series-ecc" aria-describedby="ecc-help"><option value="M" selected>M — większa odporność</option><option value="L">L — rzadsza siatka, eksperymentalnie</option></select></div>
-              <p id="ecc-help">L może ułatwić odczyt drobnych kodów przy ostrym obrazie. M lepiej znosi uszkodzone fragmenty. Porównaj rzeczywisty czas odbioru.</p>
-            </div>
-          </details>
-          <div class="compression-option">
-            <label for="compress-single"><input id="compress-single" type="checkbox" aria-describedby="compression-help"> Zmniejsz pojedynczy plik serii przez ZIP</label>
-            <p id="compression-help">Użyjemy ZIP-a tylko przy wyraźnej oszczędności. Odbiornik pobierze archiwum do rozpakowania. Zwykły QR WireGuarda pozostaje bez zmian. Przed kompresją: do 32 MiB.</p>
-          </div>
+          <div class="pane-heading"><h2>Pliki do wysłania</h2><span class="small-tag">PLIKI → QR</span></div>
           <div id="file-drop" class="dropzone">
-            <div class="upload-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 5h14l9 9v28H14zM28 5v10h9M24 33V21M19 26l5-5 5 5"/></svg><span class="file-extension">.zip</span></div>
+            <div class="upload-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 5h14l9 9v28H14zM28 5v10h9M24 33V21M19 26l5-5 5 5"/></svg></div>
             <p class="drop-title">Przeciągnij pliki tutaj</p>
-            <p class="drop-subtitle">Kilka plików spakujemy razem do ZIP.</p>
-            <button id="choose-file" class="button primary" type="button">Wybierz pliki</button>
+            <p class="drop-subtitle">Kilka plików połączymy w ZIP.</p>
+            <button id="choose-file" class="button primary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg>Wybierz pliki</button>
             <input id="file-input" class="visually-hidden" type="file" multiple tabindex="-1" aria-label="Wybierz pliki do zakodowania">
             <span class="drop-footnote">Jeden plik lub gotowy ZIP do 200 MiB</span>
           </div>
-          <p class="multi-file-help">Do spakowania: maks. 100 plików i 32 MiB łącznie. Gotowe archiwum musi zmieścić się w 10 MiB.</p>
-          <div class="sample-row"><span>Wypróbuj:</span><button id="sample-file" type="button" class="text-button">Jeden QR</button><span aria-hidden="true">·</span><button id="series-sample" type="button" class="text-button">Serię 5 kodów</button><span aria-hidden="true">·</span><button id="zip-sample" type="button" class="text-button">ZIP z 3 plików</button><span aria-hidden="true">·</span><button id="speed-sample" type="button" class="text-button">Test 100 KiB</button><span aria-hidden="true">·</span><button id="large-sample" type="button" class="text-button">Duży plik · 4 MiB</button></div>
           <p id="encode-message" class="message" role="status" aria-live="polite"></p>
           <div id="source-details" class="file-details" hidden>
             <div class="file-detail-top"><span class="file-symbol" aria-hidden="true">≡</span><div><strong id="source-name"></strong><span id="source-format"></span></div><span id="source-size" class="byte-count"></span></div>
@@ -151,13 +85,86 @@
             </section>
             <details id="preview-source" class="text-preview"><summary>Pokaż zawartość pliku</summary><pre id="source-preview"></pre></details>
           </div>
+          <details id="transfer-settings" class="tool-options">
+            <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7M15 6h5M4 12h1M9 12h11M4 18h10M18 18h2M15 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M9 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Ustawienia transferu</summary>
+            <div class="format-field">
+              <label for="transfer-mode">Sposób przesyłania</label>
+              <div class="select-wrap"><select id="transfer-mode" aria-describedby="format-help"><option value="auto" selected>Automatycznie</option><option value="single">Jeden QR</option><option value="series">Seria QR</option><option value="large">Duży plik ze wznawianiem</option></select></div>
+              <p id="format-help">Pojedynczy kod mieści 2 953 B, a seria w pamięci do 10 MiB. Większy plik prześlemy w częściach zapisywanych na odbiorniku.</p>
+            </div>
+            <div class="format-field density-field">
+              <label for="qr-density">Gęstość serii QR</label>
+              <div class="select-wrap"><select id="qr-density" aria-describedby="density-help"><option value="384" selected>Czytelniejszy — 384 B na kod</option><option value="600">Gęstszy — 600 B na kod</option></select></div>
+              <p id="density-help">Zmiana gęstości rozpoczyna nową serię. Na drugim urządzeniu wybierz wtedy „Reset odbioru”.</p>
+            </div>
+            <fieldset class="format-field layout-field qr-grid-settings" aria-describedby="layout-help">
+              <legend>Układ serii</legend>
+              <div class="qr-grid-fields">
+                <div><label for="qr-columns">Kolumny</label><div class="select-wrap"><select id="qr-columns"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div></div>
+                <span class="qr-grid-times" aria-hidden="true">×</span>
+                <div><label for="qr-rows">Wiersze</label><div class="select-wrap"><select id="qr-rows"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div></div>
+              </div>
+              <p id="qr-grid-count" class="qr-grid-count" role="status" aria-live="polite">1 QR jednocześnie</p>
+              <p id="layout-help">Możesz pokazać do 20 kodów naraz. Ustaw taką samą siatkę na odbiorniku i zmieść wszystkie białe marginesy w kadrze.</p>
+              <select id="qr-layout" hidden aria-hidden="true" tabindex="-1"><option value="single" selected>Jeden kod</option><option value="dual">Dwa kody</option></select>
+            </fieldset>
+            <div class="format-field">
+              <label for="series-ecc">Korekcja błędów</label>
+              <div class="select-wrap"><select id="series-ecc" aria-describedby="ecc-help"><option value="M" selected>M — większa odporność</option><option value="L">L — rzadsza siatka</option></select></div>
+              <p id="ecc-help">L może ułatwić odczyt drobnych kodów przy ostrym obrazie. M lepiej znosi uszkodzone fragmenty. Porównaj rzeczywisty czas odbioru.</p>
+            </div>
+            <div class="compression-option">
+              <label for="compress-single"><input id="compress-single" type="checkbox" aria-describedby="compression-help"> Zmniejsz pojedynczy plik serii przez ZIP</label>
+              <p id="compression-help">Dla plików do 32 MiB sprawdzimy, czy warto przesłać ZIP. Odbiornik rozpakuje archiwum po pobraniu.</p>
+            </div>
+            <p class="multi-file-help">W jednym archiwum można spakować do 100 plików o łącznym rozmiarze do 32 MiB. Utworzony ZIP musi się zmieścić w 10 MiB.</p>
+          </details>
+          <div id="calibration-home" class="calibration-home">
+            <section id="calibration-setup" class="calibration-controls" aria-labelledby="calibration-setup-title">
+              <details id="calibration-options" class="tool-options">
+                <summary id="calibration-setup-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 11v2M11 12h2"/></svg>Kalibracja<span class="calibration-optional">Opcjonalnie</span></summary>
+                <p class="calibration-intro">Sprawdź, jakie tempo i gęstość kodów obsłuży kamera. Próbne kody nie zawierają Twoich danych. Możesz zacząć bez pliku.</p>
+                <p class="series-hint">Na drugim urządzeniu wybierz „Odczytaj QR”, a następnie „Kalibracja” i „Uruchom kamerę”.</p>
+                <div class="format-field">
+                  <label for="calibration-layout-scope">Porównywane układy</label>
+                  <div class="select-wrap"><select id="calibration-layout-scope" aria-describedby="calibration-duration"><option value="current" selected>Tylko bieżący układ</option><option value="compare">Szybkie porównanie 4 układów</option><option value="all">Wszystkie układy poziome i 1 QR</option></select></div>
+                </div>
+                <div class="format-field">
+                  <label for="calibration-range">Zakres kalibracji</label>
+                  <div class="select-wrap"><select id="calibration-range" aria-describedby="calibration-duration"><option value="basic" selected>Podstawowy · do 10 zmian/s</option><option value="fast">Pełny · do 20 zmian/s</option></select></div>
+                </div>
+                <p id="calibration-duration" class="calibration-duration" role="status" aria-live="polite">Układ 1 × 1, po 384 lub 600 B przy 2, 5 i 10 zmianach na sekundę. Pomiar 6 profili trwa około 30 sekund.</p>
+              </details>
+              <p id="calibration-step" class="calibration-step" role="status" aria-live="polite">Ustaw kamerę, zmierz odbiór i przekaż wynik kodem QR.</p>
+              <div class="calibration-actions">
+                <button id="start-calibration" class="button secondary full-width" type="button">Kalibracja</button>
+                <button id="begin-calibration" class="button primary full-width" type="button" hidden>2. Rozpocznij pomiar</button>
+                <button id="stop-calibration" class="button secondary full-width" type="button" hidden>Zatrzymaj kalibrację</button>
+              </div>
+              <p id="calibration-status" class="message" role="status" aria-live="polite"></p>
+              <div id="sender-feedback" class="feedback-sender">
+                <button id="scan-feedback" class="button secondary full-width" type="button">Zeskanuj potwierdzenie</button>
+                <p class="series-hint">Na odbiorniku wybierz „Uzupełnij brakujące” lub „Pokaż wynik nadajnikowi”. Tutaj zeskanuj jego ekran.</p>
+                <div id="feedback-scan-panel" class="feedback-scan-panel" hidden>
+                  <div id="feedback-camera-stage" class="camera-stage"><video id="feedback-video" playsinline muted aria-label="Kamera do odczytania wyniku kalibracji lub potwierdzenia odbioru"></video></div>
+                  <div class="feedback-actions"><button id="choose-feedback-image" class="button secondary" type="button">Wczytaj obraz potwierdzenia</button><button id="stop-feedback-camera" class="button secondary" type="button">Zamknij skanowanie</button></div>
+                  <input id="feedback-image-input" class="visually-hidden" type="file" accept="image/*" tabindex="-1" aria-label="Wybierz obraz wyniku kalibracji lub potwierdzenia odbioru">
+                </div>
+                <p id="feedback-message" class="message" role="status" aria-live="polite"></p>
+              </div>
+            </section>
+          </div>
+          <details id="sample-options" class="tool-options">
+            <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h5"/></svg>Przykładowe pliki</summary>
+            <div class="sample-row"><button id="sample-file" type="button" class="text-button">Jeden QR</button><button id="series-sample" type="button" class="text-button">Seria 5 kodów</button><button id="zip-sample" type="button" class="text-button">ZIP z 3 plików</button><button id="speed-sample" type="button" class="text-button">Test 100 KiB</button><button id="large-sample" type="button" class="text-button">Duży plik · 4 MiB</button></div>
+          </details>
         </div>
         <div class="output-pane">
-          <div class="pane-heading"><h2>Twój kod QR</h2><span class="output-label">DO ZESKANOWANIA</span></div>
+          <div class="pane-heading"><h2>Podgląd kodu</h2><span class="output-label">DO ZESKANOWANIA</span></div>
           <div id="qr-empty" class="empty-state">
             <svg class="empty-qr" viewBox="0 0 108 108" aria-hidden="true"><rect x="10" y="10" width="30" height="30" rx="5"/><rect x="68" y="10" width="30" height="30" rx="5"/><rect x="10" y="68" width="30" height="30" rx="5"/><path d="M68 68h12v12h18v18H68z"/><path class="qr-cross" d="M49 53h10M54 48v10"/></svg>
-            <p>Tutaj pojawi się Twój kod</p>
-            <span>Wybierz plik lub uruchom kalibrację z próbnymi kodami.</span>
+            <p>Tu pojawi się kod QR</p>
+            <span>Wybierz plik. Dopasujemy do niego jeden kod lub animowaną serię.</span>
           </div>
           <div id="qr-result" class="qr-result" hidden>
             <div class="qr-view-actions"><button id="expand-qr" class="button secondary" type="button" aria-expanded="false">Duży widok QR</button><button id="close-expanded" class="button secondary" type="button" hidden>Zamknij duży widok</button></div>
@@ -183,8 +190,32 @@
               <div id="qr-paper-19" class="qr-paper" hidden><canvas id="qr-canvas-19" aria-label="Kod QR 19 do zeskanowania"></canvas></div>
               <div id="qr-paper-20" class="qr-paper" hidden><canvas id="qr-canvas-20" aria-label="Kod QR 20 do zeskanowania"></canvas></div>
             </div>
-            <p id="dual-layout-hint" class="dual-layout-hint" hidden>Zmieść w kamerze cały układ wraz z białymi marginesami. Każdy czytelny kod jest odbierany niezależnie.</p>
             <p id="qr-caption" class="result-caption"></p>
+            <div id="series-controls" class="series-controls" hidden>
+              <div class="playback-row"><button id="animation-toggle" class="button primary" type="button" aria-pressed="false">Odtwórz serię</button><fieldset id="frame-rate" class="rate-field"><legend id="frame-rate-label">Tempo kodów</legend><div class="rate-switch"><label><input class="visually-hidden" type="radio" name="frame-rate" value="1" aria-label="1 zmiana obrazu na sekundę"><span>1/s</span></label><label><input class="visually-hidden" type="radio" name="frame-rate" value="2" aria-label="2 zmiany obrazu na sekundę" checked><span>2/s</span></label><label><input class="visually-hidden" type="radio" name="frame-rate" value="5" aria-label="5 zmian obrazu na sekundę"><span>5/s</span></label><label><input class="visually-hidden" type="radio" name="frame-rate" value="10" aria-label="10 zmian obrazu na sekundę"><span>10/s</span></label><label><input class="visually-hidden" type="radio" name="frame-rate" value="15" aria-label="15 zmian obrazu na sekundę"><span>15/s</span></label><label><input class="visually-hidden" type="radio" name="frame-rate" value="20" aria-label="20 zmian obrazu na sekundę"><span>20/s</span></label></div></fieldset></div>
+              <section id="large-sender-controls" class="large-transfer-box" aria-label="Części dużego pliku" hidden>
+                <h3>Duży plik przez QR</h3>
+                <p id="large-segment-status" role="status" aria-live="polite"></p>
+                <label for="large-segment">Wysyłana część</label>
+                <div class="select-wrap"><select id="large-segment"></select></div>
+                <div class="large-actions"><button id="large-previous" class="button secondary" type="button">Poprzednia część</button><button id="large-next" class="button secondary" type="button">Następna część</button></div>
+                <label class="large-checkbox" for="large-auto"><input id="large-auto" type="checkbox" checked> Automatycznie przechodź do kolejnych części</label>
+                <label for="large-repair">Zapas kodów naprawczych na część</label>
+                <div class="select-wrap"><select id="large-repair"><option value="0.25">25% — krótszy obieg</option><option value="0.5">50% — średni zapas</option><option value="1" selected>100% — większy zapas</option></select></div>
+                <p class="series-hint">Każda część ma do 2 MiB. Po danych nadajemy wybrany zapas naprawy, a potem następną część. Wyłącz automatyczne przechodzenie, aby dokończyć bieżącą część. Kod zwrotny odbiornika wskaże brakujące części.</p>
+              </section>
+              <p class="series-hint">15 i 20 zmian/s to szybkie warianty do porównania. Wybierz ten, przy którym odbiornik odzyskuje najwięcej nowych danych.</p>
+              <section id="sender-metrics" class="sender-metrics" aria-label="Rzeczywiste tempo wyświetlania" hidden>
+                <div><span>Wyświetlanie</span><strong id="sender-rate">—</strong></div>
+                <div><span>Przygotowanie klatki</span><strong id="sender-cost">—</strong></div>
+                <p>To tempo nadawcy. Skuteczny transfer sprawdzisz w statystykach odbioru.</p>
+              </section>
+              <div class="frame-navigation"><button id="previous-frame" class="button secondary" type="button">Poprzedni</button><span id="frame-position">Fragment 1 z 1</span><button id="next-frame" class="button secondary" type="button">Następny</button></div>
+              <label class="visually-hidden" for="frame-slider">Wybierz fragment serii</label><input id="frame-slider" class="frame-slider" type="range" min="1" max="1" step="1" value="1">
+              <p class="series-hint">Po pierwszej serii nadajemy nowe kody naprawcze. Zacznij od 2 zmian obrazu/s albo dobierz ustawienia krótką próbą.</p>
+            </div>
+            <div id="calibration-display-slot" class="calibration-display-slot"></div>
+            <p id="dual-layout-hint" class="dual-layout-hint" hidden>Zmieść w kamerze cały układ wraz z białymi marginesami. Każdy czytelny kod jest odbierany niezależnie.</p>
             <div id="transfer-estimate" class="transfer-estimate" hidden>
               <p id="estimate-title" class="estimate-title">Czas pierwszej serii danych</p>
               <div class="estimate-grid">
@@ -197,75 +228,50 @@
               </div>
               <p class="estimate-note">Szacunek obejmuje też powtarzany opis pliku. Naprawa pominiętych danych i czas odczytu mogą wydłużyć pełny odbiór.</p>
             </div>
-            <div id="calibration-display-slot" class="calibration-display-slot"></div>
-            <div id="series-controls" class="series-controls" hidden>
-              <section id="large-sender-controls" class="large-transfer-box" aria-label="Części dużego pliku" hidden>
-                <h3>Duży plik przez QR</h3>
-                <p id="large-segment-status" role="status" aria-live="polite"></p>
-                <label for="large-segment">Wysyłana część</label>
-                <div class="select-wrap"><select id="large-segment"></select></div>
-                <div class="large-actions"><button id="large-previous" class="button secondary" type="button">Poprzednia część</button><button id="large-next" class="button secondary" type="button">Następna część</button></div>
-                <label class="large-checkbox" for="large-auto"><input id="large-auto" type="checkbox" checked> Automatycznie przechodź do kolejnych części</label>
-                <label for="large-repair">Zapas kodów naprawczych na część</label>
-                <div class="select-wrap"><select id="large-repair"><option value="0.25">25% — krótszy obieg</option><option value="0.5">50% — średni zapas</option><option value="1" selected>100% — większy zapas</option></select></div>
-                <p class="series-hint">Każda część ma do 2 MiB. Po danych nadajemy wybrany zapas naprawy, a potem następną część. Wyłącz automatyczne przechodzenie, aby dokończyć bieżącą część. Kod zwrotny odbiornika wskaże brakujące części.</p>
-              </section>
-              <div class="playback-row"><button id="animation-toggle" class="button primary" type="button" aria-pressed="false">Odtwórz serię</button><fieldset id="frame-rate" class="rate-field"><legend id="frame-rate-label">Tempo kodów</legend><div class="rate-switch"><label><input class="visually-hidden" type="radio" name="frame-rate" value="1" aria-label="1 zmiana obrazu na sekundę"><span>1/s</span></label><label><input class="visually-hidden" type="radio" name="frame-rate" value="2" aria-label="2 zmiany obrazu na sekundę" checked><span>2/s</span></label><label><input class="visually-hidden" type="radio" name="frame-rate" value="5" aria-label="5 zmian obrazu na sekundę"><span>5/s</span></label><label><input class="visually-hidden" type="radio" name="frame-rate" value="10" aria-label="10 zmian obrazu na sekundę"><span>10/s</span></label><label><input class="visually-hidden" type="radio" name="frame-rate" value="15" aria-label="15 zmian obrazu na sekundę"><span>15/s</span></label><label><input class="visually-hidden" type="radio" name="frame-rate" value="20" aria-label="20 zmian obrazu na sekundę"><span>20/s</span></label></div></fieldset></div>
-              <p class="series-hint">15 i 20 zmian/s to szybkie warianty do porównania. Wybierz ten, przy którym odbiornik odzyskuje najwięcej nowych danych.</p>
-              <section id="sender-metrics" class="sender-metrics" aria-label="Rzeczywiste tempo wyświetlania" hidden>
-                <div><span>Wyświetlanie</span><strong id="sender-rate">—</strong></div>
-                <div><span>Przygotowanie klatki</span><strong id="sender-cost">—</strong></div>
-                <p>To tempo nadawcy. Skuteczny transfer sprawdzisz w statystykach odbioru.</p>
-              </section>
-              <div class="frame-navigation"><button id="previous-frame" class="button secondary" type="button">Poprzedni</button><span id="frame-position">Fragment 1 z 1</span><button id="next-frame" class="button secondary" type="button">Następny</button></div>
-              <label class="visually-hidden" for="frame-slider">Wybierz fragment serii</label><input id="frame-slider" class="frame-slider" type="range" min="1" max="1" step="1" value="1">
-              <p class="series-hint">Po pierwszej serii nadajemy nowe kody naprawcze. Zacznij od 2 zmian obrazu/s albo dobierz ustawienia krótką próbą.</p>
-            </div>
             <p id="transfer-info" class="transfer-info"></p>
             <button id="download-qr" class="button secondary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 16v5h14v-5"/></svg><span id="download-qr-label">Pobierz obraz PNG</span></button>
             <p id="capacity-note" class="capacity-note"></p>
           </div>
-          <div class="output-tip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/></svg><p><strong>Jeden QR z konfiguracją:</strong> skanuj w WireGuardzie. <strong>Seria:</strong> otwórz tę stronę na telefonie i wybierz „Odczytaj QR”.</p></div>
+          <div class="output-tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zM8 21h8M12 17v4"/></svg><p>Na drugim urządzeniu wybierz <strong>„Odczytaj QR”</strong> i skieruj kamerę na ten ekran.</p></div>
         </div>
       </section>
 
       <section id="decode-panel" class="workspace" role="tabpanel" aria-labelledby="decode-tab" data-receiver-view="file" hidden>
-        <div id="receiver-view-switch" class="receiver-view-switch" role="group" aria-label="Widok odbiornika">
-          <div class="receiver-view-buttons">
-            <button id="receiver-view-file" class="button" type="button" aria-pressed="true" aria-controls="receiver-file-input receiver-file-output">Odbiór pliku</button>
-            <button id="receiver-view-calibration" class="button" type="button" aria-pressed="false" aria-controls="receiver-calibration-dashboard">Kalibracja</button>
-          </div>
-          <p>Wybrany tryb pozostaje aktywny, dopóki go nie zmienisz. Kalibracja odbiera tylko kody próbne; pliki odbierzesz po wybraniu „Odbiór pliku”.</p>
-        </div>
         <div class="input-pane">
-          <div id="receiver-file-input">
-            <div class="pane-heading"><h2>Wczytaj kod QR</h2><span class="small-tag">QR → PLIK</span></div>
-            <section class="large-transfer-box" aria-labelledby="large-receiver-title">
-              <h3 id="large-receiver-title">Duży plik i wznawianie</h3>
-              <p>Włącz przed odbiorem dużego transferu. Ukończone części będą zapisywane na tym urządzeniu, także po zamknięciu strony. Dane nadal przechodzą wyłącznie przez QR.</p>
-              <button id="enable-large-receiver" class="button secondary full-width" type="button">Włącz zapis i wznawianie</button>
-              <p id="large-storage-status" class="message" role="status" aria-live="polite"></p>
-              <div id="large-storage-details" hidden>
-                <button id="large-resume" class="button primary full-width" type="button" disabled>Wznów zapisany transfer</button>
-                <button id="large-delete" class="button secondary full-width" type="button" disabled>Usuń zapisany transfer</button>
-                <div id="large-delete-question" class="large-delete-question" hidden>
-                  <p>Usunąć wszystkie lokalnie zapisane części tego transferu? Pobrany wcześniej plik pozostanie na urządzeniu.</p>
-                  <div class="large-actions"><button id="large-delete-cancel" class="button secondary" type="button">Zachowaj części</button><button id="large-delete-confirm" class="button secondary" type="button">Usuń zapisane części</button></div>
-                </div>
-              </div>
-              <p class="series-hint">Potrzebne jest miejsce na części i gotowy plik, około dwukrotność jego rozmiaru. Dostępność zapisu sprawdzimy przed odbiorem. Czyszczenie danych witryny lub tryb prywatny może usunąć zapis. „Wyczyść” i „Reset odbioru” zachowują zapisane części.</p>
-            </section>
-            <div id="image-drop" class="dropzone image-dropzone">
-              <div class="upload-icon image-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="7" width="36" height="34" rx="4"/><circle cx="17" cy="18" r="4"/><path d="M6 34l11-9 8 7 7-12 10 14"/></svg></div>
-              <p class="drop-title">Przeciągnij obrazy z kodami</p>
-              <p class="drop-subtitle">Jeden QR lub kilka klatek tej samej serii</p>
-              <button id="choose-image" class="button primary" type="button">Wybierz obrazy QR</button>
-              <input id="image-input" class="visually-hidden" type="file" accept="image/*" multiple tabindex="-1" aria-label="Wybierz obrazy kodów QR">
+          <div id="receiver-view-switch" class="receiver-view-switch" role="group" aria-label="Widok odbiornika">
+            <div class="receiver-view-buttons">
+              <button id="receiver-view-file" class="button" type="button" aria-pressed="true" aria-controls="receiver-file-input receiver-file-output">Odbiór pliku</button>
+              <button id="receiver-view-calibration" class="button" type="button" aria-pressed="false" aria-controls="receiver-calibration-dashboard">Kalibracja</button>
             </div>
-            <div class="camera-divider"><span>albo zeskanuj na żywo</span></div>
           </div>
-          <details id="receiver-camera-settings" class="receiver-camera-settings">
-            <summary>Układ i kadr kamery</summary>
+          <div id="scan-instructions">
+            <p class="camera-instruction receiver-file-instruction">Skieruj kamerę na ekran nadawcy. Jeśli widzisz serię, pozostaw wszystkie kody i białe marginesy w kadrze.</p>
+            <p id="receiver-calibration-help" class="camera-instruction">Pokaż kamerze próbne kody z ekranu nadawcy. Po pomiarze wybierz „Odbiór pliku”, aby rozpocząć transfer.</p>
+          </div>
+          <button id="start-camera" class="button primary camera-button" type="button" aria-describedby="scan-instructions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Uruchom kamerę</button>
+          <div id="camera-box" class="camera-box" hidden>
+            <div id="camera-stage" class="camera-stage">
+              <video id="camera-video" playsinline muted aria-label="Podgląd kamery do skanowania kodu QR"></video>
+              <div id="scan-guides" class="scan-guides" data-layout="single" aria-hidden="true"></div>
+            </div>
+            <p id="scan-help">Obejmij cały kod z białym marginesem i utrzymuj stały kadr.</p>
+          </div>
+          <section id="calibration-alignment" class="calibration-alignment" data-quality="searching" aria-labelledby="alignment-title" hidden>
+            <div class="calibration-heading"><h3 id="alignment-title">1. Ustaw kamerę</h3></div>
+            <p id="alignment-status" class="alignment-status" role="status" aria-live="polite">Szukam próbnych kodów…</p>
+            <div class="alignment-meter" aria-hidden="true"><span></span><span></span><span></span></div>
+            <p id="alignment-detail">Na nadajniku wybierz „Kalibracja” i pokaż próbne kody. Gdy odczyt jest stabilny, rozpocznij pomiar na nadajniku.</p>
+          </section>
+          <button id="stop-camera" class="button secondary camera-button" type="button" hidden>Zatrzymaj kamerę</button>
+          <section id="scan-metrics" class="scan-metrics" aria-label="Rzeczywista skuteczność skanowania" hidden>
+            <div><span>Nowe porcje danych/s</span><strong id="scan-rate">—</strong></div>
+            <div><span>Czas analizy klatki</span><strong id="scan-latency">—</strong></div>
+            <p id="scan-advice">Pomiar rozpocznie się po pierwszych odczytach.</p>
+            <p class="metrics-note">Tempo odbioru uwzględnia tylko nowe informacje. Powtórzenia nie podnoszą wyniku.</p>
+          </section>
+          <p id="decode-message" class="message" role="status" aria-live="polite"></p>
+          <details id="receiver-camera-settings" class="receiver-camera-settings tool-options">
+            <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Układ i kadr kamery</summary>
             <div class="camera-settings">
               <fieldset class="format-field qr-grid-settings" aria-describedby="scan-grid-help">
                 <legend>Układ na ekranie nadawcy</legend>
@@ -282,33 +288,34 @@
                 <label for="camera-profile">Kadr kamery</label>
                 <div class="select-wrap"><select id="camera-profile" aria-describedby="camera-settings-help"><option value="auto" selected>Automatycznie</option><option value="wide">Szeroki · 16:9</option><option value="classic">Klasyczny · 4:3</option></select></div>
               </div>
-              <p id="camera-settings-help">Kolumny i wiersze opisują ekran nadawcy. Zmieść wszystkie kody z białymi marginesami. Telefon możesz trzymać pionowo lub poziomo.</p>
+              <p id="camera-settings-help">Jeśli kody nie mieszczą się w kadrze, wypróbuj inne proporcje obrazu lub odsuń kamerę.</p>
             </div>
           </details>
-          <p id="receiver-calibration-help" class="camera-instruction">Na nadajniku uruchom „Kalibracja”. Tutaj wybierz tryb „Kalibracja” i „Uruchom kamerę”. Odczyty innych kodów nie przerywają próby. Po pomiarze przełącz ręcznie na „Odbiór pliku”.</p>
-          <button id="start-camera" class="button secondary camera-button" type="button" aria-describedby="receiver-calibration-help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Uruchom kamerę</button>
-          <div id="camera-box" class="camera-box" hidden>
-            <div id="camera-stage" class="camera-stage">
-              <video id="camera-video" playsinline muted aria-label="Podgląd kamery do skanowania kodu QR"></video>
-              <div id="scan-guides" class="scan-guides" data-layout="single" aria-hidden="true"></div>
+          <div id="receiver-file-input">
+            <details id="large-receiver-options" class="tool-options large-transfer-box">
+              <summary id="large-receiver-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14l3-10h10l3 10v6H4zM4 14h16M8 17h1M12 17h1"/></svg>Duży plik i wznawianie</summary>
+              <p>Przed odbiorem dużego pliku włącz zapis na tym urządzeniu. Ukończone części pozostaną dostępne po zamknięciu strony.</p>
+              <button id="enable-large-receiver" class="button secondary full-width" type="button">Włącz zapis i wznawianie</button>
+              <p id="large-storage-status" class="message" role="status" aria-live="polite"></p>
+              <div id="large-storage-details" hidden>
+                <button id="large-resume" class="button primary full-width" type="button" disabled>Wznów zapisany transfer</button>
+                <button id="large-delete" class="button secondary full-width" type="button" disabled>Usuń zapisany transfer</button>
+                <div id="large-delete-question" class="large-delete-question" hidden>
+                  <p>Usunąć wszystkie lokalnie zapisane części tego transferu? Pobrany wcześniej plik pozostanie na urządzeniu.</p>
+                  <div class="large-actions"><button id="large-delete-cancel" class="button secondary" type="button">Zachowaj części</button><button id="large-delete-confirm" class="button secondary" type="button">Usuń zapisane części</button></div>
+                </div>
+              </div>
+              <p class="series-hint">Potrzebne jest miejsce na części i gotowy plik, około dwukrotność jego rozmiaru. Dostępność zapisu sprawdzimy przed odbiorem. Czyszczenie danych witryny lub tryb prywatny może usunąć zapis. „Wyczyść” i „Reset odbioru” zachowują zapisane części.</p>
+            </details>
+            <div class="camera-divider"><span>lub wczytaj z pliku</span></div>
+            <div id="image-drop" class="dropzone image-dropzone">
+              <div class="upload-icon image-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="7" width="36" height="34" rx="4"/><circle cx="17" cy="18" r="4"/><path d="M6 34l11-9 8 7 7-12 10 14"/></svg></div>
+              <p class="drop-title">Przeciągnij obrazy QR</p>
+              <p class="drop-subtitle">Jeden kod lub klatki serii</p>
+              <button id="choose-image" class="button secondary" type="button">Wybierz obrazy QR</button>
+              <input id="image-input" class="visually-hidden" type="file" accept="image/*" multiple tabindex="-1" aria-label="Wybierz obrazy kodów QR">
             </div>
-            <p id="scan-help">Umieść cały kod w kadrze i przytrzymaj telefon.</p>
           </div>
-          <section id="calibration-alignment" class="calibration-alignment" data-quality="searching" aria-labelledby="alignment-title" hidden>
-            <div class="calibration-heading"><h3 id="alignment-title">1. Ustaw telefon</h3></div>
-            <p id="alignment-status" class="alignment-status" role="status" aria-live="polite">Szukam próbnych kodów…</p>
-            <div class="alignment-meter" aria-hidden="true"><span></span><span></span><span></span></div>
-            <p id="alignment-detail">Na nadajniku wybierz „Kalibracja” i pokaż próbne kody. Gdy odczyt jest stabilny, rozpocznij pomiar na nadajniku.</p>
-          </section>
-          <button id="stop-camera" class="button secondary camera-button" type="button" hidden>Zatrzymaj kamerę</button>
-          <section id="scan-metrics" class="scan-metrics" aria-label="Rzeczywista skuteczność skanowania" hidden>
-            <div><span>Nowe porcje danych/s</span><strong id="scan-rate">—</strong></div>
-            <div><span>Czas analizy klatki</span><strong id="scan-latency">—</strong></div>
-            <p id="scan-advice">Pomiar rozpocznie się po pierwszych odczytach.</p>
-            <p class="metrics-note">Tempo odbioru uwzględnia tylko nowe informacje. Powtórzenia nie podnoszą wyniku.</p>
-          </section>
-          <p class="camera-instruction receiver-file-instruction">Dla serii trzymaj kamerę skierowaną na zmieniające się kody. Odebrane fragmenty pozostają tutaj również po zatrzymaniu kamery.</p>
-          <p id="decode-message" class="message" role="status" aria-live="polite"></p>
         </div>
         <div class="output-pane">
           <section id="feedback-panel" class="feedback-panel" aria-labelledby="feedback-title" hidden>
@@ -360,21 +367,16 @@
           </section>
           <div id="receiver-file-output">
             <div class="pane-heading"><h2>Odzyskany plik</h2><span class="output-label">DO POBRANIA</span></div>
-            <section id="transfer-telemetry" class="transfer-telemetry" aria-labelledby="telemetry-title" hidden>
-              <div class="telemetry-heading"><h3 id="telemetry-title">Statystyki odbioru</h3><span id="telemetry-status" class="telemetry-status">W trakcie</span></div>
-              <dl class="telemetry-grid">
-                <div><dt>Czas odbioru</dt><dd id="telemetry-duration">—</dd></div>
-                <div><dt>Średnia prędkość</dt><dd id="telemetry-speed">Po ukończeniu</dd></div>
-                <div><dt>Nowe porcje danych</dt><dd id="telemetry-useful">—</dd></div>
-                <div><dt>Odczytane QR</dt><dd id="telemetry-read">—</dd></div>
-              </dl>
-              <p class="telemetry-note">Czas liczymy od pierwszego fragmentu, razem z przerwami. Średnią prędkość wyznaczamy po odebraniu całości.</p>
-              <details class="telemetry-details"><summary>Szczegóły pomiaru</summary><pre id="telemetry-detail"></pre></details>
-              <button id="copy-diagnostics" class="button secondary full-width" type="button">Kopiuj diagnostykę</button>
-              <p class="telemetry-note">Lokalne liczniki i parametry odczytu, bez nazwy i zawartości pliku. Możesz wkleić wyniki do rozmowy.</p>
-              <textarea id="diagnostics-text" class="diagnostics-text" readonly spellcheck="false" aria-label="Diagnostyka do ręcznego skopiowania" hidden></textarea>
-              <p id="diagnostics-message" class="message" role="status" aria-live="polite"></p>
-            </section>
+            <div id="decoded-result" class="decoded-result" hidden>
+              <div class="success-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m8 16 5 5 11-12"/></svg></div>
+              <h3>Kod odczytany</h3>
+              <p><span id="decoded-kind"></span><span class="result-divider">·</span><span id="decoded-size"></span></p>
+              <label for="output-name">Nazwa pliku</label>
+              <input id="output-name" class="filename-input" type="text" value="wireguard.conf" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <p class="filename-help">Seria zachowuje nazwę pliku. Zwykły QR zawiera samą treść — wtedy nazwę możesz nadać tutaj.</p>
+              <button id="download-file" class="button primary full-width" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 16v5h14v-5"/></svg>Pobierz plik</button>
+              <details id="preview-decoded" class="text-preview"><summary>Pokaż odczytaną zawartość</summary><pre id="decoded-preview"></pre></details>
+            </div>
             <div id="receiving-progress" class="receiving-progress" hidden>
               <span id="receiving-label" class="receiving-label">ODBIERANIE SERII</span>
               <h3 id="receiving-name"></h3>
@@ -390,16 +392,21 @@
               <p>Odczytaj kod, aby pobrać plik</p>
               <span>Zachowamy dokładną zawartość zapisaną w QR.</span>
             </div>
-            <div id="decoded-result" class="decoded-result" hidden>
-              <div class="success-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m8 16 5 5 11-12"/></svg></div>
-              <h3>Kod odczytany</h3>
-              <p><span id="decoded-kind"></span><span class="result-divider">·</span><span id="decoded-size"></span></p>
-              <label for="output-name">Nazwa pliku</label>
-              <input id="output-name" class="filename-input" type="text" value="wireguard.conf" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false">
-              <p class="filename-help">Seria zachowuje nazwę pliku. Zwykły QR zawiera samą treść — wtedy nazwę możesz nadać tutaj.</p>
-              <button id="download-file" class="button primary full-width" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 16v5h14v-5"/></svg>Pobierz plik</button>
-              <details id="preview-decoded" class="text-preview"><summary>Pokaż odczytaną zawartość</summary><pre id="decoded-preview"></pre></details>
-            </div>
+            <section id="transfer-telemetry" class="transfer-telemetry" aria-labelledby="telemetry-title" hidden>
+              <div class="telemetry-heading"><h3 id="telemetry-title">Statystyki odbioru</h3><span id="telemetry-status" class="telemetry-status">W trakcie</span></div>
+              <dl class="telemetry-grid">
+                <div><dt>Czas odbioru</dt><dd id="telemetry-duration">—</dd></div>
+                <div><dt>Średnia prędkość</dt><dd id="telemetry-speed">Po ukończeniu</dd></div>
+                <div><dt>Nowe porcje danych</dt><dd id="telemetry-useful">—</dd></div>
+                <div><dt>Odczytane QR</dt><dd id="telemetry-read">—</dd></div>
+              </dl>
+              <p class="telemetry-note">Czas liczymy od pierwszego fragmentu, razem z przerwami. Średnią prędkość wyznaczamy po odebraniu całości.</p>
+              <details class="telemetry-details"><summary>Szczegóły pomiaru</summary><pre id="telemetry-detail"></pre></details>
+              <button id="copy-diagnostics" class="button secondary full-width" type="button">Kopiuj diagnostykę</button>
+              <p class="telemetry-note">Lokalne liczniki i parametry odczytu, bez nazwy i zawartości pliku. Możesz wkleić wyniki do rozmowy.</p>
+              <textarea id="diagnostics-text" class="diagnostics-text" readonly spellcheck="false" aria-label="Diagnostyka do ręcznego skopiowania" hidden></textarea>
+              <p id="diagnostics-message" class="message" role="status" aria-live="polite"></p>
+            </section>
           </div>
           <div class="output-tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4 8 9 8 9s8-5 8-9V6zM9 12l2 2 4-5"/></svg><p>Odczyt odbywa się na Twoim urządzeniu. Strona nie otwiera linków zapisanych w kodzie.</p></div>
         </div>
@@ -407,20 +414,28 @@
       <div class="converter-footer"><span class="status-dot" aria-hidden="true"></span><span id="status-bar">Gotowe do pracy. Pliki pozostają w Twojej przeglądarce.</span><span class="footer-format">QR + SERIE</span></div>
     </section>
 
-    <aside class="privacy-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><p><strong>QR z konfiguracją jest tak samo poufny jak plik.</strong> Może zawierać klucz prywatny VPN. Udostępniaj go wyłącznie swoim urządzeniom. „Wyczyść” usuwa bieżący widok; części dużego transferu usuń osobno przyciskiem „Usuń zapisany transfer”.</p></aside>
+    <aside class="privacy-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><p><strong>Kto widzi kod, może odczytać dane.</strong> Udostępniaj ekran tylko zaufanym osobom. „Wyczyść” usuwa bieżący widok. Zapisane części usuń osobno przyciskiem „Usuń zapisany transfer”.</p></aside>
 
+    <aside class="offline-tools" aria-label="Instalacja i praca offline">
+      <div>
+        <strong id="offline-state" role="status">Przygotowuję aplikację do pracy offline…</strong>
+        <p id="offline-hint">Otwórz tę stronę na obu laptopach i poczekaj na potwierdzenie. Możesz potem odłączyć sieć.</p>
+      </div>
+      <button id="install-app" type="button" class="button secondary" hidden>Zainstaluj aplikację</button>
+    </aside>
     <section class="help-section" aria-label="Jak to działa">
-      <details><summary>Jak przesłać duży ZIP i wznowić odbiór?</summary><p>Wybierz jeden gotowy plik do 200 MiB. Powyżej 10 MiB tryb dużego transferu włączy się automatycznie; możesz też wybrać go ręcznie dla mniejszego pliku. Struktura i zawartość gotowego ZIP-a pozostają bez zmian. Na drugim urządzeniu wybierz „Włącz zapis i wznawianie”, a następnie uruchom kamerę albo wczytaj migawki QR.</p><p>Części mają do 2 MiB. Każda ukończona część jest sprawdzana i zapisywana lokalnie. Nadajnik pokazuje dane oraz zapas kodów naprawczych, potem przechodzi do kolejnej części. Możesz zmniejszyć zapas do 25% lub 50%, zatrzymać nadawanie na bieżącej części albo wybrać ją ręcznie. Ukończenie jednego obiegu nie oznacza, że odbiornik odczytał całość.</p><p>Po przerwie otwórz tę samą stronę w tej samej przeglądarce na odbiorniku, włącz zapis i wybierz „Wznów zapisany transfer”. Na nadajniku wskaż ten sam niezmieniony plik pod tą samą nazwą. Na odbiorniku wybierz „Uzupełnij brakujące”, a na nadajniku „Zeskanuj potwierdzenie”. Zapisane części zostaną pominięte; nieukończona część może wymagać odbioru od początku.</p><p>Po odtworzeniu pliku sprawdzamy skróty wszystkich części i ich kolejność. Dopiero wtedy udostępniamy cały plik do pobrania. Zapis i składanie wymagają około dwukrotności rozmiaru pliku wolnego miejsca. Obsługa zależy od możliwości przeglądarki i jest sprawdzana przed odbiorem. Tryb prywatny i usunięcie danych witryny mogą usunąć zapis. Dane i kody zwrotne przechodzą wyłącznie przez QR; duży plik może wymagać wielogodzinnego skanowania.</p></details>
+      <details><summary>Jak przesłać plik między laptopami?</summary><p>Otwórz tę stronę na obu laptopach i ustaw je naprzeciw siebie. Na pierwszym wybierz plik i włącz „Duży widok QR”. Na drugim wybierz „Odczytaj QR”, a następnie „Uruchom kamerę”. Ustaw ekrany tak, aby w podglądzie kamery był widoczny cały kod wraz z białym marginesem. W razie odbić zmień kąt ekranu.</p><p>Przy serii na obu urządzeniach ustaw ten sam układ i na nadajniku wybierz „Odtwórz serię”. Po zakończeniu odbioru wybierz „Pobierz plik”. Tryb dużego pliku wymaga wcześniejszego włączenia zapisu na odbiorniku.</p></details>
+      <details><summary>Jak przesłać duży ZIP i wznowić odbiór?</summary><p>Wybierz jeden gotowy plik do 200 MiB. Powyżej 10 MiB tryb dużego transferu włączy się automatycznie; możesz też wybrać go ręcznie dla mniejszego pliku. Struktura i zawartość gotowego ZIP-a pozostają bez zmian. Na drugim urządzeniu rozwiń „Duży plik i wznawianie”, wybierz „Włącz zapis i wznawianie”, a następnie uruchom kamerę albo wczytaj migawki QR.</p><p>Części mają do 2 MiB. Każda ukończona część jest sprawdzana i zapisywana lokalnie. Nadajnik pokazuje dane oraz zapas kodów naprawczych, potem przechodzi do kolejnej części. Możesz zmniejszyć zapas do 25% lub 50%, zatrzymać nadawanie na bieżącej części albo wybrać ją ręcznie. Ukończenie jednego obiegu nie oznacza, że odbiornik odczytał całość.</p><p>Po przerwie otwórz tę samą stronę w tej samej przeglądarce na odbiorniku, włącz zapis i wybierz „Wznów zapisany transfer”. Na nadajniku wskaż ten sam niezmieniony plik pod tą samą nazwą. Na odbiorniku wybierz „Uzupełnij brakujące”, a na nadajniku „Zeskanuj potwierdzenie”. Zapisane części zostaną pominięte; nieukończona część może wymagać odbioru od początku.</p><p>Po odtworzeniu pliku sprawdzamy skróty wszystkich części i ich kolejność. Dopiero wtedy udostępniamy cały plik do pobrania. Zapis i składanie wymagają około dwukrotności rozmiaru pliku wolnego miejsca. Obsługa zależy od możliwości przeglądarki i jest sprawdzana przed odbiorem. Tryb prywatny i usunięcie danych witryny mogą usunąć zapis. Dane i kody zwrotne przechodzą wyłącznie przez QR; duży plik może wymagać wielogodzinnego skanowania.</p></details>
       <details><summary>Czy mogę przesłać kilka plików w ZIP-ie?</summary><p>Tak. Wybierz lub przeciągnij kilka plików naraz, a strona skompresuje je lokalnie do jednego archiwum <code>pliki.zip</code> i przygotuje serię QR. Możesz też wybrać gotowy ZIP — jego zawartość zostanie przesłana bez zmian.</p><p>Na drugim urządzeniu otwórz tę stronę, wybierz „Odczytaj QR” i zeskanuj serię. Po zebraniu kompletu pobierzesz ZIP do rozpakowania na swoim urządzeniu. Gotowy ZIP może mieć do 200 MiB; powyżej 10 MiB włączymy transfer częściami z zapisem na odbiorniku. Do pakowania na stronie przyjmujemy maksymalnie 100 plików o łącznym rozmiarze 32 MiB; stopień kompresji zależy od zawartości.</p><p>Pliki trafiają do głównego katalogu archiwum. Powtarzające się nazwy otrzymują kolejne numery, aby zachować wszystkie pliki.</p></details>
-      <details><summary>Jak przenieść konfigurację WireGuarda na telefon?</summary><p>Wybierz gotowy plik konfiguracji klienta <code>.conf</code>. Jeśli mieści się w jednym zwykłym QR, otwórz na telefonie aplikację WireGuard, dodaj tunel i wybierz skanowanie QR.</p><p>Dla większego pliku uruchom serię. Na telefonie otwórz tę stronę, wybierz „Odczytaj QR” i uruchom kamerę. Po zebraniu wszystkich fragmentów pobierz odtworzony <code>.conf</code> i zaimportuj go z pliku w WireGuardzie. Skaner WireGuarda nie składa serii kodów. Konwerter obsługuje istniejące konfiguracje; nie tworzy serwera VPN ani nowych kluczy.</p></details>
+      <details><summary>Jak zaimportować konfigurację WireGuarda?</summary><p>Wybierz gotowy plik konfiguracji klienta <code>.conf</code>. Jeśli mieści się w jednym zwykłym QR, otwórz aplikację WireGuard na urządzeniu z obsługą importu QR, dodaj tunel i wybierz skanowanie QR.</p><p>Dla większego pliku uruchom serię. Na drugim urządzeniu otwórz tę stronę, wybierz „Odczytaj QR” i uruchom kamerę. Po zebraniu wszystkich fragmentów pobierz odtworzony <code>.conf</code> i zaimportuj go z pliku w WireGuardzie. Skaner WireGuarda nie składa serii kodów. Konwerter obsługuje istniejące konfiguracje; nie tworzy serwera VPN ani nowych kluczy.</p></details>
       <details><summary>Jak działa seria i jakie tempo wybrać?</summary><p>Najpierw nadajemy części pliku, a następnie nowe kody naprawcze. Odbiornik wykorzystuje je do odtworzenia pominiętych części. Kolejność nie ma znaczenia, a powtórzenia nie kasują postępu. Nie musisz odczytać każdego konkretnego kodu. Opis pliku powraca regularnie, więc możesz dołączyć w trakcie.</p><p>Zacznij od czytelniejszego kodu i 2 zmian obrazu na sekundę. Dostępne są 1/s, 2/s, 5/s, 10/s, 15/s i 20/s. Szybsze warianty porównuj według nowych danych odebranych na sekundę. W układzie podwójnym są to zmiany całej pary: 5 par/s to do 10 kodów/s. Odbiornik pokazuje nowe porcje danych i czas rozpoznawania. Jeśli postęp jest słaby, powiększ kody, popraw ostrość lub zmniejsz tempo.</p><p>Po złożeniu całości sprawdzana jest suma SHA-256. Dopiero po zgodnym wyniku można pobrać plik. Obca seria nie nadpisze odbieranej; „Reset odbioru” pozwala rozpocząć nową. Odśwież stronę na obu urządzeniach, aby używać nowego sposobu przesyłania.</p></details>
-      <details><summary>Czy więcej kodów będzie szybsze?</summary><p>Możesz wybrać od 1 do 5 kolumn i od 1 do 4 wierszy, czyli maksymalnie 20 kodów jednocześnie. Dostępne są także układy 3×2, 4×2, 5×3 i 5×4. Więcej kodów może lepiej wykorzystać kadr, ale poszczególne pola stają się mniejsze i trudniejsze do odczytania. Każdy czytelny kod wnosi dane niezależnie; nie trzeba odczytać całego układu naraz.</p><p>Użyj dużego widoku. Na odbiorniku ustaw kolumny i wiersze tak jak na ekranie nadawcy, niezależnie od obrotu telefonu. Porównaj skuteczny odbiór w kalibracji i czas przesłania tego samego pliku. Dwadzieścia kodów nie gwarantuje dwudziestokrotnego przyspieszenia. Kadr 4:3 albo 16:9 wybierasz osobno po stronie kamery; same kody pozostają kwadratowe.</p></details>
-      <details><summary>Jak ustawić telefon i przeprowadzić kalibrację?</summary><p>Panel „Kalibracja przed transferem” jest dostępny od razu na początku ekranu „Utwórz QR”. Uruchom próbę przed wyborem pliku albo skorzystaj z niej później, przed wysyłaniem. Domyślnie sprawdzamy jeden QR i dziesięć układów poziomych: 2×1, 3×1, 4×1, 5×1, 3×2, 4×2, 5×2, 4×3, 5×3 i 5×4. Dla wielu kodów liczba kolumn jest większa od liczby wierszy. Pomiar przechodzi od najmniejszej do największej siatki. Przed nim pokażemy 20 rzadkich kodów do ustawienia kadru. Możesz też wybrać szybkie porównanie 1×1, 2×1, 3×1 i 3×2 albo „Tylko bieżący układ”. Bieżąca siatka musi być pozioma lub zawierać jeden QR. Zakres podstawowy sprawdza tempo do 10 zmian/s, a pełny do 20 zmian/s. Pomiar jednego układu trwa około 30 lub 50 sekund; porównanie czterech około 120 lub 200 sekund, a całego poziomego planu — około 330 lub 550 sekund. Każdy wariant ma chwilę na ustabilizowanie odczytu przed pomiarem.</p><p>Na nadajniku wybierz „Kalibracja”. Na odbiorniku otwórz „Odczytaj QR”, wybierz widok „Kalibracja” i uruchom kamerę. Odbiornik rozpozna próbne kody i będzie uzupełniać mapę wyników. W trybie kalibracji pomija wszystkie kody pliku, także przypadkowe i puste odczyty; nie przełącza sam trybu ani nie zatrzymuje przez nie kamery. Pokaż próbne kody w docelowym dużym widoku i ustaw aparat tak, aby obejmował wszystkie białe marginesy. Próbne kody zawierają dane syntetyczne, bez zawartości Twojego pliku. Odbiornik dostosuje układ po odczytaniu kodu; gdy nie ma odczytów, ustaw kolumny i wiersze ręcznie. Jeśli wcześniej odebrano fragment pliku, najpierw wybierz „Reset odbioru”.</p><p>Gdy wskaźnik na odbiorniku pokazuje stabilny odczyt, wybierz „2. Rozpocznij pomiar” na nadajniku. Podczas próby utrzymuj oba urządzenia nieruchomo i zachowaj to samo powiększenie kodów. Widok kalibracji pokazuje bieżący układ, tempo w Hz i wielkość siatki pojedynczego QR w modułach. Dwie mapy wyników porównują gęstości 384 B i 600 B: wiersze oznaczają układy, a kolumny tempo. Zielone pola oznaczają odczyt bez luk, czerwone wykryte braki, szare warianty nieprzetestowane, a niebieskie trwający pomiar. W szczegółach znajdziesz odczytane i oczekiwane QR, procent odbioru oraz tempo w kolejnych oknach pomiaru. Kalibracja porównuje układ, tempo i gęstość; poziom korekcji M lub L wybierasz osobno.</p><p>Na odbiorniku wybierz „Pokaż wynik nadajnikowi”, a na nadajniku „Zeskanuj potwierdzenie”. Wynik przechodzi kodem QR i ustawia parametry serii na nadajniku. Następnie wybierz plik. Na odbiorniku przełącz ręcznie na „Odbiór pliku” i wróć do skanowania; na nadajniku wybierz „Odtwórz serię”. Jeśli plik był już wybrany, możesz odtworzyć go z dobranymi ustawieniami. Kalibracja jest opcjonalna; możesz samodzielnie dobrać ustawienia i rozpocząć wysyłanie. Po zmianie odległości, wielkości kodów lub oświetlenia warto powtórzyć pomiar.</p></details>
-      <details><summary>Jak zsynchronizować odbiór z nadajnikiem?</summary><p>Na odbiorniku wybierz „Uzupełnij brakujące”. Kamera zatrzyma się, a strona wyświetli QR z informacją o postępie. Na nadajniku wybierz „Zeskanuj potwierdzenie”. Po jego odczytaniu nadajnik wyśle wskazane brakujące porcje, a potem skupi kody naprawcze na nieukończonych częściach i zastosuje przekazaną wskazówkę tempa.</p><p>Potwierdzenie przekazujesz kamerą lub jako obraz. Przy korzystaniu z tylnej kamery telefonu trzeba na chwilę odwrócić telefon, aby nadajnik zobaczył jego ekran. Następnie wróć do skanowania i wznów serię. Postęp pozostaje zachowany; nie ma połączenia sieciowego między urządzeniami.</p></details>
-      <details><summary>Co się dzieje, gdy telefon nie nadąża z odczytem?</summary><p>Odbiornik analizuje jeden obraz naraz. Gdy jest zajęty, pomija starsze obrazy i po zakończeniu pracy pobiera aktualny kadr. Nie gromadzi rosnącej kolejki zdjęć do odczytania później. Odebrane już porcje pliku pozostają zachowane.</p><p>Jeśli tempo jest zbyt wysokie, kalibracja pokaże braki. Zmniejsz liczbę kodów, gęstość lub częstotliwość i porównaj wynik. W transferze pliku pominięte dane mogą zostać uzupełnione kodami naprawczymi i powtórzeniami; przy długotrwałym przeciążeniu odbiór będzie wolniejszy.</p></details>
+      <details><summary>Czy więcej kodów będzie szybsze?</summary><p>Możesz wybrać od 1 do 5 kolumn i od 1 do 4 wierszy, czyli maksymalnie 20 kodów jednocześnie. Dostępne są także układy 3×2, 4×2, 5×3 i 5×4. Więcej kodów może lepiej wykorzystać kadr, ale poszczególne pola stają się mniejsze i trudniejsze do odczytania. Każdy czytelny kod wnosi dane niezależnie; nie trzeba odczytać całego układu naraz.</p><p>Użyj dużego widoku. Na odbiorniku ustaw kolumny i wiersze tak jak na ekranie nadawcy, niezależnie od obrotu kamery. Porównaj skuteczny odbiór w kalibracji i czas przesłania tego samego pliku. Dwadzieścia kodów nie gwarantuje dwudziestokrotnego przyspieszenia. Kadr 4:3 albo 16:9 wybierasz osobno po stronie kamery; same kody pozostają kwadratowe.</p></details>
+      <details><summary>Jak ustawić kamerę i przeprowadzić kalibrację?</summary><p>W karcie „Utwórz QR” rozwiń „Kalibracja”. Możesz rozpocząć próbę bez pliku. Domyślna próba sprawdza aktualny układ, początkowo jeden QR. Dla wielu kodów wybierz układ z większą liczbą kolumn niż wierszy. Możesz też porównać cztery układy od 1×1 do 3×2 albo wszystkie jedenaście od 1×1 do 5×4.</p><p>Podstawowy pomiar do 10 zmian/s trwa około 30 sekund na układ, a pełny do 20 zmian/s około 50 sekund. Czas na ustawienie kamery jest nieograniczony.</p><p>Na nadajniku wybierz „Kalibracja”. Na odbiorniku otwórz „Odczytaj QR”, wybierz widok „Kalibracja” i uruchom kamerę. Odbiornik rozpozna próbne kody i będzie uzupełniać mapę wyników. W trybie kalibracji pomija wszystkie kody pliku, także przypadkowe i puste odczyty; nie przełącza sam trybu ani nie zatrzymuje przez nie kamery. Pokaż próbne kody w docelowym dużym widoku i ustaw aparat tak, aby obejmował wszystkie białe marginesy. Próbne kody zawierają dane syntetyczne, bez zawartości Twojego pliku. Odbiornik dostosuje układ po odczytaniu kodu; gdy nie ma odczytów, ustaw kolumny i wiersze ręcznie. Jeśli wcześniej odebrano fragment pliku, najpierw wybierz „Reset odbioru”.</p><p>Gdy wskaźnik na odbiorniku pokazuje stabilny odczyt, wybierz „2. Rozpocznij pomiar” na nadajniku. Podczas próby utrzymuj oba urządzenia nieruchomo i zachowaj to samo powiększenie kodów. Widok kalibracji pokazuje bieżący układ, tempo w Hz i wielkość siatki pojedynczego QR w modułach. Dwie mapy wyników porównują gęstości 384 B i 600 B: wiersze oznaczają układy, a kolumny tempo. Zielone pola oznaczają odczyt bez luk, czerwone wykryte braki, szare warianty nieprzetestowane, a niebieskie trwający pomiar. W szczegółach znajdziesz odczytane i oczekiwane QR, procent odbioru oraz tempo w kolejnych oknach pomiaru. Kalibracja porównuje układ, tempo i gęstość; poziom korekcji M lub L wybierasz osobno.</p><p>Na odbiorniku wybierz „Pokaż wynik nadajnikowi”, a na nadajniku „Zeskanuj potwierdzenie”. Wynik przechodzi kodem QR i ustawia parametry serii na nadajniku. Następnie wybierz plik. Na odbiorniku przełącz ręcznie na „Odbiór pliku” i wróć do skanowania; na nadajniku wybierz „Odtwórz serię”. Jeśli plik był już wybrany, możesz odtworzyć go z dobranymi ustawieniami. Kalibracja jest opcjonalna; możesz samodzielnie dobrać ustawienia i rozpocząć wysyłanie. Po zmianie odległości, wielkości kodów lub oświetlenia warto powtórzyć pomiar.</p></details>
+      <details><summary>Jak zsynchronizować odbiór z nadajnikiem?</summary><p>Na odbiorniku wybierz „Uzupełnij brakujące”. Kamera zatrzyma się, a strona wyświetli QR z informacją o postępie. Na nadajniku wybierz „Zeskanuj potwierdzenie”. Po jego odczytaniu nadajnik wyśle wskazane brakujące porcje, a potem skupi kody naprawcze na nieukończonych częściach i zastosuje przekazaną wskazówkę tempa.</p><p>Potwierdzenie przekazujesz kamerą lub jako obraz. Skieruj kamerę nadajnika na ekran odbiornika, aby objęła cały kod zwrotny. Następnie wróć do skanowania i wznów serię. Duży transfer zachowuje trwale zapisane części. Nieukończona część może wymagać ponownego odbioru.</p></details>
+      <details><summary>Co się dzieje, gdy odbiornik nie nadąża z odczytem?</summary><p>Odbiornik analizuje jeden obraz naraz. Gdy jest zajęty, pomija starsze obrazy i po zakończeniu pracy pobiera aktualny kadr. Nie gromadzi rosnącej kolejki zdjęć do odczytania później. Odebrane już porcje pliku pozostają zachowane.</p><p>Jeśli tempo jest zbyt wysokie, kalibracja pokaże braki. Zmniejsz liczbę kodów, gęstość lub częstotliwość i porównaj wynik. W transferze pliku pominięte dane mogą zostać uzupełnione kodami naprawczymi i powtórzeniami; przy długotrwałym przeciążeniu odbiór będzie wolniejszy.</p></details>
       <details><summary>Jak zachować pomiary do porównania?</summary><p>Przy odzyskanym pliku zobaczysz statystyki odbioru. Po zakończeniu wyniki pozostaną widoczne, więc możesz zrobić zrzut ekranu albo wybrać „Kopiuj diagnostykę” i wkleić raport do rozmowy.</p><p>Czas biegnie od pierwszego przyjętego fragmentu, razem z przerwami. Średnia prędkość dotyczy całego ukończonego odbioru. Nowe porcje danych oznaczają postęp; liczba odczytanych QR może być większa z powodu powtórzeń. Szczegóły pokazują też próby skanowania i czas analizy obrazu.</p><p>Raport zawiera lokalne liczniki i parametry, bez nazwy oraz zawartości pliku. Nie jest automatycznie wysyłany. Reset odbioru, wyczyszczenie lub odświeżenie strony usuwa bieżące pomiary.</p></details>
       <details><summary>Czy pliki i klucze trafiają na serwer?</summary><p>Nie. Odczyt pliku, tworzenie QR i skanowanie wykonuje kod w Twojej przeglądarce. Ta strona nie wysyła zawartości i nie korzysta z analityki sieciowej ani zewnętrznych skryptów. Zwykłe kody i małe serie działają w pamięci. Duży transfer, po wybraniu „Włącz zapis i wznawianie”, zapisuje części lokalnie na urządzeniu. GitHub Pages dostarcza jedynie pliki strony. Statystyki odbioru są liczone lokalnie i udostępniasz je samodzielnie, jeśli skopiujesz raport.</p><p>Pobrane pliki i obrazy pozostają tam, gdzie je zapiszesz. „Wyczyść” usuwa wyniki z otwartej strony. Zapisane części dużego transferu usuniesz osobnym przyciskiem „Usuń zapisany transfer”. Pobrane pliki i zrzuty ekranu usuwa się oddzielnie.</p></details>
-      <details><summary>Jak duży plik mogę przesłać?</summary><p>Jeden zwykły QR mieści do 2 953 bajtów. Seria w pamięci obsługuje plik lub gotowy ZIP do 10 MiB. Tryb „Duży plik” obsługuje jeden plik do 200 MiB, czyli 209 715 200 bajtów, w częściach po 2 MiB zapisywanych na odbiorniku. Liczy się rozmiar gotowego archiwum; strona go nie rozpakowuje. Opcja „Zmniejsz pojedynczy plik serii przez ZIP” pozwala sprawdzić kompresję pojedynczego pliku do 32 MiB; ZIP wykorzystamy, gdy oszczędza co najmniej 5% i 128 B. Kolejne paczki możesz przesyłać oddzielnie.</p><p>Przed odtwarzaniem zobaczysz szacowany czas pierwszej serii danych przy 1, 2, 5, 10, 15 i 20 zmianach obrazu/s, z uwzględnieniem wybranego układu i opisów pliku. Czytelniejszy kod mieści 384 bajty, a gęstszy 600 bajtów danych. Większe paczki nadal wymagają długiego skanowania; czas nie obejmuje dodatkowych kodów naprawczych, pominiętych odczytów ani opóźnień przetwarzania.</p><p>Odtworzona zawartość zachowuje bajty pliku, w tym polskie znaki i zakończenia linii. Serię trzeba odczytać na tej stronie. Zapisany obraz serii zawiera tylko wyświetlone w nim kody — do odtworzenia pliku potrzebny jest odpowiedni zestaw danych i jego opis.</p></details>
+      <details><summary>Jak duży plik mogę przesłać?</summary><p>Jeden zwykły QR mieści do 2 953 bajtów. Seria w pamięci obsługuje plik lub gotowy ZIP do 10 MiB. Tryb „Duży plik” obsługuje jeden plik do 200 MiB, czyli 209 715 200 bajtów, w częściach po 2 MiB zapisywanych na odbiorniku. Liczy się rozmiar gotowego archiwum; strona go nie rozpakowuje. Opcja „Zmniejsz pojedynczy plik serii przez ZIP” pozwala sprawdzić kompresję pojedynczego pliku do 32 MiB; ZIP wykorzystamy, gdy oszczędza co najmniej 5% i 128 B. Kolejne paczki możesz przesyłać oddzielnie.</p><p>Przed odtwarzaniem zobaczysz szacowany czas pierwszej serii danych przy 1, 2, 5, 10, 15 i 20 zmianach obrazu/s, z uwzględnieniem wybranego układu i opisów pliku. Czytelniejszy kod mieści 384 bajty, a gęstszy 600 bajtów danych. Większe paczki nadal wymagają długiego skanowania; w trybie dużego pliku doliczamy także wybrany zapas kodów naprawczych. Pominięte odczyty i opóźnienia przetwarzania mogą wydłużyć odbiór.</p><p>Odtworzona zawartość zachowuje bajty pliku, w tym polskie znaki i zakończenia linii. Serię trzeba odczytać na tej stronie. Zapisany obraz serii zawiera tylko wyświetlone w nim kody — do odtworzenia pliku potrzebny jest odpowiedni zestaw danych i jego opis.</p></details>
     </section>
     <noscript><p class="noscript-message">Włącz JavaScript, aby konwertować pliki. Cała konwersja odbywa się lokalnie w przeglądarce.</p></noscript>
   </main>

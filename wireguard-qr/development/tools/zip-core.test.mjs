@@ -30,7 +30,7 @@ with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as archive:
 `;
 
 function inspectZip(bytes) {
-  const result = spawnSync('python3', ['-c', PYTHON_INSPECT], {
+  const result = spawnSync(process.platform === 'win32' ? 'py' : 'python3', ['-X', 'utf8', '-c', PYTHON_INSPECT], {
     input: Buffer.from(bytes), encoding: 'utf8', maxBuffer: 1024 * 1024, timeout: 10000
   });
   if (result.error) throw result.error;

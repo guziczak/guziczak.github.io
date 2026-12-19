@@ -69,7 +69,7 @@
   let receiverViewChosen = false;
   let receiverActivity = null;
   let sourceBytes = null;
-  let decodedBytes = null;
+  let decodedOutput = null;
   let sourceName = '';
   let sourceZipMetadata = null;
   let sourceOriginalFile = null;
@@ -85,7 +85,6 @@
   let largeStorageEpoch = 0;
   let largeStorageBusy = false;
   let largeResumeBytes = 0;
-  let decodedFile = null;
   let sourceEpoch = 0;
   let encodingBusy = false;
   let decodeEpoch = 0;
@@ -130,10 +129,6 @@
   let calibrationSavedView = null;
   let alignmentTimer = null;
   let alignmentState = null;
-  let calibrationRenderedKey = '';
-  let calibrationView = null;
-  let calibrationMapKey = '';
-  const calibrationMapCells = new Map();
   let pendingCalibrationPaint = null;
   let calibrationWasExpanded = false;
   let expandAfterCalibration = false;
@@ -141,14 +136,11 @@
   let receiverChain = Promise.resolve();
   let collector = null;
   let telemetry = null;
-  let lastTelemetryPaint = 0;
-  let copyingDiagnostics = false;
   let receiverSnapshot = null;
   let progressTimer = null;
   let pendingProgress = null;
   let lastProgressPaint = 0;
   let expandedReturnFocus = null;
-  let metrics = { started: 0, lastPaint: 0, latency: 0, attempts: 0, successes: 0, events: [], rate: 0, recommended: 2 };
   const matrixCache = new Map();
   const pendingUrls = new Set();
   const scanCanvas = document.createElement('canvas');
@@ -204,7 +196,7 @@
     if (ui['qr-result'].hidden) return;
     if (calibrationPhase === 'measuring') stopCalibration(false);
     if (ui['qr-result'].hidden) return;
-    expandedReturnFocus = document.activeElement;
+    if (!document.body.classList.contains('qr-expanded')) expandedReturnFocus = document.activeElement;
     ui['calibration-display-slot'].appendChild(ui['calibration-setup']);
     document.body.classList.add('qr-expanded');
     ui['qr-result'].setAttribute('role', 'dialog');
@@ -212,6 +204,7 @@
     ui['qr-result'].setAttribute('aria-label', 'Powiększony kod QR i sterowanie transferem');
     ui['close-expanded'].hidden = false;
     ui['close-expanded'].focus();
+    ui['qr-result'].scrollTop = 0;
     redrawCurrent();
   }
   function restoreCalibratedDisplay() {
@@ -307,7 +300,7 @@
     ui['dual-layout-hint'].hidden = true;
     ui['sender-metrics'].hidden = true;
     ui['calibration-status'].textContent = '';
-    ui['calibration-step'].textContent = '1. Ustaw telefon → 2. Zmierz odbiór → 3. Przekaż wynik QR';
+    ui['calibration-step'].textContent = '1. Ustaw kamerę → 2. Zmierz odbiór → 3. Przekaż wynik QR';
     ui['start-calibration'].disabled = encodingBusy || !calibrationGridAllowed();
     ui['qr-caption'].textContent = '';
     ui['capacity-note'].textContent = DEFAULT_CAPACITY;
@@ -336,18 +329,8 @@
     updateTransferEstimate();
   }
   function clearDecoded() {
-    if (decodedBytes) decodedBytes.fill(0);
-    decodedBytes = null;
-    decodedFile = null;
+    decodedOutput.clear();
     ui['image-input'].value = '';
-    ui['decoded-empty'].hidden = false;
-    ui['decoded-result'].hidden = true;
-    ui['decoded-size'].textContent = '';
-    ui['decoded-kind'].textContent = '';
-    ui['download-file'].disabled = true;
-    ui['output-name'].value = 'wireguard.conf';
-    ui['preview-decoded'].open = false;
-    ui['decoded-preview'].textContent = '';
   }
   function cancelImageRead() {
     if (pendingImageCancel) pendingImageCancel();
@@ -369,7 +352,7 @@
     ui['camera-video'].pause();
     ui['camera-video'].srcObject = null;
     ui['camera-stage'].style.width = ui['camera-stage'].style.height = '';
-    setText(ui['scan-help'], 'Umieść cały kod w kadrze i przytrzymaj telefon.');
+    setText(ui['scan-help'], 'Umieść cały kod w kadrze i utrzymaj stały kadr.');
     ui['camera-box'].hidden = true;
     ui['stop-camera'].hidden = true;
     ui['start-camera'].hidden = false;
@@ -876,10 +859,18 @@
       }
     } finally { if (current()) encodeBusy(false); }
   }
+  function hasPartialReception() {
+    // Reopening OPFS replaces both collectors. A completed segment with a
+    // failed write must remain retryable even though it has received data.
+    const state = receiverSnapshot;
+    return state && !state.complete && state.received < state.total
+      && (state.version === 4 || state.received > 0);
+  }
   function renderLargeStorage() {
     const state = largeStore?.state;
+    const partial = hasPartialReception();
     ui['large-storage-details'].hidden = !largeStore;
-    ui['large-resume'].disabled = largeStorageBusy || !state?.descriptor || Boolean(state?.corrupt);
+    ui['large-resume'].disabled = largeStorageBusy || !state?.descriptor || Boolean(state?.corrupt || partial);
     ui['large-delete'].disabled = largeStorageBusy || !largeStore;
     ui['enable-large-receiver'].disabled = largeStorageBusy || Boolean(largeStore);
     if (!largeStore) return;
@@ -888,8 +879,9 @@
       ? 'Zapis lokalny jest uszkodzony. Usuń zapisany transfer, aby przygotować nowy odbiór.'
       : state?.descriptor ? 'Zapisano ' + done + ' / ' + state.descriptor.segmentCount + ' części · '
         + byteCount(state.savedBytes || 0) + ' · ' + state.descriptor.name
-        + (state.complete && largeReceiver?.state?.complete && largeReceiver.state.id === state.descriptor.id
-          ? '. Całość jest sprawdzona i gotowa do pobrania.' : '. Wznów zapisany transfer, aby sprawdzić postęp i kontynuować.')
+        + (partial ? '. Trwa odbiór. Kontynuuj skanowanie lub wczytaj kolejne obrazy QR.'
+          : state.complete && receiverSnapshot?.complete && receiverSnapshot.id === state.descriptor.id
+            ? '. Całość jest sprawdzona i gotowa do pobrania.' : '. Wznów zapisany transfer, aby sprawdzić postęp i kontynuować.')
         : 'Zapis lokalny jest gotowy. Możesz uruchomić kamerę lub wczytać migawki QR.';
   }
   function largeStorageError(error) {
@@ -902,12 +894,11 @@
     return 'Nie udało się zapisać lub sprawdzić części. Zatrzymano odbiór; użyj „Wznów zapisany transfer”, aby sprawdzić zachowane dane.';
   }
   async function resumeLargeReceiver() {
-    if (!largeStore || largeStorageBusy || largeStore.state?.corrupt) return;
+    if (!largeStore || largeStorageBusy || largeStore.state?.corrupt || hasPartialReception()) return;
     decodeEpoch++;
     cancelImageRead();
     stopCamera();
     resetCollector();
-    clearDecoded();
     const epoch = receiverEpoch, storage = largeStore;
     largeStorageBusy = true;
     decodeBusy(true);
@@ -967,7 +958,10 @@
   async function deleteLargeStorage() {
     if (!largeStore || largeStorageBusy) return;
     const storage = largeStore;
-    decodeEpoch++; cancelImageRead(); stopCamera(); resetCollector(); clearDecoded();
+    decodeEpoch++; cancelImageRead(); stopCamera();
+    if (decodedOutput.stored) clearDecoded();
+    if (receiverSnapshot?.version === 4) resetCollector();
+    else showReceiving(receiverSnapshot, true);
     if (largeReceiver) largeReceiver.dispose();
     largeReceiver = null;
     largeStorageBusy = true;
@@ -985,14 +979,7 @@
   }
   function acceptLargeDecoded(file, state) {
     if (!file || file.size !== state.size) return false;
-    clearDecoded();
-    decodedFile = file;
-    ui['decoded-empty'].hidden = true;
-    ui['decoded-result'].hidden = false;
-    ui['decoded-size'].textContent = byteCount(state.size);
-    ui['decoded-kind'].textContent = 'Duży plik · sprawdzone części';
-    ui['output-name'].value = cleanName(state.name, 'plik.bin');
-    ui['download-file'].disabled = false;
+    decodedOutput.setFile(file, state.name);
     if (receiverView === 'file') {
       message('decode-message', 'Odebrano i zapisano wszystkie części. Sprawdzono ich skróty i kolejność. Cały plik jest gotowy do pobrania.', 'success');
       status('Duży plik odtworzony i sprawdzony');
@@ -1008,7 +995,7 @@
     }
     selectReceiverActivity('file');
     if (!largeStore || !largeReceiver || largeStorageBusy || largeStore.state?.corrupt) {
-      message('decode-message', 'To duży transfer. Najpierw wybierz „Włącz zapis i wznawianie” albo sprawdź zapisany transfer.', 'warning');
+      message('decode-message', 'To duży transfer. W sekcji „Duży plik i wznawianie” wybierz „Włącz zapis i wznawianie” albo sprawdź zapisany transfer.', 'warning');
       return { done: false, blocked: true };
     }
     if (receiverSnapshot && receiverSnapshot.version !== 4 && !receiverSnapshot.complete && receiverSnapshot.received > 0) {
@@ -1025,9 +1012,11 @@
       const result = await active.accept(payload);
       if (epoch !== receiverEpoch || active !== largeReceiver) return { done: false, stale: true };
       if (receiverView === 'calibration' && ['pending', 'foreign'].includes(result.kind)) return ignoredFileDuringCalibration();
+      const batchKey = source === 'image' && (result.kind === 'pending' || result.kind === 'manifest')
+        ? result.id + ':' + result.segmentIndex + ':' + window.WGLarge.parseFrame(payload).innerId : null;
       if (result.kind === 'pending') {
         message('decode-message', 'Widzę duży transfer. Czekam na powtarzany opis jego części.', 'success');
-        return { done: false, pending: true };
+        return { done: false, pending: batchKey || true };
       }
       if (result.kind === 'foreign') {
         telemetry.recordRejected('foreign', { source });
@@ -1045,14 +1034,14 @@
         blockCount: state.segmentCount, received: state.completedSegments, blocksComplete: state.completedSegments,
         complete: Boolean(state.complete), packetType: result.packetType || (result.kind === 'manifest' ? 'manifest' : 'unknown')
       }, savedDelta, source);
-      showReceiving(receiverSnapshot, Boolean(result.segmentComplete || state.complete));
+      showReceiving(receiverSnapshot, Boolean(result.segmentComplete || state.complete || (result.kind === 'manifest' && !before?.total)));
       if (state.complete && result.file) {
         const showFile = receiverView === 'file';
         if (showFile) stopCamera();
         const accepted = acceptLargeDecoded(result.file, state);
         return { done: showFile && accepted, delta };
       }
-      return { done: false, progress: true, delta };
+      return { done: false, progress: true, delta, manifest: batchKey };
     } catch (error) {
       if (epoch !== receiverEpoch || active !== largeReceiver || /RESET|CANCELLED|DISPOSED/.test(error.code || '')) return { done: false, stale: true };
       if (receiverView === 'calibration') return ignoredFileDuringCalibration();
@@ -1308,15 +1297,7 @@
   }
   function acceptDecoded(result, filename = '', verified = false) {
     if (!result || !result.bytes || !result.bytes.length) return false;
-    if (decodedBytes) decodedBytes.fill(0);
-    decodedBytes = Uint8Array.from(result.bytes);
-    ui['decoded-size'].textContent = byteCount(decodedBytes.length);
-    ui['decoded-kind'].textContent = fileKind(decodedBytes);
-    ui['decoded-empty'].hidden = true;
-    ui['decoded-result'].hidden = false;
-    ui['download-file'].disabled = false;
-    const kind = fileKind(decodedBytes);
-    ui['output-name'].value = filename ? cleanName(filename) : kind === 'Archiwum ZIP' ? 'pliki.zip' : kind === 'Konfiguracja WireGuard' ? 'wireguard.conf' : kind === 'Plik binarny' ? 'odczytany-plik.bin' : 'odczytany-plik.txt';
+    decodedOutput.setBytes(result.bytes, filename);
     if (receiverView === 'file') {
       message('decode-message', verified ? 'Odebrano wszystkie fragmenty i sprawdzono sumę SHA-256. Plik jest gotowy do pobrania.' : 'Kod odczytany. Nazwij plik i pobierz jego zawartość.', 'success');
       if (mode === 'decode') status(verified ? 'Plik odtworzony i sprawdzony' : 'QR odczytany lokalnie');
@@ -1324,9 +1305,11 @@
     return true;
   }
   function renderReceiving(state) {
+    if (state && !state.complete) decodedOutput.markPrevious();
+    if (state?.version !== 4 && largeStore) renderLargeStorage();
     if (!state) {
       ui['receiving-progress'].hidden = true;
-      ui['decoded-empty'].hidden = Boolean(decodedBytes || decodedFile);
+      ui['decoded-empty'].hidden = decodedOutput.ready;
       ui['receiving-name'].textContent = '';
       ui['receiving-count'].textContent = '';
       ui['receiving-progressbar'].max = 1;
@@ -1406,175 +1389,6 @@
       }, Math.max(0, 250 - (now - lastProgressPaint)));
     }
   }
-  function resetMetrics() {
-    metrics = { started: window.performance.now(), lastPaint: 0, latency: 0, attempts: 0, successes: 0, events: [], rate: 0, recommended: 2 };
-    ui['scan-metrics'].hidden = true;
-    ui['scan-rate'].textContent = '';
-    ui['scan-latency'].textContent = '';
-    ui['scan-advice'].textContent = '';
-  }
-  function recordScan(sample, delta = 0, force = false) {
-    const now = window.performance.now();
-    metrics.attempts += 1;
-    if (sample.result) metrics.successes += 1;
-    metrics.latency = metrics.attempts === 1 ? sample.decodeMs : metrics.latency * 0.8 + sample.decodeMs * 0.2;
-    if (delta > 0) metrics.events.push({ time: now, delta });
-    metrics.events = metrics.events.filter((event) => now - event.time <= 5000);
-    const elapsed = Math.max(1, Math.min(5, (now - metrics.started) / 1000));
-    metrics.rate = metrics.events.reduce((sum, event) => sum + event.delta, 0) / elapsed;
-    if (metrics.attempts >= 8 && now - metrics.started >= 1500) {
-      // The latest-frame loop removes the old extra camera-frame wait. Keep a
-      // margin below both measured decoder capacity and actual scan cadence.
-      const observedRate = metrics.attempts * 1000 / Math.max(1000, now - metrics.started);
-      let safeRate = Math.min(0.75 * 1000 / (metrics.latency + 5), observedRate * 0.85);
-      // One camera sample may decode up to twenty symbols; the suggested rate is display changes/s.
-      const successRatio = metrics.successes / metrics.attempts;
-      if (successRatio < 0.5) safeRate = Math.min(safeRate, 2);
-      if (successRatio < 0.2) safeRate = 1;
-      metrics.recommended = (receiverSnapshot?.version >= 3 ? [20, 15, 10, 5, 2, 1] : [10, 5, 2, 1]).find((rate) => rate <= safeRate) || 1;
-    }
-    if (!force && metrics.lastPaint && now - metrics.lastPaint < 250) return;
-    metrics.lastPaint = now;
-    ui['scan-metrics'].hidden = false;
-    ui['scan-rate'].textContent = `${metrics.rate.toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} /s`;
-    ui['scan-latency'].textContent = `${Math.round(metrics.latency)} ms`;
-    ui['scan-advice'].textContent = metrics.attempts < 8 || now - metrics.started < 1500
-      ? 'Zbieram pomiary. Licznik pokazuje nowe, użyteczne fragmenty — powtórzenia nie zwiększają wyniku.'
-      : `Propozycja: ${metrics.recommended} zmian/s. Przekaż ją nadajnikowi kodem zwrotnym; tempo nie zmienia się automatycznie na drugim urządzeniu.`;
-  }
-  function resetTelemetry() {
-    if (telemetry) telemetry.reset();
-    lastTelemetryPaint = 0;
-    copyingDiagnostics = false;
-    ui['transfer-telemetry'].hidden = true;
-    ui['telemetry-title'].textContent = 'Statystyki odbioru';
-    ui['telemetry-status'].textContent = '';
-    for (const field of ['duration', 'speed', 'useful', 'read']) ui[`telemetry-${field}`].textContent = '—';
-    ui['telemetry-detail'].textContent = '';
-    ui['copy-diagnostics'].disabled = true;
-    ui['diagnostics-text'].value = '';
-    ui['diagnostics-text'].hidden = true;
-    message('diagnostics-message');
-  }
-  function startCameraTelemetry(stream) {
-    let settings = {};
-    try { settings = stream.getVideoTracks()[0]?.getSettings?.() || {}; } catch { /* Optional metadata must not stop reception. */ }
-    telemetry.startCamera({ width: settings.width, height: settings.height, frameRate: settings.frameRate });
-    renderTelemetry(true);
-  }
-  function renderTelemetry(force = false) {
-    if (!telemetry) return;
-    const now = window.performance.now();
-    if (!force && lastTelemetryPaint && now - lastTelemetryPaint < 250) return;
-    lastTelemetryPaint = now;
-    const data = telemetry.snapshot();
-    const transfer = data.transfer;
-    ui['transfer-telemetry'].hidden = !transfer;
-    ui['copy-diagnostics'].disabled = !transfer || copyingDiagnostics;
-    if (!transfer) return;
-    const count = (value) => Number(value || 0).toLocaleString('pl-PL');
-    const decimal = (value) => Number(value || 0).toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    const milliseconds = (value) => Number.isFinite(value) ? `${decimal(value)} ms` : 'brak pomiaru';
-    const protocol = transfer.version === 0 ? 'Pojedynczy QR' : `WGQR v${transfer.version}`;
-    ui['telemetry-title'].textContent = 'Statystyki odbioru';
-    ui['telemetry-status'].textContent = data.complete
-      ? transfer.version === 0 ? 'Odczytany' : 'Zakończony'
-      : cameraStream ? 'W trakcie' : 'Wstrzymany';
-    ui['telemetry-duration'].textContent = `${decimal(data.elapsedMs / 1000)} s`;
-    ui['telemetry-speed'].textContent = transfer.version === 0 ? 'nie dotyczy'
-      : !data.complete ? 'po ukończeniu'
-      : !Number.isFinite(data.averageBytesPerSecond) ? 'brak pomiaru czasu'
-      : data.averageBytesPerSecond >= 1024 ? `${decimal(data.averageBytesPerSecond / 1024)} KiB/s`
-        : `${decimal(data.averageBytesPerSecond)} B/s`;
-    ui['telemetry-useful'].textContent = `${count(data.usefulUnits)} / ${count(transfer.total)}`;
-    ui['telemetry-read'].textContent = count(data.qrReads);
-    const video = data.video;
-    const resolution = video && video.width && video.height ? `${count(video.width)} × ${count(video.height)}` : 'brak danych';
-    const reportedFps = video && Number.isFinite(video.frameRate) ? `${decimal(video.frameRate)} kl./s` : 'brak danych';
-    const pixels = data.lastScanPixels;
-    ui['telemetry-detail'].textContent = [
-      `Czas od pierwszej przyjętej porcji do wyniku: ${decimal(data.elapsedMs / 1000)} s (łącznie z przerwami).`,
-      `Aktywny czas kamery: ${decimal(data.cameraActiveMs / 1000)} s; uruchomienia: ${count(data.cameraStarts)}.`,
-      `Analizowane klatki kamery: ${count(data.cameraAttempts)}; obszary dekodowania: ${count(data.decodeAttempts)}; poprawne odczyty QR: ${count(data.opticalReads)}.`,
-      `QR odczytane z obrazów: ${count(data.imageReads)}; przyjęte z obrazów: ${count(data.imagePackets)}.`,
-      `Przyjęte pakiety: ${count(data.acceptedPackets)} (kamera: ${count(data.cameraPackets)}, obrazy: ${count(data.imagePackets)}).`,
-      transfer.version === 4
-        ? `Pakiety kończące zapis części: ${count(data.usefulPackets)}; pozostałe przyjęte pakiety: ${count(data.redundantPackets)}.`
-        : `Pakiety wnoszące nowe dane: ${count(data.usefulPackets)}; przyjęte bez nowych danych: ${count(data.redundantPackets)}.`,
-      transfer.version === 4
-        ? `Części dopisane w tej sesji: ${count(data.usefulUnits)}; opisy części: ${count(data.manifestPackets)}.`
-        : `Nowe porcje danych: ${count(data.usefulUnits)} / ${count(transfer.total)}; opisy pliku: ${count(data.manifestPackets)}.`,
-      `Odrzucone odczyty: ${count(data.rejectedPackets)} (inny plik: ${count(data.rejections.foreign)}, nieprawidłowy: ${count(data.rejections.invalid)}, potwierdzenie: ${count(data.rejections.feedback)}).`,
-      `Obróbka klatki — średnio: ${milliseconds(data.latencyAvgMs)}; p95${data.latencyP95Approximate ? ' w przybliżeniu' : ''}: ${milliseconds(data.latencyP95Ms)}.`,
-      `Tryb skanowania — śledzenie: ${count(data.trackedAttempts)}, szukanie: ${count(data.searchAttempts)}.`,
-      `Kamera zgłasza: ${resolution}; ${reportedFps}. To nie jest tempo odczytu kodów ani tempo nadajnika.`,
-      `Ostatni obszar dekodowania: ${pixels ? `${count(pixels.width)} × ${count(pixels.height)}` : 'brak pomiaru'}.`,
-      `Wersja aplikacji: ${data.appVersion}. Protokół: ${protocol}.`,
-      transfer.version === 4
-        ? `Rozmiar pliku: ${byteCount(transfer.size)}. Część: ${byteCount(transfer.chunkBytes)}. Zapisane części: ${count(transfer.blocksComplete)} / ${count(transfer.blockCount)}.`
-        : `Rozmiar pliku: ${byteCount(transfer.size)}. Porcja: ${byteCount(transfer.chunkBytes)}. Bloki: ${count(transfer.blocksComplete)} / ${count(transfer.blockCount)}.`,
-      transfer.version === 4
-        ? 'Wiele pakietów składa się na jedną część. Pakiety przed jej ukończeniem nadal mogą wnosić nowe dane, ale nie zwiększają jeszcze licznika trwale zapisanych części.'
-        : 'Próba bez odczytu nie oznacza zgubionego QR. Pakiet bez nowych danych może być powtórzeniem lub zależnym równaniem naprawczym.'
-    ].join('\n');
-    if (transfer.version === 4) {
-      const newlySaved = Math.max(0, (receiverSnapshot?.savedBytes || 0) - largeResumeBytes);
-      ui['telemetry-useful'].textContent = count(transfer.blocksComplete) + ' / ' + count(transfer.blockCount) + ' zapisanych części';
-      ui['telemetry-speed'].textContent = data.elapsedMs > 0 && newlySaved > 0
-        ? decimal(newlySaved * 1000 / data.elapsedMs / 1024) + ' KiB/s' : 'po zapisaniu części';
-      ui['telemetry-detail'].textContent += '\nDuży transfer: prędkość dotyczy bajtów zapisanych w tej sesji, bez części przywróconych wcześniej. Postęp bieżącej części nie jest jeszcze trwały. Przywrócono: ' + byteCount(largeResumeBytes) + '.';
-    }
-  }
-  function recordPacketTelemetry(result, delta, source) {
-    // Only numerical protocol metadata enters diagnostics. No filename, content, ID or digest.
-    const firstPacket = ui['transfer-telemetry'].hidden;
-    telemetry.recordPacket({
-      version: result.version, size: result.size, total: result.total, chunkBytes: result.chunkBytes,
-      blockCount: result.blockCount, received: result.received, blocksComplete: result.blocksComplete,
-      complete: Boolean(result.complete || result.kind === 'complete')
-    }, { delta, source, packetType: result.packetType || (result.version === 0 ? 'plain' : result.version === 1 ? 'legacy' : 'unknown') });
-    renderTelemetry(firstPacket || Boolean(result.complete || result.kind === 'complete'));
-  }
-  async function copyDiagnostics() {
-    if (!telemetry || !telemetry.snapshot().transfer || copyingDiagnostics) return;
-    const epoch = receiverEpoch;
-    const data = JSON.parse(telemetry.report());
-    if (receiverSnapshot?.version === 4) {
-      const newlySaved = Math.max(0, receiverSnapshot.savedBytes - largeResumeBytes);
-      data.averageBytesPerSecond = data.complete && data.elapsedMs > 0
-        ? Math.round(newlySaved * 1000 / data.elapsedMs * 1000) / 1000 : null;
-      data.large = { savedBytes: receiverSnapshot.savedBytes, restoredBytes: largeResumeBytes,
-        pendingBytes: receiverSnapshot.pendingBytes || 0, segmentCount: receiverSnapshot.segmentCount,
-        completedSegments: receiverSnapshot.completedSegments, measurement: 'newly-saved-bytes-in-this-session' };
-    }
-    const report = JSON.stringify(data, null, 2);
-    copyingDiagnostics = true;
-    ui['copy-diagnostics'].disabled = true;
-    message('diagnostics-message');
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error('clipboard-unavailable');
-      await navigator.clipboard.writeText(report);
-      if (epoch !== receiverEpoch) return;
-      ui['diagnostics-text'].value = '';
-      ui['diagnostics-text'].hidden = true;
-      message('diagnostics-message', 'Skopiowano lokalny raport diagnostyczny w formacie JSON.', 'success');
-    } catch {
-      if (epoch !== receiverEpoch) return;
-      const field = ui['diagnostics-text'];
-      field.value = report;
-      field.hidden = false;
-      field.readOnly = true;
-      field.focus();
-      field.select();
-      try { field.setSelectionRange(0, report.length); } catch { /* Native selection is enough on older browsers. */ }
-      message('diagnostics-message', 'Przeglądarka nie pozwoliła skopiować automatycznie. Zaznaczony raport JSON skopiuj ręcznie.', 'warning');
-    } finally {
-      if (epoch === receiverEpoch) {
-        copyingDiagnostics = false;
-        renderTelemetry(true);
-      }
-    }
-  }
   function resetCollector() {
     if (largeStorageBusy && !largeStore) {
       largeStorageEpoch++;
@@ -1599,8 +1413,9 @@
     // Restarting the calibration camera must not discard its measurements
     // because an earlier file is still available in the other receiver view.
     if (receiverView === 'calibration') return;
-    if ((receiverSnapshot && receiverSnapshot.complete) || decodedBytes || decodedFile || telemetry?.snapshot().complete) resetCollector();
-    clearDecoded();
+    // A previous download can coexist with a new, incomplete transfer. Only
+    // a verified replacement or an explicit reset releases its data.
+    if (receiverSnapshot?.complete || telemetry?.snapshot().complete) resetCollector();
     showReceiving(receiverSnapshot, true);
   }
   function receiverError(error) {
@@ -1677,7 +1492,7 @@
           prepareAcceptedFile(scanTelemetry);
           selectReceiverActivity('file');
           message('decode-message', 'Widzę dane. Czekam na powtarzany opis pliku; pozostaw kamerę skierowaną na kody.', 'success');
-          return { done: false, pending: true };
+          return { done: false, pending: result.id };
         }
         if (result.kind === 'plain') {
           if (previous && !previous.complete && previous.received > 0) {
@@ -1720,8 +1535,8 @@
         const delta = Math.max(0, result.received - (previous?.received || 0));
         receiverSnapshot = result;
         recordPacketTelemetry(result, delta, source);
-        if (delta > 0 || !previous) showReceiving(result);
-        return { done: false, progress: true, delta };
+        if (delta > 0 || !previous) showReceiving(result, !previous);
+        return { done: false, progress: true, delta, manifest: result.kind === 'manifest' ? result.id : null };
       } catch (error) {
         if (receiverView === 'calibration' && !window.WGCalibration.isFrame(payload)) return ignoredFileDuringCalibration();
         if (epoch === receiverEpoch && error.code !== 'TRANSFER_RESET') {
@@ -1746,14 +1561,14 @@
     stopCamera();
     let bytes;
     try {
-      bytes = (receiverSnapshot.version === 4 ? largeReceiver : collector).createFeedback({ suggestedRate: metrics.recommended });
+      bytes = (receiverSnapshot.version === 4 ? largeReceiver : collector).createFeedback({ suggestedRate: recommendedRate() });
       ui['feedback-panel'].hidden = false;
       drawQR(window.WGQR.encodeBytes(bytes), ui['feedback-canvas']);
       ui['resume-receiving'].hidden = Boolean(receiverSnapshot.complete);
       ui['feedback-caption'].textContent = receiverSnapshot.complete
         ? 'Odbiór pliku został sprawdzony. Na nadajniku wybierz „Zeskanuj potwierdzenie”, aby potwierdzić zakończenie.'
-        : `Na nadajniku wybierz „Zeskanuj potwierdzenie”. Kod wskaże niepełne bloki i zaproponuje ${metrics.recommended} zmian/s. Potem wznowisz odbiór.`;
-      if (receiverSnapshot.version === 4 && !receiverSnapshot.complete) ui['feedback-caption'].textContent = 'Kod wskazuje całe brakujące części. Po zeskanowaniu nadajnik rozpocznie pierwszą z nich. Zapisane części pozostają na odbiorniku; nieukończona część może zacząć się od początku.';
+        : `Na nadajniku wybierz „Zeskanuj potwierdzenie”. Kod wskaże niepełne bloki i zaproponuje ${recommendedRate()} zmian/s. Potem wznowisz odbiór.`;
+      if (receiverSnapshot.version === 4 && !receiverSnapshot.complete) ui['feedback-caption'].textContent = 'Kod wskazuje brakujące części. Nadajnik będzie kontynuował bieżącą część, jeśli nadal jej brakuje. Zmiana części lub ponowne otwarcie pliku może wyzerować jej nieukończony odbiór.';
       ui['close-feedback'].focus();
     } catch {
       message('decode-message', 'Kod zwrotny jest dostępny po odebraniu fragmentu nowej serii. Odśwież obie strony, jeśli używasz starszej wersji.', 'error');
@@ -1779,7 +1594,7 @@
     const allowed = calibrationGridAllowed();
     ui['start-calibration'].disabled = encodingBusy || calibrationActive || !allowed;
     setText(ui['calibration-duration'], allowed
-      ? `${plan}. Gęstości: 384/600 B na QR. Tempo: ${rates} Hz. Liczba profili: ${profiles} · około ${profiles * 5} s pomiaru z przerwami na zmianę ustawień. ${all ? 'Najpierw zmieść w kadrze 20 rzadkich kodów ustawienia.' : compare ? 'Najpierw ustaw kadr na sześciu nieruchomych kodach w układzie 3 × 2.' : 'Najpierw spokojnie ustaw telefon.'} Ten etap nie ma limitu czasu.`
+      ? `${plan}. Gęstości: 384/600 B na QR. Tempo: ${rates} Hz. Liczba profili: ${profiles} · około ${profiles * 5} s pomiaru z przerwami na zmianę ustawień. ${all ? 'Najpierw zmieść w kadrze 20 rzadkich kodów ustawienia.' : compare ? 'Najpierw ustaw kadr na sześciu nieruchomych kodach w układzie 3 × 2.' : 'Najpierw spokojnie ustaw kamerę.'} Ten etap nie ma limitu czasu.`
       : `Wybrano ${grid.columns} × ${grid.rows}. Kalibracja wielu kodów wymaga układu poziomego: ustaw więcej kolumn niż wierszy w polu „Układ serii”, np. 3 × 2. Możesz też wybrać porównanie układów poziomych.`);
   }
   function discardCalibrationFrames() {
@@ -1876,7 +1691,7 @@
     openExpanded();
     lockCalibration(true);
     ui['begin-calibration'].hidden = true;
-    ui['calibration-step'].textContent = '1. Ustaw telefon';
+    ui['calibration-step'].textContent = '1. Ustaw kamerę';
     ui['calibration-status'].textContent = 'Przygotowuję nieruchome, sztuczne kody do ustawienia kadru…';
     const token = sourceEpoch, trial = calibration;
     const current = () => calibrationActive && calibrationPhase === 'alignment' && calibration === trial && token === sourceEpoch && !document.hidden;
@@ -1895,7 +1710,7 @@
       ui['calibration-status'].textContent = 'Odbiornik pokaże, ile kodów widzi. Gdy odczyt jest stabilny, wybierz „Rozpocznij pomiar”. Utrzymaj tę samą odległość i rozmiar widoku przez całą próbę.';
       ui['begin-calibration'].hidden = false;
       ui['begin-calibration'].disabled = false;
-      status('Kalibracja — ustaw telefon przed pomiarem');
+      status('Kalibracja — ustaw kamerę przed pomiarem');
     } catch (error) {
       if (!current() || error.name === 'AbortError') return;
       stopCalibration(false);
@@ -2016,7 +1831,7 @@
       ? alignmentState.setup
         ? 'Kadr jest gotowy do próby. Na nadajniku rozpocznij pomiar. Zielony wskaźnik potwierdza odczyt nieruchomych kodów; szybkość sprawdzi dopiero pomiar.'
         : 'Układ jest czytelny. Pomiar tego profilu rozpocznie się automatycznie; utrzymaj urządzenia nieruchomo.'
-      : `Układ ${grid.columns} × ${grid.rows}. Zmieść wszystkie kody z białymi marginesami, ustaw ostrość i przytrzymaj telefon. Jeśli kodów nie widać, wybierz taki sam układ odbiornika.`);
+      : `Układ ${grid.columns} × ${grid.rows}. Zmieść wszystkie kody z białymi marginesami, ustaw ostrość i utrzymaj stały kadr. Jeśli kodów nie widać, wybierz taki sam układ odbiornika.`);
     if (alignmentTimer !== null) window.clearTimeout(alignmentTimer);
     alignmentTimer = window.setTimeout(paintAlignment, 300);
   }
@@ -2054,164 +1869,12 @@
   function resetCalibrationReadout() {
     pendingCalibrationPaint = null;
     calibrationObserver?.reset();
-    calibrationView?.reset();
     calibrationFromImages = false;
-    calibrationRenderedKey = '';
     resetAlignment();
     ui['calibration-panel'].hidden = true;
     ui['show-calibration-feedback'].hidden = true;
-    ui['calibration-results'].replaceChildren();
     ui['calibration-progress'].value = 0;
-    renderCalibrationDashboard(null, false);
-  }
-  function calibrationCellLabel(cell, fromImages) {
-    if (cell.state === 'passed') return fromImages ? '✓ Komplet' : '✓ Przeszło';
-    if (cell.state === 'failed') return '× Nie przeszło';
-    if (cell.state === 'running') return '● Pomiar';
-    return cell.active ? '… Ustawienie' : '— Czeka';
-  }
-  function renderCalibrationDashboard(state, fromImages) {
-    const model = calibrationView?.compute(state, { fromImages });
-    if (!model) {
-      calibrationMapKey = '';
-      calibrationMapCells.clear();
-      ui['calibration-map'].replaceChildren();
-      setText(ui['calibration-view-status'], 'Czekam na kody kalibracyjne nadajnika.');
-      for (const name of ['grid', 'rate', 'density']) setText(ui['calibration-current-' + name], '—');
-      for (const name of ['passed', 'failed', 'pending', 'running']) setText(ui['calibration-count-' + name], '0');
-      setText(ui['calibration-current-detail'], 'Na nadajniku wybierz „Kalibracja”. Tutaj uruchom kamerę i pokaż jej próbne kody. Plik nie jest potrzebny.');
-      setText(ui['calibration-map-help'], 'Mapa pojawi się po odczytaniu planu próby. Szare pola będą czekać na pomiar; przed odebraniem kodów nie ma jeszcze wyników.');
-      return null;
-    }
-    if (calibrationMapKey !== model.key) {
-      calibrationMapKey = model.key;
-      calibrationMapCells.clear();
-      ui['calibration-map'].replaceChildren();
-      for (const group of model.groups) {
-        const region = document.createElement('div');
-        region.className = 'calibration-map-scroll';
-        region.tabIndex = 0;
-        region.setAttribute('role', 'region');
-        region.setAttribute('aria-label', `Wyniki dla gęstości ${group.modules} × ${group.modules} modułów, ${group.chunkBytes} B danych`);
-        const table = document.createElement('table'); table.className = 'calibration-map-table';
-        const caption = document.createElement('caption');
-        caption.textContent = `${group.modules} × ${group.modules} modułów · ${group.chunkBytes} B danych na QR`;
-        table.appendChild(caption);
-        const head = document.createElement('thead');
-        const headings = document.createElement('tr');
-        const axis = document.createElement('th'); axis.setAttribute('scope', 'col'); axis.textContent = 'QR: X × Y';
-        headings.appendChild(axis);
-        for (const fps of group.frequencies) {
-          const heading = document.createElement('th'); heading.setAttribute('scope', 'col'); heading.textContent = `${fps} Hz`;
-          headings.appendChild(heading);
-        }
-        head.appendChild(headings); table.appendChild(head);
-        const body = document.createElement('tbody');
-        for (const layout of group.layouts) {
-          const row = document.createElement('tr');
-          const heading = document.createElement('th'); heading.setAttribute('scope', 'row');
-          heading.textContent = `${layout.grid.columns} × ${layout.grid.rows}`;
-          row.appendChild(heading);
-          for (const cell of layout.cells) {
-            const element = document.createElement('td');
-            element.dataset.profileIndex = String(cell.index);
-            element.dataset.columns = String(cell.grid.columns);
-            element.dataset.rows = String(cell.grid.rows);
-            element.dataset.fps = String(cell.fps);
-            element.dataset.chunkBytes = String(cell.chunkBytes);
-            element.dataset.modules = String(cell.modules);
-            const content = document.createElement('span'); content.className = 'calibration-map-cell';
-            const value = document.createElement('strong'); value.className = 'calibration-map-value';
-            const detail = document.createElement('span'); detail.className = 'calibration-map-label';
-            content.appendChild(value); content.appendChild(detail); element.appendChild(content); row.appendChild(element);
-            calibrationMapCells.set(cell.index, { element, value, detail });
-          }
-          body.appendChild(row);
-        }
-        table.appendChild(body); region.appendChild(table); ui['calibration-map'].appendChild(region);
-      }
-    }
-    for (const group of model.groups) for (const layout of group.layouts) for (const cell of layout.cells) {
-      const entry = calibrationMapCells.get(cell.index);
-      if (!entry) continue;
-      const label = calibrationCellLabel(cell, fromImages);
-      const detail = cell.state === 'pending' ? cell.active ? 'Przed pomiarem' : 'Nieprzetestowane'
-        : `${cell.received}/${cell.expected}${cell.state === 'failed' ? ` · braki: ${cell.missing}` : ' paczek'}`;
-      if (entry.element.dataset.state !== cell.state) entry.element.dataset.state = cell.state;
-      const active = String(cell.active), best = String(!fromImages && state.best?.index === cell.index);
-      if (entry.element.dataset.active !== active) entry.element.dataset.active = active;
-      if (entry.element.dataset.best !== best) entry.element.dataset.best = best;
-      setText(entry.value, label); setText(entry.detail, detail);
-      const description = `${cell.grid.columns} × ${cell.grid.rows} QR, ${cell.fps} Hz, ${cell.modules} × ${cell.modules} modułów: ${label}. ${detail}.`;
-      if (entry.element.getAttribute('aria-label') !== description) entry.element.setAttribute('aria-label', description);
-    }
-    for (const name of ['passed', 'failed', 'pending', 'running']) {
-      setText(ui['calibration-count-' + name], String(model.counts[name]));
-    }
-    const current = model.current;
-    setText(ui['calibration-current-grid'], current ? `${current.grid.columns} × ${current.grid.rows} QR` : '—');
-    setText(ui['calibration-current-rate'], current ? `${current.fps} Hz` : '—');
-    setText(ui['calibration-current-density'], current ? `${current.modules} × ${current.modules} modułów` : '—');
-    const phaseText = model.ended ? 'Kalibracja zakończona — sprawdź mapę wyników.'
-      : model.phase === 'setup' ? 'Ustaw telefon. Pomiar rozpoczynasz na nadajniku.'
-      : model.phase === 'settling' ? 'Zmiana ustawień — za chwilę pomiar kolejnej kombinacji.'
-      : `Pomiar kombinacji ${current.index + 1}/${model.totalProfiles}.`;
-    setText(ui['calibration-view-status'], fromImages ? `Odczyt z obrazów — bez pomiaru szybkości kamery. ${phaseText}` : phaseText);
-    const counts = current && model.phase !== 'setup' && model.phase !== 'settling'
-      ? `${current.received}/${current.expected} paczek · ${current.coverage.toLocaleString('pl-PL', { maximumFractionDigits: 1 })}% · ${model.ended ? 'braki' : 'jeszcze do odebrania'}: ${current.missing}. ` : '';
-    setText(ui['calibration-current-detail'], current?.headerOnly
-      ? `Rzadkie kody ustawienia kadru zawierają ${current.payloadBytes} B opisu próby. Pomiar tego profilu użyje ${current.plannedModules} × ${current.plannedModules} modułów i ${current.plannedChunkBytes} B danych na kod. Pomiar jeszcze się nie rozpoczął.`
-      : current ? `${counts}${current.chunkBytes} B danych w kodzie. ${model.phase === 'setup' || model.phase === 'settling' ? 'Nieruchome kody służą do ustawienia kadru i nie liczą się do wyniku.'
-        : model.ended ? 'Powyżej widać ostatnią mierzoną kombinację.' : 'Zielony wynik wymaga kompletu paczek z całych 4 sekund próby.'}` : '');
-    setText(ui['calibration-map-help'], fromImages
-      ? 'Odczyt z obrazów sprawdza tylko kompletność paczek. Zielony „Komplet” nie potwierdza odbioru z podaną częstotliwością. Wykonaj nową próbę kamerą, aby dobrać szybkość.'
-      : `X to liczba kodów poziomo, Y — pionowo. Hz oznacza zmianę całego układu na sekundę. Moduł to mały kwadrat wewnątrz QR; jego rozmiar w pikselach zależy od ekranu. ${state.landscapeOnly
-        ? state.allLayouts ? state.version >= 6
-          ? 'Próba obejmuje jeden QR oraz 10 układów poziomych do 5 × 4. Dla wielu kodów liczba kolumn jest większa od liczby wierszy.'
-          : 'Próba obejmuje jeden QR oraz 9 układów poziomych do 5 × 3. Dla wielu kodów liczba kolumn jest większa od liczby wierszy.'
-          : state.compareLayouts ? 'Szybkie porównanie obejmuje 1 × 1, 2 × 1, 3 × 1 i 3 × 2.' : 'Próba obejmuje wybrany układ poziomy albo jeden QR.'
-        : state.allLayouts ? 'To poprzedni plan obejmujący wszystkie 15 siatek. Nowa kalibracja nadajnika sprawdza wyłącznie jeden QR i układy poziome.'
-          : state.compareLayouts ? 'To poprzedni plan porównujący 1 × 1, 2 × 1, 1 × 2 i 2 × 2. Nowa kalibracja nadajnika sprawdza układy poziome.'
-            : 'Próba obejmuje tylko układ wybrany na nadajniku.'}`);
-    return model;
-  }
-  function renderCalibrationResults(state, fromImages) {
-    const model = renderCalibrationDashboard(state, fromImages);
-    const closed = model.groups.flatMap(group => group.layouts.flatMap(layout => layout.cells)).filter(cell => cell.closed);
-    const key = `${model.key}:${model.phase}:${state.ended}:${fromImages}:${closed.map(cell => `${cell.index}:${cell.received}`).join(',')}`;
-    if (calibrationRenderedKey === key) return;
-    calibrationRenderedKey = key;
-    const legacy = state.version < 3;
-    ui['calibration-results'].replaceChildren();
-    const completed = new Map(closed.map(cell => [cell.index, cell]));
-    const show = state.results.filter(result => completed.has(result.index));
-    for (const result of show) {
-      const row = document.createElement('li');
-      row.dataset.quality = completed.get(result.index).state === 'passed' ? 'good' : 'failed';
-      row.dataset.best = String(!fromImages && state.best?.index === result.index);
-      const grid = result.grid || { columns: state.lanes, rows: 1 };
-      const title = document.createElement('strong');
-      title.className = 'calibration-result-profile';
-      title.textContent = `${grid.columns} × ${grid.rows} QR · ${result.fps} zmian/s · ${result.chunkBytes} B`;
-      const detail = document.createElement('span'); detail.className = 'calibration-result-value';
-      detail.textContent = legacy ? `${result.samples} odczytów${fromImages ? '' : ` · ${Math.round(result.bytesPerSecond)} B/s`}`
-        : `${result.received}/${result.expected} paczek · ${result.coverage.toLocaleString('pl-PL', { maximumFractionDigits: 1 })}% · braki: ${result.missing}${fromImages ? '' : ` · ${Math.round(result.bytesPerSecond).toLocaleString('pl-PL')} B/s`}`;
-      row.appendChild(title); row.appendChild(detail);
-      if (!legacy) {
-        const windows = document.createElement('ul'); windows.className = 'calibration-result-windows';
-        for (const sample of result.perSecond) {
-          const item = document.createElement('li');
-          item.textContent = `${sample.index + 1}. s: ${sample.received}/${sample.expected}${fromImages ? '' : ` · ${Math.round(sample.bytesPerSecond)} B/s`}`;
-          windows.appendChild(item);
-        }
-        row.appendChild(windows);
-      }
-      ui['calibration-results'].appendChild(row);
-    }
-    ui['calibration-coverage'].textContent = fromImages
-      ? 'Kody wczytano z obrazów. To sprawdza kompletność paczek; do dobrania szybkości wykonaj nową próbę kamerą.'
-      : legacy ? 'To starszy format próby. Odśwież oba urządzenia, aby mierzyć luki i porównywać siatki.'
-      : `Profile z odczytem: ${state.measuredProfiles}/${state.totalProfiles}. Okna 1–4 odpowiadają sekundom nadawania. Braki obejmują całą drogę: przygotowanie, wyświetlenie i odczyt. Duplikaty nie zwiększają wyniku.`;
+    dashboard.reset();
   }
   let calibrationFromImages = false;
   function receiveCalibration(bytes, source = 'camera', deferPaint = false) {
@@ -2225,7 +1888,7 @@
     if (newSession) {
       if (previous) { calibrationObserver.reset(); resetAlignment(); }
       calibrationFromImages = false;
-      calibrationRenderedKey = '';
+      dashboard.invalidate();
       if (source === 'camera' && cameraRequestedGrid) calibrationCaptureGrid = { ...cameraRequestedGrid };
     }
     if (receiverSnapshot) {
@@ -2266,7 +1929,7 @@
       : `Najlepszy ${state.version >= 3 ? 'profil bez luk' : 'wynik próby'}: ${bestGrid.columns} × ${bestGrid.rows} QR, ${best.chunkBytes} B, ${best.fps} zmian/s — ${Math.round(best.bytesPerSecond).toLocaleString('pl-PL')} B/s.`
       : state.ended ? 'Żaden profil nie przeszedł próby bez luk. Popraw kadr, zmniejsz siatkę lub wybierz czytelniejsze kody i powtórz kalibrację.' : 'Zbieram numerowane paczki. Po zakończeniu pokażę kompletność i luki dla każdego profilu.';
     ui['show-calibration-feedback'].hidden = !state.ended || !best || calibrationFromImages;
-    renderCalibrationResults(state, calibrationFromImages);
+    dashboard.render(state, calibrationFromImages);
     message('decode-message', state.ended ? best && !calibrationFromImages ? 'Możesz przekazać wynik nadajnikowi kodem QR.' : 'Sprawdź wyniki i powtórz próbę po poprawieniu ustawienia urządzeń.'
       : 'Kalibracja używa sztucznych danych; plik nie jest jeszcze przesyłany.', state.ended && !best ? 'warning' : 'success');
   }
@@ -2373,7 +2036,14 @@
           message('feedback-message', 'Odbiornik potwierdził zapis i sprawdzenie całego dużego pliku.', 'success');
           status('Duży transfer zakończony');
         } else if (largeMissingSegments.length) {
-          await loadLargeSegment(largeMissingSegments[0]);
+          // Reloading even the same segment assigns a new inner session ID
+          // and would silently discard the receiver's unfinished equations.
+          if (!largeMissingSegments.includes(transfer.segmentIndex)) {
+            await loadLargeSegment(largeMissingSegments[0]);
+          } else if (transmissionPhase === 'waiting' || transmissionPhase === 'confirmed') {
+            for (const id of ['large-segment', 'large-previous', 'large-next']) ui[id].disabled = false;
+            showFrame(0, true);
+          }
           if (epoch === sourceEpoch && sender === largeSender) message('feedback-message', 'Pozostało ' + largeMissingSegments.length
             + ' części. Wznów odbiór i odtwarzanie; zapisane części będą pomijane.', 'success');
         } else {
@@ -2480,8 +2150,7 @@
     return window.WGQR.decodePixels(pixels.data, pixels.width, pixels.height);
   }
   const breathe = () => new Promise((resolve) => window.setTimeout(resolve, 0));
-  async function scanImage(file, current, multiple = false) {
-    const isCurrent = typeof current === 'function' ? current : () => current === decodeEpoch && mode === 'decode';
+  async function scanImage(file, isCurrent, grid = null) {
     if (!file.size || file.size > MAX_IMAGE_BYTES) {
       throw new Error('image-size');
     }
@@ -2496,8 +2165,7 @@
       const height = image.naturalHeight;
       if (!width || !height || width * height > 50000000 || Math.max(width, height) > 20000) throw new Error('image-too-large');
       const plans = [[0, 0, width, height, 1600]];
-      if (multiple) {
-        const grid = selectedGrid(true);
+      if (grid) {
         if (grid.lanes > 1) {
           const layouts = [[grid.columns, grid.rows]];
           if (grid.columns !== grid.rows) layouts.push([grid.rows, grid.columns]);
@@ -2526,9 +2194,9 @@
         if (!isCurrent()) return;
         const result = decodeRegion(image, ...plan);
         if (result && result.bytes && result.bytes.length) {
-          if (!multiple) return result;
+          if (!grid) return result;
           if (!results.some(known => known.bytes.length === result.bytes.length && known.bytes.every((value, index) => value === result.bytes[index]))) results.push(result);
-          if (results.length >= Math.max(2, selectedGrid(true).lanes)) break;
+          if (results.length >= Math.max(2, grid.lanes)) break;
         }
       }
       return results.length ? { ...results[0], results } : null;
@@ -2539,48 +2207,31 @@
   }
   async function decodeImages(selectedFiles) {
     const files = Array.from(selectedFiles);
+    ui['image-input'].value = '';
     const token = ++decodeEpoch;
     cancelImageRead();
     stopCamera();
-    prepareReceiver();
     message('decode-message');
     if (!files.length) return;
     decodeBusy(true);
     status('Odczytywanie obrazów QR…');
-    let unreadable = 0;
-    let found = 0;
-    let rejected = 0;
-    let lastImageError = '';
+    const current = () => token === decodeEpoch && mode === 'decode';
+    const grid = selectedGrid(true);
+    let prepared = false;
     try {
-      for (let index = 0; index < files.length; index += 1) {
-        if (token !== decodeEpoch || mode !== 'decode') return;
-        if (decodedBytes || (receiverSnapshot && receiverSnapshot.complete)) return;
-        message('decode-message', `Odczytywanie obrazu ${index + 1} z ${files.length}…`);
-        let result;
-        try { result = await scanImage(files[index], token, true); }
-        catch (error) { lastImageError = error.message; unreadable += 1; continue; }
-        if (token !== decodeEpoch || mode !== 'decode') return;
-        if (!result) { unreadable += 1; continue; }
-        found += 1;
-        const current = () => token === decodeEpoch && mode === 'decode';
-        const pending = [];
-        for (const decoded of result.results || [result]) {
-          if (!current()) return;
-          const outcome = await receiveBytes(decoded.bytes, current, 'image');
-          if (outcome.done) return;
-          if (outcome.pending) pending.push(decoded);
-          if (outcome.error || outcome.foreign || outcome.blocked) rejected += 1;
-        }
-        // A pair can be encountered data-first; retry only after its manifest arrived.
-        if (receiverSnapshot) for (const decoded of pending) {
-          if (!current()) return;
-          const outcome = await receiveBytes(decoded.bytes, current, 'image');
-          if (outcome.done) return;
-          if (outcome.error || outcome.foreign || outcome.blocked) rejected += 1;
-        }
-      }
-      if (token !== decodeEpoch || mode !== 'decode') return;
-      showReceiving();
+      const summary = await window.WGReception.importImages(files, {
+        current,
+        scan: file => scanImage(file, current, grid),
+        receive: bytes => {
+          if (!prepared) { prepareReceiver(); prepared = true; }
+          return receiveBytes(bytes, current, 'image');
+        },
+        onProgress: (index, retry) => message('decode-message',
+          `${retry ? 'Ponowny odczyt' : 'Odczytywanie'} obrazu ${index + 1} z ${files.length}…`)
+      });
+      if (!current() || !summary) return;
+      const { found, unreadable, rejected, lastImageError, waiting } = summary;
+      showReceiving(receiverSnapshot, true);
       if (!found) {
         const text = lastImageError === 'image-size'
           ? 'Wybierz niepuste obrazy PNG, JPG lub WebP, każdy do 20 MB.'
@@ -2589,6 +2240,9 @@
             : 'Nie znaleziono czytelnego QR. Wybierz PNG, JPG lub WebP z całym kodem i białą ramką.';
         message('decode-message', text, 'error');
         status('Nie znaleziono QR w obrazach');
+      } else if (waiting && !receiverSnapshot) {
+        message('decode-message', 'Brakuje opisu pliku. Zaznacz razem obrazy fragmentów i kod z opisem albo uruchom kamerę.', 'warning');
+        status('Brakuje opisu pliku');
       } else if (!rejected && receiverSnapshot) {
         message('decode-message', `Odczytano obrazy. ${unreadable ? `Nie udało się odczytać ${unreadable}. ` : ''}Dodaj brakujące fragmenty lub włącz kamerę.`, unreadable ? 'warning' : 'success');
       }
@@ -2599,112 +2253,6 @@
       }
     }
   }
-  function cameraError(error) {
-    if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
-      return 'Brak zgody na kamerę. Zezwól na dostęp w ustawieniach przeglądarki lub wczytaj obraz QR.';
-    }
-    if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
-      return 'Nie znaleziono kamery. Wczytaj zdjęcie lub zrzut ekranu z QR.';
-    }
-    if (error.name === 'NotReadableError') return 'Kamera jest zajęta lub niedostępna. Zamknij inną aplikację używającą kamery albo wczytaj obraz.';
-    return 'Nie udało się uruchomić kamery. Spróbuj w Safari lub Chrome albo wczytaj obraz QR.';
-  }
-  function startVideoLoop(video, isCurrent, processFrame, onError) {
-    let videoRequest = null, animationRequest = null, retryTimer = null;
-    let cancelled = false, scanning = false, pendingFrame = null, lastFrame = null, lastPoll = 0;
-    const active = () => !cancelled && isCurrent() && !document.hidden;
-    const cancel = () => {
-      cancelled = true;
-      pendingFrame = null;
-      if (videoRequest !== null && typeof video.cancelVideoFrameCallback === 'function') video.cancelVideoFrameCallback(videoRequest);
-      if (animationRequest !== null && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(animationRequest);
-      if (retryTimer !== null) window.clearTimeout(retryTimer);
-      videoRequest = animationRequest = retryTimer = null;
-    };
-    const frameKey = (metadata) => {
-      if (metadata && Number.isFinite(metadata.presentedFrames)) return `frame:${metadata.presentedFrames}`;
-      if (metadata && Number.isFinite(metadata.mediaTime)) return `time:${metadata.mediaTime}`;
-      if (typeof video.getVideoPlaybackQuality === 'function') {
-        const count = video.getVideoPlaybackQuality().totalVideoFrames;
-        if (Number.isFinite(count) && count > 0) return `frame:${count}`;
-      }
-      return Number.isFinite(video.currentTime) ? `time:${video.currentTime}` : null;
-    };
-    async function drain() {
-      if (!active() || scanning || !pendingFrame) return;
-      const frame = pendingFrame;
-      pendingFrame = null;
-      scanning = true;
-      try {
-        if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
-          if (frame.key !== null && frame.key === lastFrame) return;
-          lastFrame = frame.key;
-          if (await processFrame()) cancel();
-        }
-      } catch (error) {
-        if (active()) onError(error);
-        cancel();
-      } finally {
-        scanning = false;
-        // Keep only the newest observed frame. A completed decode can start
-        // immediately, without waiting for one more camera-frame interval.
-        if (active() && pendingFrame) void drain();
-      }
-    }
-    function offer(metadata) {
-      if (!active()) return;
-      lastPoll = window.performance.now();
-      const key = frameKey(metadata);
-      if (key !== null && (key === lastFrame || key === pendingFrame?.key)) return;
-      pendingFrame = { key };
-      return drain();
-    }
-    function schedule() {
-      if (!active() || videoRequest !== null || animationRequest !== null || retryTimer !== null) return;
-      if (typeof video.requestVideoFrameCallback === 'function') {
-        videoRequest = video.requestVideoFrameCallback((_now, metadata) => {
-          videoRequest = null;
-          schedule();
-          return offer(metadata);
-        });
-      } else {
-        retryTimer = window.setTimeout(() => {
-          retryTimer = null;
-          if (!active()) return;
-          if (typeof window.requestAnimationFrame === 'function') {
-            animationRequest = window.requestAnimationFrame(() => {
-              animationRequest = null;
-              lastPoll = window.performance.now();
-              schedule();
-              return offer();
-            });
-          } else {
-            lastPoll = window.performance.now();
-            schedule();
-            return offer();
-          }
-        }, Math.max(1, 34 - (window.performance.now() - lastPoll)));
-      }
-    }
-    schedule();
-    return cancel;
-  }
-  function sizeVideoPreview(video, stage, container, stream) {
-    if (!stream || video.srcObject !== stream || container.hidden) return null;
-    const width = Number(video.videoWidth), height = Number(video.videoHeight);
-    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
-    // The displayed frame can rotate independently of the requested constraints
-    // and of track.getSettings(). Keep video and its guide in one exact viewport.
-    const parentWidth = Number(container.clientWidth);
-    const viewportHeight = Number(window.visualViewport?.height || window.innerHeight || 800);
-    if (Number.isFinite(parentWidth) && parentWidth > 0 && Number.isFinite(viewportHeight) && viewportHeight > 0) {
-      const maxHeight = Math.min(640, Math.max(160, viewportHeight * 0.72));
-      const previewWidth = Math.min(parentWidth, maxHeight * width / height);
-      stage.style.width = previewWidth + 'px';
-      stage.style.height = previewWidth * height / width + 'px';
-    }
-    return { width, height };
-  }
   function syncCameraPreview() {
     const size = sizeVideoPreview(ui['camera-video'], ui['camera-stage'], ui['camera-box'], cameraStream);
     if (!size) return;
@@ -2712,36 +2260,20 @@
     try { capture = cameraStream.getVideoTracks()[0]?.getSettings?.() || {}; } catch { /* Optional camera metadata. */ }
     const fps = Number.isFinite(capture.frameRate) && capture.frameRate > 0
       ? ' Kamera zgłasza ' + Math.round(capture.frameRate) + ' kl./s.' : '';
-    setText(ui['scan-help'], 'Pokaż cały układ kodów z białymi marginesami. Obrót telefonu nie zmienia układu wybranego na nadajniku.'
+    setText(ui['scan-help'], 'Pokaż cały układ kodów z białymi marginesami. Skieruj kamerę na wprost drugiego ekranu.'
       + ' Obraz kamery: ' + size.width + ' × ' + size.height + '.' + fps);
   }
   function syncFeedbackPreview() {
     sizeVideoPreview(ui['feedback-video'], ui['feedback-camera-stage'], ui['feedback-scan-panel'], feedbackStream);
   }
-  function observePreview(container, refresh) {
-    if (typeof window.ResizeObserver !== 'function') return null;
-    const observer = new window.ResizeObserver(refresh);
-    observer.observe(container);
-    return observer;
-  }
-  async function requestCamera(lanes = 1) {
-    const profile = ui['camera-profile'].value;
-    const grid = typeof lanes === 'number' ? { columns: lanes, rows: 1 } : lanes;
-    const wide = profile === 'wide' || (profile !== 'classic' && grid.columns > grid.rows);
-    const video = { facingMode: { ideal: 'environment' },
-      width: { ideal: wide ? 1920 : 1280 }, height: { ideal: wide ? 1080 : 960 },
-      aspectRatio: { ideal: wide ? 16 / 9 : 4 / 3 }, frameRate: { ideal: 30 } };
-    try { return await navigator.mediaDevices.getUserMedia({ video, audio: false }); }
-    catch (error) {
-      if (error.name !== 'OverconstrainedError') throw error;
-      return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-    }
-  }
   function scannerOptions(lanes = 1, grid = null) {
     return { decode: window.WGQR.decodePixels, lanes, ...(grid ? { columns: grid.columns, rows: grid.rows } : {}), workerUrl: './assets/qr-decoder-worker.js?v=5' };
   }
   async function scanCamera(scanner, video) {
-    return typeof scanner.scanAsync === 'function' ? scanner.scanAsync(video) : scanner.scan(video);
+    const discoverGrid = scanner === cameraScanner && (receiverView === 'calibration'
+      || (!receiverViewChosen && !receiverSnapshot) || selectedGrid(true).lanes > 1);
+    return typeof scanner.scanAsync === 'function'
+      ? scanner.scanAsync(video, { discoverGrid }) : scanner.scan(video, { discoverGrid });
   }
   async function startFeedbackCamera() {
     if (!canReceiveFeedback()) return;
@@ -2764,7 +2296,7 @@
     }
     let stream;
     try {
-      stream = await requestCamera(1);
+      stream = await requestCamera(1, ui['camera-profile'].value);
       if (!valid() || document.hidden) { stream.getTracks().forEach((track) => track.stop()); return; }
       feedbackStream = stream;
       const video = ui['feedback-video'];
@@ -2800,8 +2332,6 @@
     stopFeedbackCamera();
     hideFeedback();
     stopCamera();
-    prepareReceiver();
-    resetMetrics();
     message('decode-message');
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       message('decode-message', 'Kamera wymaga strony HTTPS i obsługiwanej przeglądarki. Możesz nadal wczytać obraz QR.', 'error');
@@ -2816,7 +2346,7 @@
     let stream;
     try {
       const requestGrid = calibrationCaptureGrid || selectedGrid(true);
-      stream = await requestCamera(requestGrid);
+      stream = await requestCamera(requestGrid, ui['camera-profile'].value);
       if (token !== cameraEpoch || mode !== 'decode' || document.hidden) {
         stream.getTracks().forEach((track) => track.stop());
         return;
@@ -2829,6 +2359,8 @@
       ui['camera-video'].srcObject = stream;
       await ui['camera-video'].play();
       if (token !== cameraEpoch) return;
+      prepareReceiver();
+      resetMetrics();
       ui['choose-image'].disabled = false;
       cameraPreviewObserver = observePreview(ui['camera-box'], syncCameraPreview);
       syncCameraPreview();
@@ -2915,7 +2447,7 @@
       const files = event.dataTransfer.files;
       if (files.length === 0 || (!multiple && files.length !== 1)) {
         if (errorTarget === 'encode-message') { sourceEpoch += 1; clearSource(); encodeBusy(false); }
-        else { decodeEpoch += 1; cancelImageRead(); stopCamera(); clearDecoded(); }
+        else { decodeEpoch += 1; cancelImageRead(); stopCamera(); }
         message(errorTarget, 'Przeciągnij jeden plik naraz.', 'error');
         return;
       }
@@ -2923,16 +2455,26 @@
     });
   }
 
-  if (!window.WGQR || !window.WGTransfer || !window.WGResilient || !window.WGCamera || !window.WGTelemetry || !window.WGZip || !window.WGPlayback || !window.WGCalibration || !window.WGCalibrationView || !window.WGRender || !window.WGEncoder || !window.WGLarge || !window.WGLargeStore || !scanContext) {
+  if (!window.WGQR || !window.WGTransfer || !window.WGResilient || !window.WGCamera || !window.WGTelemetry || !window.WGZip || !window.WGPlayback || !window.WGCalibration || !window.WGCalibrationView || !window.WGRender || !window.WGEncoder || !window.WGLarge || !window.WGLargeStore
+    || !window.WGDashboard || !window.WGDiagnostics || !window.WGVideo || !window.WGSamples || !window.WGReception || !scanContext) {
     message('encode-message', 'Nie udało się wczytać narzędzia. Odśwież stronę.', 'error');
     ui['choose-file'].disabled = ui['choose-image'].disabled = ui['sample-file'].disabled = ui['series-sample'].disabled = ui['speed-sample'].disabled = ui['large-sample'].disabled = ui['zip-sample'].disabled = ui['start-camera'].disabled = true;
     return;
   }
   matrixEncoder = window.WGEncoder.create({ encode: window.WGQR.encodeBytes, workerUrl: './assets/qr-encoder-worker.js?v=4' });
+  decodedOutput = window.WGReception.createOutput({ ui, cleanName, byteCount, fileKind, preview, downloadBlob, status });
   collector = window.WGResilient.createCollector();
   calibrationObserver = window.WGCalibration.createObserver();
-  calibrationView = window.WGCalibrationView.create({ encodeBytes: window.WGQR.encodeBytes });
+  const dashboard = window.WGDashboard.create({ ui, setText,
+    calibrationView: window.WGCalibrationView.create({ encodeBytes: window.WGQR.encodeBytes }) });
   telemetry = window.WGTelemetry.create({ now: () => window.performance.now(), appVersion: document.documentElement?.dataset.appVersion || 'nieznana' });
+  const { cameraError, startVideoLoop, sizeVideoPreview, observePreview, requestCamera } = window.WGVideo;
+  const { resetMetrics, recordScan, resetTelemetry, startCameraTelemetry, renderTelemetry,
+    recordPacketTelemetry, copyDiagnostics, recommendedRate } = window.WGDiagnostics.create({
+    ui, telemetry, message, byteCount,
+    state: () => ({ receiverSnapshot, receiverEpoch, cameraStream, largeResumeBytes })
+  });
+  window.WGSamples.bind({ ui, selectFiles, encodeFile, encodeLargeFile });
   ui['encode-tab'].addEventListener('click', () => selectMode('encode'));
   ui['decode-tab'].addEventListener('click', () => selectMode('decode'));
   ui['receiver-view-file'].addEventListener('click', () => selectReceiverView('file', true));
@@ -2953,8 +2495,8 @@
   ui['large-delete-cancel'].addEventListener('click', () => { ui['large-delete-question'].hidden = true; ui['large-delete'].focus(); });
   ui['large-delete-confirm'].addEventListener('click', deleteLargeStorage);
   ui['large-segment'].addEventListener('change', () => { void loadLargeSegment(Number(ui['large-segment'].value)); });
-  ui['large-previous'].addEventListener('click', () => { const next = nextLargeSegment(-1); if (next !== null) void loadLargeSegment(next); });
-  ui['large-next'].addEventListener('click', () => { const next = nextLargeSegment(); if (next !== null) void loadLargeSegment(next); });
+  ui['large-previous'].addEventListener('click', () => { const next = nextLargeSegment(-1); if (next !== null && next !== largeSegmentIndex) void loadLargeSegment(next); });
+  ui['large-next'].addEventListener('click', () => { const next = nextLargeSegment(); if (next !== null && next !== largeSegmentIndex) void loadLargeSegment(next); });
   ui['large-repair'].addEventListener('change', updateTransferEstimate);
   ui['choose-file'].addEventListener('click', () => ui['file-input'].click());
   ui['choose-image'].addEventListener('click', () => ui['image-input'].click());
@@ -3048,7 +2590,11 @@
   ui['camera-profile'].addEventListener('change', () => { resetCalibrationForCameraChange(); if (cameraStream) startCamera(); });
   ui['animation-toggle'].addEventListener('click', () => animationPlaying ? pauseAnimation() : startAnimation());
   ui['previous-frame'].addEventListener('click', () => { if (series) manualFrame((frameIndex - 1 + series.total) % series.total); });
-  ui['next-frame'].addEventListener('click', () => { if (series) manualFrame((frameIndex + 1) % series.total); });
+  ui['next-frame'].addEventListener('click', () => {
+    if (!series) return;
+    const descriptionOnly = lastDisplayFrames.length === 1 && lastDisplayFrames[0].kind === 'manifest';
+    manualFrame(descriptionOnly ? presentedCheckpoint.nextSource : (frameIndex + 1) % series.total);
+  });
   ui['frame-slider'].addEventListener('input', () => manualFrame(Number(ui['frame-slider'].value) - 1));
   ui['frame-rate'].addEventListener('change', () => {
     updateTransferEstimate();
@@ -3069,51 +2615,6 @@
   // Dropping outside either target must not navigate away and expose the file.
   window.addEventListener('dragover', (event) => event.preventDefault());
   window.addEventListener('drop', (event) => event.preventDefault());
-  ui['sample-file'].addEventListener('click', () => {
-    const sample = '# PRZYKLAD DEMONSTRACYJNY — nie jest aktywnym VPN\n[Interface]\nPrivateKey = DEMO_NIEPRAWIDLOWY_KLUCZ\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = DEMO_NIEPRAWIDLOWY_KLUCZ\nEndpoint = vpn.example.com:51820\nAllowedIPs = 0.0.0.0/0, ::/0\n';
-    ui['transfer-mode'].value = 'auto';
-    encodeFile(new File([sample], 'przyklad-demo.conf', { type: 'text/plain' }));
-  });
-  ui['series-sample'].addEventListener('click', () => {
-    const heading = '# DEMO SERII QR - dane testowe, bez kluczy i hasel.\n';
-    const contents = (heading + 'Przykladowy plik do transferu przez piec kodow QR.\n'.repeat(70)).slice(0, 1920);
-    ui['transfer-mode'].value = 'series';
-    ui['qr-density'].value = '384';
-    selectFiles([new File([contents], 'przyklad-serii-demo.txt', { type: 'text/plain' })]);
-  });
-  ui['speed-sample'].addEventListener('click', () => {
-    const bytes = new Uint8Array(100 * 1024);
-    let seed = 0x71525432;
-    for (let index = 0; index < bytes.length; index++) {
-      seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-      bytes[index] = seed & 255;
-    }
-    const file = new File([bytes], 'test-transferu-100KiB.bin', { type: 'application/octet-stream' });
-    bytes.fill(0);
-    ui['transfer-mode'].value = 'series';
-    selectFiles([file]);
-  });
-  ui['large-sample'].addEventListener('click', () => {
-    const bytes = new Uint8Array(4 * 1024 * 1024);
-    let seed = 0x4c524734;
-    for (let index = 0; index < bytes.length; index++) {
-      seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; bytes[index] = seed & 255;
-    }
-    const file = new File([bytes], 'test-duzego-transferu-4MiB.bin', { type: 'application/octet-stream' });
-    bytes.fill(0);
-    ui['transfer-mode'].value = 'large';
-    void encodeLargeFile(file);
-  });
-  ui['zip-sample'].addEventListener('click', () => {
-    const configuration = '# DEMO ZIP - ten plik nie tworzy aktywnego VPN.\n[Interface]\nPrivateKey = DEMO_NIEPRAWIDLOWY_KLUCZ\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = DEMO_NIEPRAWIDLOWY_KLUCZ\nEndpoint = vpn.example.com:51820\nAllowedIPs = 0.0.0.0/0\n';
-    const note = 'To sa nieszkodliwe pliki demonstracyjne. Archiwum powstaje lokalnie w przegladarce.\nPo odebraniu kompletnej serii QR pobierz pliki.zip i rozpakuj je na swoim urzadzeniu.\nKonfiguracja demo zawiera niewazne klucze. Nie wpisuj tutaj prawdziwych hasel do celow testowych.\n';
-    const settings = JSON.stringify({ demo: true, secret: false, description: 'Przykladowe dane do testu ZIP', items: Array.from({ length: 12 }, (_, index) => ({ number: index + 1, label: `element-${index + 1}`, enabled: index % 3 === 0 })) }, null, 2) + '\n';
-    selectFiles([
-      new File([configuration], 'demo-wireguard.conf', { type: 'text/plain' }),
-      new File([note], 'czytaj-mnie.txt', { type: 'text/plain' }),
-      new File([settings], 'ustawienia-demo.json', { type: 'application/json' })
-    ]);
-  });
   ui['download-source-zip'].addEventListener('click', () => {
     if (!sourceBytes || !window.WGZip.isZip(sourceBytes) || ui['download-source-zip'].disabled) return;
     const name = /\.zip$/i.test(sourceName) ? sourceName : `${sourceName || 'pliki'}.zip`;
@@ -3162,17 +2663,8 @@
       for (const canvas of new Set([...canvases, output])) clearQR(canvas);
     }, 'image/png');
   });
-  ui['download-file'].addEventListener('click', () => {
-    if (!decodedBytes && !decodedFile) return;
-    const name = cleanName(ui['output-name'].value);
-    ui['output-name'].value = name;
-    downloadBlob(decodedFile || new Blob([decodedBytes], { type: 'application/octet-stream' }), name);
-    status('Plik gotowy do zapisania — zachowano odczytane bajty');
-  });
   ui['preview-source'].addEventListener('toggle', () => { ui['source-preview'].textContent = ui['preview-source'].open
     ? largeSourceFile ? 'Duży plik jest odczytywany częściami. Zawartość zostanie zachowana bajt po bajcie, razem ze strukturą gotowego archiwum.' : preview(sourceBytes) : ''; });
-  ui['preview-decoded'].addEventListener('toggle', () => { ui['decoded-preview'].textContent = ui['preview-decoded'].open
-    ? decodedFile ? 'Duży plik został zapisany lokalnie i sprawdzony. Pobranie zachowa wszystkie jego bajty; archiwum rozpakujesz po pobraniu.' : preview(decodedBytes) : ''; });
   ui['start-camera'].addEventListener('click', startCamera);
   ui['stop-camera'].addEventListener('click', () => stopCamera(true));
   ui['expand-qr'].addEventListener('click', openExpanded);
@@ -3195,7 +2687,7 @@
     if (!document.body.classList.contains('qr-expanded')) return;
     if (event.key === 'Escape') { event.preventDefault(); closeExpanded(); return; }
     if (event.key !== 'Tab') return;
-    const controls = Array.from(ui['qr-result'].querySelectorAll('button, input, select, textarea, a[href], [tabindex]'))
+    const controls = Array.from(ui['qr-result'].querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]'))
       .filter((element) => !element.disabled && element.tabIndex >= 0 && !element.closest('[hidden]') && element.getClientRects().length);
     if (!controls.length) { event.preventDefault(); ui['close-expanded'].focus(); return; }
     const first = controls[0];

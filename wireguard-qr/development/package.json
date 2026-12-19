@@ -14,7 +14,8 @@
     "fixtures": "node tools/make-fixtures.mjs",
     "test:telemetry": "node --test tools/qr-telemetry.test.mjs tools/app-resilient.test.mjs",
     "test:large": "node --test tools/qr-large-store.test.mjs tools/qr-large.test.mjs tools/qr-large-integration.test.mjs",
-    "test:large:200mib": "WGQR_FULL_SIZE_TEST=1 node --test tools/qr-large-integration.test.mjs"
+    "test:large:200mib": "node --env-file=tools/full-size.env --test tools/qr-large-integration.test.mjs",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "fflate": "0.8.2",
@@ -22,6 +23,7 @@
     "qrcode": "1.5.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.61.1",
     "esbuild": "0.28.2"
   }
 }

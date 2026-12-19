@@ -11,7 +11,8 @@ const root = path.resolve(import.meta.dirname, '../..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const sources = ['assets/qr-core.js', 'assets/qr-transfer.js', 'assets/qr-resilient.js', 'assets/zip-core.js',
   'assets/qr-telemetry.js', 'assets/qr-playback.js', 'assets/qr-calibration.js', 'assets/qr-calibration-view.js', 'assets/qr-encoder.js',
-  'assets/qr-large-store.js', 'assets/qr-large.js']
+  'assets/qr-large-store.js', 'assets/qr-large.js', 'assets/qr-reception.js', 'assets/qr-video.js',
+  'assets/qr-dashboard.js', 'assets/qr-diagnostics.js', 'assets/qr-samples.js']
   .map((name) => fs.readFileSync(path.join(root, name), 'utf8'));
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 
@@ -1411,7 +1412,7 @@ test('completed receiver map separates passed and failed profiles and reset keep
   } finally { trial?.dispose(); h.close(); }
 });
 
-test('standalone calibration defaults to eleven landscape layouts and advertises both 66 and 110 profile plans before upload', async () => {
+test('standalone calibration defaults to 6 profiles and still offers both 66 and 110 profile plans before upload', async () => {
   for (const id of ['start-calibration', 'scan-feedback']) {
     const ancestors = htmlAncestorIds(id);
     assert.ok(ancestors.includes('calibration-home'));
@@ -1425,7 +1426,9 @@ test('standalone calibration defaults to eleven landscape layouts and advertises
     assert.equal(h.els['start-calibration'].closest('[hidden]'), null);
     assert.equal(h.els['calibration-setup'].parentElement, h.els['calibration-home']);
     assert.equal(h.els['qr-result'].hidden, true); assert.equal(h.els['qr-empty'].hidden, false);
-    assert.equal(h.els['calibration-layout-scope'].value, 'all');
+    assert.equal(h.els['calibration-layout-scope'].value, 'current');
+    assert.match(h.els['calibration-duration'].textContent, /6 · około 30 s/);
+    h.change('calibration-layout-scope', 'all');
     h.change('series-ecc', 'L');
     const packets = await openCalibration(h);
     assert.equal(packets.length, 20);
@@ -1444,7 +1447,7 @@ test('standalone calibration defaults to eleven landscape layouts and advertises
     assert.equal(layouts.size, 11);
     for (let columns = 1; columns <= 5; columns++) for (let rows = 1; rows <= 4; rows++) {
       assert.equal(layouts.has(`${columns}x${rows}`), (columns === 1 && rows === 1) || columns > rows,
-        `The default plan has the wrong inclusion rule for ${columns}×${rows}.`);
+        `The landscape plan has the wrong inclusion rule for ${columns}×${rows}.`);
     }
     assert.match(h.els['calibration-duration'].textContent, /\b66\b/);
     assert.match(h.els['calibration-duration'].textContent, /330 s/);
@@ -1589,6 +1592,7 @@ test('standalone calibration drops deferred setup after stop or a first-file sel
   for (const action of ['stop', 'choose-file']) await t.test(action, async () => {
     const h = harness();
     try {
+      h.change('calibration-layout-scope', 'all');
       h.change('qr-columns', '2'); h.change('qr-rows', '2');
       h.deferEncoding = true; h.els['start-calibration'].click();
       await h.wait(() => h.encoderJobs.at(-1)?.ready && h.encoderJobs.at(-1)?.release);
@@ -1772,6 +1776,7 @@ test('calibration compares four landscape layouts without restarting the camera 
 test('landscape calibration closes sixty-six profiles with missing data and applies a measured 5 by 4 result', async () => {
   const sender = harness(), receiver = harness(); const plan = sender.context.WGCalibration.createObserver();
   try {
+    sender.change('calibration-layout-scope', 'all');
     const original = Uint8Array.from({ length: 1900 }, (_, index) => (index * 31 + 19) % 256);
     sender.els['transfer-mode'].value = 'series'; sender.setRate(10);
     sender.choose([new File([original], 'calibration-twenty.bin')]); await sender.wait(() => !sender.els['choose-file'].disabled);
@@ -2462,4 +2467,153 @@ test('twenty current QR matrices survive three prefetched screens and cache evic
     h.els['clear-all'].click();
     assert.ok(cached.every(matrix => matrix.data.every(value => value === 0)), 'Clearing the source must erase retained QR modules.');
   } finally { h.close(); }
+});
+
+async function uploadImageBatch(h, payloads) {
+  const input = h.els['image-input'];
+  input.files = payloads.map((payload, index) => Object.assign(
+    new File(['image'], `part-${index}.png`, { type: 'image/png' }), { payload }));
+  input.dispatch('change');
+  await h.wait(() => !h.els['choose-image'].disabled);
+}
+
+test('a manifest in the last PNG restores earlier images of its session only', async () => {
+  const h = harness();
+  const original = Uint8Array.from({ length: 1920 }, (_, i) => i % 251);
+  const series = await h.protocol.createTransfer(original, 'series.bin', { compact: true });
+  const foreign = await h.protocol.createTransfer(original, 'foreign.bin', { compact: true });
+  try {
+    h.els['decode-tab'].click();
+    await uploadImageBatch(h, [series.frame(0), foreign.frame(1), series.frame(1), series.frame(2),
+      series.frame(3), series.frame(4), series.manifestFrame()]);
+    assert.equal(h.telemetry.snapshot().imageReads, 6);
+    assert.equal(h.telemetry.snapshot().usefulUnits, 5);
+    h.els['download-file'].click();
+    assert.equal(h.downloads.at(-1).name, 'series.bin');
+    assert.deepEqual(await fileBytes(h.downloads.at(-1).blob), original);
+  } finally { series.dispose(); foreign.dispose(); h.close(); }
+});
+
+test('a delayed image manifest retries overflow files once without caching all packets or replaying unrelated slots', async () => {
+  const h = harness();
+  try {
+    const files = Array.from({ length: 50 }, (_, index) => index);
+    const reads = new Map(), accepted = [];
+    let active = false;
+    await h.context.WGReception.importImages([...files, 'manifest'], {
+      current: () => true,
+      onProgress() {},
+      scan: async index => {
+        reads.set(index, (reads.get(index) || 0) + 1);
+        if (index === 'manifest') return { bytes: Uint8Array.of(255) };
+        return { results: Array.from({ length: 20 }, (_, slot) => {
+          const bytes = new Uint8Array(640);
+          bytes.set([index, slot]);
+          return { bytes };
+        }) };
+      },
+      receive: async bytes => {
+        if (bytes[0] === 255) { active = true; return { manifest: 'test' }; }
+        if (bytes[1] === 1) { assert.equal(active, false); return { pending: 'other' }; }
+        if (!active) return { pending: 'test' };
+        accepted.push(bytes[0] * 20 + bytes[1]);
+        return { progress: true };
+      }
+    });
+    assert.deepEqual(accepted, files.flatMap(index =>
+      Array.from({ length: 20 }, (_, slot) => index * 20 + slot).filter(n => n % 20 !== 1)));
+    assert.equal(reads.get(0), 1);
+    assert.equal(reads.get(49), 2);
+    assert.ok([...reads.values()].every(count => count <= 2));
+  } finally { h.close(); }
+});
+
+test('a failed camera attempt and an unreadable PNG retain the last verified download until replacement or reset', async () => {
+  const h = harness(), original = new Uint8Array(701).fill(83);
+  const series = await h.protocol.createTransfer(original, 'original.bin', { compact: true });
+  const next = await h.protocol.createTransfer(new Uint8Array(601).fill(42), 'next.bin', { compact: true });
+  try {
+    h.els['decode-tab'].click();
+    await uploadImageBatch(h, [series.manifestFrame(), series.frame(0), series.frame(1)]);
+    h.context.navigator.mediaDevices.getUserMedia = async () => { throw { name: 'NotAllowedError' }; };
+    h.els['start-camera'].click();
+    await h.wait(() => /Brak zgody/.test(h.els['decode-message'].textContent));
+    assert.equal(h.els['download-file'].disabled, false);
+    await uploadImageBatch(h, [null]);
+    assert.match(h.els['decode-message'].textContent, /Nie znaleziono/);
+    assert.equal(h.telemetry.snapshot().complete, true);
+    h.els['show-feedback'].click();
+    assert.equal(series.acceptFeedback(h.display('feedback-canvas')).complete, true);
+    h.els['close-feedback'].click();
+    h.els['download-file'].click();
+    assert.equal(h.downloads.at(-1).name, 'original.bin');
+    assert.deepEqual(await fileBytes(h.downloads.at(-1).blob), original);
+    await uploadImageBatch(h, [next.manifestFrame(), next.frame(0)]);
+    assert.match(h.els['decoded-kind'].textContent, /Poprzedni wynik/);
+    await uploadImageBatch(h, [next.frame(1)]);
+    h.els['download-file'].click();
+    assert.equal(h.downloads.at(-1).name, 'next.bin');
+    assert.deepEqual(await fileBytes(h.downloads.at(-1).blob), new Uint8Array(601).fill(42));
+    h.els['reset-receiver'].click();
+    assert.equal(h.els['download-file'].disabled, true);
+  } finally { series.dispose(); next.dispose(); h.close(); }
+});
+
+test('a new small transfer after a stored download and live calibration replaces both the name and the bytes', async () => {
+  const h = await diskHarness();
+  let sender, trial, next;
+  try {
+    await enableDiskReceiver(h);
+    const original = new Uint8Array(1010).fill(13);
+    sender = await h.context.WGLarge.createSender(new File([original], 'old.bin'), { chunkBytes: 384 });
+    const segment = await sender.loadSegment(0);
+    await uploadImageBatch(h, [segment.frame(0), segment.frame(1), segment.frame(2), segment.manifestFrame()]);
+    h.els['download-file'].click();
+    assert.deepEqual(await fileBytes(h.downloads.at(-1).blob), original);
+    h.els['receiver-view-calibration'].click();
+    trial = h.context.WGCalibration.create({ landscapeOnly: true, grid: { columns: 1, rows: 1 } });
+    h.els['start-camera'].click();
+    await h.wait(() => h.videoCallbacks.size === 1);
+    await h.fireFrame('camera-video', trial.alignmentFrame(0, 0, true));
+    h.els['receiver-view-file'].click();
+    const bytes = new TextEncoder().encode('HELLO');
+    next = await h.protocol.createTransfer(bytes, 'hello.txt', { compact: true });
+    await h.fireFrame('camera-video', next.manifestFrame());
+    await h.fireFrame('camera-video', next.frame(0));
+    h.els['download-file'].click();
+    assert.equal(h.downloads.at(-1).name, 'hello.txt');
+    assert.deepEqual(await fileBytes(h.downloads.at(-1).blob), bytes);
+    h.els['preview-decoded'].open = true;
+    h.els['preview-decoded'].dispatch('toggle');
+    assert.equal(h.els['decoded-preview'].textContent, 'HELLO');
+    h.els['large-delete'].click(); h.els['large-delete-confirm'].click();
+    await h.wait(() => h.largeStores.at(-1).state.descriptor === null);
+    assert.equal(h.els['download-file'].disabled, false, 'Deleting OPFS must not erase a separate in-memory result');
+  } finally { sender?.dispose(); trial?.dispose(); next?.dispose(); await h.cleanup(); }
+});
+
+test('resume and same-segment feedback cannot discard the partially received v4 segment', async () => {
+  const sender = harness(), receiver = await diskHarness();
+  try {
+    const original = new Uint8Array(1010).fill(31);
+    sender.els['transfer-mode'].value = 'large';
+    sender.choose([new File([original], 'partial.bin')]);
+    await sender.wait(() => sender.largeSegments.length === 1 && !sender.els['choose-file'].disabled);
+    const segment = sender.largeSegments[0];
+    await enableDiskReceiver(receiver);
+    await uploadImageBatch(receiver, [segment.manifestFrame(), segment.frame(0), segment.frame(1)]);
+    assert.equal(receiver.els['large-resume'].disabled, true);
+    assert.doesNotMatch(receiver.els['large-storage-status'].textContent, /Wznów zapisany transfer/);
+    receiver.els['large-resume'].dispatch('click');
+    receiver.els['show-feedback'].click();
+    sender.upload(receiver.display('feedback-canvas'), true);
+    await sender.wait(() => /Pozostało 1/.test(sender.els['feedback-message'].textContent));
+    assert.equal(sender.largeSegments.length, 1, 'Same-segment ACK must preserve the private session identifier');
+    receiver.els['close-feedback'].click();
+    await uploadImageBatch(receiver, [sender.display(), segment.frame(2)]);
+    receiver.els['download-file'].click();
+    assert.deepEqual(await fileBytes(receiver.downloads.at(-1).blob), original);
+    receiver.els['reset-receiver'].click();
+    assert.equal(receiver.els['large-resume'].disabled, false);
+  } finally { sender.close(); await receiver.cleanup(); }
 });

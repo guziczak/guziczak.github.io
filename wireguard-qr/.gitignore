@@ -1,3 +1,5 @@
 development/node_modules/
 development/tools/fixtures/
+development/test-results/
+development/playwright-report/
 .DS_Store

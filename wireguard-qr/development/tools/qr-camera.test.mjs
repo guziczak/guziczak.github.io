@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { runInThisContext } from 'node:vm';
+import { runInNewContext, runInThisContext } from 'node:vm';
 import { Worker as NodeWorker } from 'node:worker_threads';
 
 // Main-realm evaluation avoids sandbox-realm overhead in the small timing check.
@@ -335,19 +335,21 @@ function assertBoth(sample) {
   assert.ok(sample.results.some(result => Buffer.from(result.bytes).equals(Buffer.from(secondFrame))));
 }
 
-function gridSymbols({ columns, rows, width = 1920, height = 1080, packetBytes = 640 } = {}) {
+function gridSymbols({ columns, rows, width = 1920, height = 1080, packetBytes = 640, packet,
+  cell, leftMargin = 0, topMargin = 0 } = {}) {
   const video = scene({ width, height, blank: true });
   const payloads = [], centers = [];
   for (let index = 0; index < columns * rows; index++) {
-    const payload = Uint8Array.from({ length: packetBytes }, (_, offset) =>
+    const payload = packet ? packet(index) : Uint8Array.from({ length: packetBytes }, (_, offset) =>
       (index * 37 + offset * 73 + Math.floor(offset / 256)) % 256);
-    payload[0] = index;
+    if (!packet) payload[0] = index;
     const matrix = WGQR.encodeBytes(payload, { errorCorrectionLevel: 'M' });
-    const scale = Math.min(4, Math.floor(Math.min(width / columns, height / rows) / (matrix.size + 16)));
+    const scale = cell ? Math.floor((cell - 8) / (matrix.size + 8))
+      : Math.min(4, Math.floor(Math.min(width / columns, height / rows) / (matrix.size + 16)));
     assert.ok(scale >= 2, 'The synthetic fixture must retain at least two pixels per QR module.');
     const side = (matrix.size + 8) * scale;
-    const left = Math.round((index % columns + 0.5) * width / columns - side / 2);
-    const top = Math.round((Math.floor(index / columns) + 0.5) * height / rows - side / 2);
+    const left = Math.round(leftMargin + (index % columns + 0.5) * (cell || width / columns) - side / 2);
+    const top = Math.round(topMargin + (Math.floor(index / columns) + 0.5) * (cell || height / rows) - side / 2);
     for (let y = 0; y < side; y++) {
       for (let x = 0; x < side; x++) {
         const qx = Math.floor(x / scale) - 4, qy = Math.floor(y / scale) - 4;
@@ -710,6 +712,72 @@ test('one bounded local-worker batch decodes twenty real grid payloads without m
     assert.equal(canvases.slice(0, 20).reduce((sum, canvas) => sum + canvas.readbacks, 0), batches.length * 20,
       'Successful transfer must neither clone nor re-read the twenty detached RGBA buffers.');
   } finally { scanner.dispose(); globalThis.Worker = previous; }
+});
+
+test('grid probes rotate after a miss without changing the configured lane count or replacing detail searches', () => {
+  const { video } = gridSymbols({ columns: 5, rows: 4, packetBytes: 40, width: 1280, height: 720,
+    cell: 158, leftMargin: 180, topMargin: 39 });
+  const { scanner, canvas } = scannerWithCanvas(() => null, { columns: 1, rows: 1 });
+  try {
+    const attempts = Array.from({ length: 6 }, () => scanner.scan(video, { discoverGrid: true }));
+    assert.ok(attempts.every(sample => sample.attempts === 1 && sample.results.length === 0));
+    assert.equal(attempts[3].pixels.width, 1280, 'Periodic detail must still sample the full camera frame.');
+    const first = canvas.draws[1], second = canvas.draws[5];
+    assert.ok(first.sw < 200 && second.sw < 200);
+    assert.ok(first.sx !== second.sx || first.sy !== second.sy, 'A covered cell must not be the only probe.');
+    scanner.reset();
+    assert.equal(scanner.scan(video).pixels.width, 960);
+    assert.equal(scanner.scan(video).pixels.width, 960, 'Ordinary one-lane decoding stays full-frame.');
+  } finally { scanner.dispose(); }
+});
+
+test('one-lane webcam discovers CAL in a smaller off-centre grid, then reads every slot with one capture per scan', async () => {
+  const source = await readFile(new URL('../../assets/qr-calibration.js', import.meta.url), 'utf8');
+  // Keep the synthetic QR matrices identical across runs.
+  const globals = { TextEncoder, crypto: { getRandomValues: bytes => bytes.fill(31) } };
+  runInNewContext(source, globals);
+  const previous = globalThis.Worker;
+  globalThis.Worker = LocalDecoderWorker;
+  try {
+    for (const [columns, rows, width, height, cell, leftMargin, topMargin, rotate] of [
+      [5, 4, 1280, 720, 158, 180, 39, false],
+      [5, 4, 1920, 1080, 250, 320, 52, false],
+      [3, 2, 1280, 720, 250, 174, 76, true]
+    ]) {
+      const trial = globals.WGCalibration.create({ grid: { columns, rows }, landscapeOnly: true });
+      const fixture = gridSymbols({ columns, rows, width, height, cell, leftMargin, topMargin,
+        packet: slot => trial.alignmentFrame(slot, 0, true) });
+      const video = rotate ? rotateClockwise(fixture.video) : fixture.video;
+      const { scanner, canvases } = scannerWithCanvas(WGQR.decodePixels, {
+        columns: 1, rows: 1, workerUrl: './assets/qr-decoder-worker.js'
+      });
+      let captures = 0;
+      const scan = async budget => {
+        const sample = await scanner.scanAsync(video, { discoverGrid: true });
+        assert.equal(sample.decoder, 'worker');
+        assert.ok(sample.attempts <= budget);
+        assert.equal(canvases.flatMap(canvas => canvas.draws).filter(draw => draw.source === video).length, ++captures);
+        return sample;
+      };
+      try {
+        let initial = await scan(1);
+        if (!initial.result) initial = await scan(1);
+        assert.ok(initial.result, 'A full-frame decoder must be able to locate the first setup symbol among neighbours.');
+        const parsed = globals.WGCalibration.parse(initial.result.bytes);
+        assert.equal(parsed.setup, true);
+        scanner.setGrid(parsed.grid.columns, parsed.grid.rows);
+        let all = await scan(columns * rows);
+        if (all.results.length !== columns * rows) all = await scan(columns * rows);
+        assertGrid(all, fixture.payloads);
+        const stable = await scan(columns * rows);
+        assert.equal(stable.region, 'tracked');
+        assertGrid(stable, fixture.payloads);
+      } finally {
+        trial.dispose(); scanner.dispose();
+        assert.ok(canvases.every(canvas => canvas.width === 1 && canvas.height === 1));
+      }
+    }
+  } finally { globalThis.Worker = previous; }
 });
 
 test('local worker rejects twenty-one entries and reuses a shared twenty-slot reacquisition crop', async () => {

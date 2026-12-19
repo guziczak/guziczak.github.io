@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Plik ↔ QR",
+  "short_name": "Plik ↔ QR",
+  "lang": "pl",
+  "description": "Przesyłaj pliki z ekranu jednego laptopa do kamery drugiego. Działa również offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f2",
+  "theme_color": "#183b38",
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
