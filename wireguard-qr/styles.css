@@ -129,8 +129,8 @@ h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.2px; }
 .camera-divider { display: flex; gap: 12px; align-items: center; color: #536d4c; margin: 12px 0; font-size: 14px; }
 .camera-divider::before, .camera-divider::after { content: ""; height: 1px; background: #e5eadd; flex: 1; }
 .camera-button { width: 100%; }
-.camera-box { position: relative; margin: 18px 0 12px; border-radius: 12px; background: var(--ink); overflow: hidden; }
-.camera-box p { font-size: 12px; color: #e7f2dd; text-align: center; padding: 12px; margin: 0; line-height: 1.5; }
+.camera-box { position: relative; margin: 12px 0 10px; border-radius: 12px; background: var(--ink); overflow: hidden; }
+.camera-box p { font-size: 12px; color: #e7f2dd; text-align: center; padding: 8px 12px; margin: 0; line-height: 1.5; }
 .empty-file { width: 95px; height: 108px; fill: none; stroke: #d6dfd0; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 20px; }
 .decoded-result { width: 100%; max-width: 350px; margin: 6px auto 20px; text-align: center; }
 .success-icon { display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; width: 48px; height: 48px; border-radius: 50%; background: #e9f4dd; }
