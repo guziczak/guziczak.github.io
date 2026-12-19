@@ -53,7 +53,10 @@
     'receiver-calibration-dashboard', 'calibration-view-status', 'calibration-current-grid',
     'calibration-current-rate', 'calibration-current-density', 'calibration-current-detail',
     'calibration-count-passed', 'calibration-count-failed', 'calibration-count-pending', 'calibration-count-running',
-    'calibration-map', 'calibration-map-help',
+    'calibration-map', 'calibration-map-help', 'calibration-adaptive',
+    'presentation-toggle', 'presentation-status', 'auto-feedback-start', 'auto-feedback-stop',
+    'auto-feedback-status', 'auto-feedback-video', 'auto-return-enabled', 'auto-return-panel',
+    'auto-return-help', 'auto-return-canvas', 'auto-return-status',
     ...Array.from({ length: MAX_QR_CODES - 2 }, (_, index) => `qr-canvas-${index + 3}`),
     ...Array.from({ length: MAX_QR_CODES - 2 }, (_, index) => `qr-paper-${index + 3}`)
   ].forEach((id) => { ui[id] = $(id); });
@@ -110,6 +113,7 @@
   let repairBlocks = [];
   let animationTick = 0;
   let playback = null;
+  let livePlan = null;
   let presentedCheckpoint = null;
   let preparedDisplays = [];
   let preparationTimer = null;
@@ -213,6 +217,7 @@
     openExpanded();
   }
   function closeExpanded(restoreFocus = true) {
+    presentation.exit(false);
     const wasExpanded = document.body.classList.contains('qr-expanded');
     document.body.classList.remove('qr-expanded');
     if (wasExpanded && calibrationActive) stopCalibration(false);
@@ -256,6 +261,7 @@
     ui['image-drop'].setAttribute('aria-busy', String(busy));
   }
   function clearSource() {
+    duplex.stop();
     largeSegmentEpoch++;
     largeLoading = false;
     stopCalibration(false);
@@ -362,6 +368,7 @@
       telemetry.stopCamera();
       renderTelemetry(true);
     }
+    duplex.refresh();
     if (showMessage) {
       message('decode-message', 'Kamera została wyłączona. Możesz też wczytać obraz QR.');
       status('Kamera wyłączona');
@@ -402,7 +409,9 @@
       pauseAnimation();
       encodeBusy(false);
       closePreviews();
+      duplex.stop();
       mode = nextMode;
+      duplex.refresh();
     }
     ['encode', 'decode'].forEach((value) => {
       const active = value === mode;
@@ -606,6 +615,8 @@
     if (!series) return;
     clearPrepared(false);
     frameIndex = Math.max(0, Math.min(series.total - 1, Math.round(index)));
+    livePlan = null;
+    ui['auto-feedback-start'].disabled = series.version < 3;
     playback = window.WGPlayback.create(series, { lanes: selectedLanes(), startIndex: frameIndex, initialManifest });
     presentedCheckpoint = null;
     transmissionPhase = 'source';
@@ -681,7 +692,7 @@
       if (!active()) return;
       try {
         // The boundary QR gets its full display interval before loading another part.
-        if (largeSender && ui['large-auto'].checked && presentedCheckpoint?.phase === 'repair'
+        if (largeSender && ui['large-auto'].checked && !duplex.fresh(series) && presentedCheckpoint?.phase === 'repair'
           && presentedCheckpoint.serial >= Math.ceil(series.total * largeRepairRatio())) {
           const next = nextLargeSegment();
           if (next !== null && next !== largeSegmentIndex) { void loadLargeSegment(next, { resume: true }); return; }
@@ -742,7 +753,8 @@
     const indices = largeMissingSegments !== null ? largeMissingSegments
       : Array.from({ length: largeSender.descriptor.segmentCount }, (_, index) => index);
     const current = indices.indexOf(largeSegmentIndex);
-    return indices[(Math.max(0, current) + direction + indices.length) % indices.length];
+    if (current < 0) return indices[direction > 0 ? 0 : indices.length - 1];
+    return indices[(current + direction + indices.length) % indices.length];
   }
   async function loadLargeSegment(index, { resume = false } = {}) {
     if (!largeSender || largeHasNoMissing() || largeLoading || !Number.isInteger(index) || index < 0 || index >= largeSender.descriptor.segmentCount) return;
@@ -756,6 +768,7 @@
     message('encode-message', 'Przygotowuję część ' + (index + 1) + ' z ' + sender.descriptor.segmentCount + '…');
     try {
       if (series) series.dispose();
+      livePlan = null;
       series = null;
       playback = null;
       presentedCheckpoint = null;
@@ -1305,6 +1318,7 @@
     return true;
   }
   function renderReceiving(state) {
+    duplex.refresh();
     if (state && !state.complete) decodedOutput.markPrevious();
     if (state?.version !== 4 && largeStore) renderLargeStorage();
     if (!state) {
@@ -1555,6 +1569,7 @@
     ui['feedback-panel'].hidden = true;
     clearQR(ui['feedback-canvas']);
     ui['feedback-caption'].textContent = '';
+    duplex.refresh();
   }
   function showFeedback() {
     if (!receiverSnapshot || receiverSnapshot.version < 2) return;
@@ -1563,6 +1578,7 @@
     try {
       bytes = (receiverSnapshot.version === 4 ? largeReceiver : collector).createFeedback({ suggestedRate: recommendedRate() });
       ui['feedback-panel'].hidden = false;
+      duplex.refresh();
       drawQR(window.WGQR.encodeBytes(bytes), ui['feedback-canvas']);
       ui['resume-receiving'].hidden = Boolean(receiverSnapshot.complete);
       ui['feedback-caption'].textContent = receiverSnapshot.complete
@@ -1656,7 +1672,7 @@
       ui['frame-position'].textContent = 'Kalibracja zakończona';
       ui['qr-caption'].textContent = 'Kod zakończenia próby. Zostaw go widoczny, aż odbiornik pokaże wyniki.';
       ui['calibration-step'].textContent = '3. Przekaż wynik QR';
-      ui['calibration-status'].textContent = 'Na odbiorniku sprawdź luki i wybierz „Pokaż wynik nadajnikowi”. Tutaj wybierz „Zeskanuj potwierdzenie”. Jeśli żaden profil nie jest kompletny, popraw kadr i powtórz próbę.';
+      ui['calibration-status'].textContent = 'Na odbiorniku sprawdź luki i wybierz „Pokaż wynik nadajnikowi”. Tutaj wybierz „Zeskanuj potwierdzenie”. Jeśli są luki, możesz powtórzyć próbę lub na odbiorniku włączyć dobór według skutecznej prędkości.';
     } else {
       restoreCalibrationView();
       if (wasActive) {
@@ -1669,6 +1685,8 @@
   async function startCalibration() {
     if (encodingBusy || largeLoading || mode !== 'encode' || document.hidden || !calibrationGridAllowed()) return;
     stopCalibration(false);
+    presentation.exit(false);
+    duplex.stop();
     expandAfterCalibration = false;
     calibrationWasExpanded = false;
     pauseAnimation();
@@ -1859,6 +1877,7 @@
     ui['receiver-file-input'].hidden = calibrationVisible;
     ui['receiver-file-output'].hidden = calibrationVisible;
     ui['receiver-calibration-dashboard'].hidden = !calibrationVisible;
+    duplex.refresh();
   }
   function selectReceiverActivity(activity, newSession = false) {
     // Automatic discovery is available until the user chooses a mode. A QR
@@ -1924,10 +1943,26 @@
     setText(ui['calibration-status-receiver'], state.ended ? 'Kalibracja zakończona.' : state.phase === 'alignment'
       ? 'Ustawienie kadru lub zmiana profilu. Te kody nie liczą się do wyniku.' : `Pomiar profilu ${state.currentIndex + 1}/${state.totalProfiles || state.results.length}: ${grid.columns} × ${grid.rows}, ${activeProfile.fps} zmian/s, ${activeProfile.chunkBytes} B.`);
     const best = state.best, bestGrid = best?.grid || grid;
-    ui['calibration-result'].textContent = best
-      ? calibrationFromImages ? `W obrazach jest komplet paczek profilu ${bestGrid.columns} × ${bestGrid.rows}, ${best.chunkBytes} B, ${best.fps} zmian/s. Szybkość odczytu wymaga nowej próby kamerą.`
-      : `Najlepszy ${state.version >= 3 ? 'profil bez luk' : 'wynik próby'}: ${bestGrid.columns} × ${bestGrid.rows} QR, ${best.chunkBytes} B, ${best.fps} zmian/s — ${Math.round(best.bytesPerSecond).toLocaleString('pl-PL')} B/s.`
-      : state.ended ? 'Żaden profil nie przeszedł próby bez luk. Popraw kadr, zmniejsz siatkę lub wybierz czytelniejsze kody i powtórz kalibrację.' : 'Zbieram numerowane paczki. Po zakończeniu pokażę kompletność i luki dla każdego profilu.';
+    let description;
+    if (!best) {
+      description = !state.ended
+        ? 'Zbieram numerowane paczki. Po zakończeniu pokażę kompletność i luki dla każdego profilu.'
+        : state.adaptive
+          ? 'Do wyboru profilu potrzeba co najmniej trzech różnych zmian obrazu. Popraw kadr i powtórz próbę.'
+          : 'Żaden profil nie przeszedł próby bez luk. Popraw kadr, zmniejsz siatkę lub wybierz czytelniejsze kody i powtórz kalibrację.';
+    } else {
+      const layout = bestGrid.columns + ' × ' + bestGrid.rows + ' QR, ' + best.chunkBytes + ' B, ' + best.fps + ' zmian/s';
+      const speed = Math.round(best.bytesPerSecond).toLocaleString('pl-PL') + ' B/s';
+      if (state.adaptive && !best.stable) {
+        description = 'Profil z lukami · ' + layout + '. Brakuje ' + best.missing + ' z ' + best.expected + ' pakietów. '
+          + (calibrationFromImages ? 'Powtórz pomiar kamerą.' : speed + '. Seria może wymagać naprawy.');
+      } else if (calibrationFromImages) {
+        description = 'W obrazach jest komplet paczek profilu ' + layout + '. Szybkość odczytu wymaga nowej próby kamerą.';
+      } else {
+        description = (state.version >= 3 ? 'Najlepszy profil bez luk' : 'Najlepszy wynik próby') + ' · ' + layout + ' — ' + speed + '.';
+      }
+    }
+    setText(ui['calibration-result'], description);
     ui['show-calibration-feedback'].hidden = !state.ended || !best || calibrationFromImages;
     dashboard.render(state, calibrationFromImages);
     message('decode-message', state.ended ? best && !calibrationFromImages ? 'Możesz przekazać wynik nadajnikowi kodem QR.' : 'Sprawdź wyniki i powtórz próbę po poprawieniu ustawienia urządzeń.'
@@ -1943,6 +1978,7 @@
     try {
       bytes = calibrationObserver.createFeedback();
       ui['feedback-panel'].hidden = false;
+      duplex.refresh();
       drawQR(window.WGQR.encodeBytes(bytes), ui['feedback-canvas']);
       ui['resume-receiving'].hidden = false;
       ui['feedback-caption'].textContent = 'Na nadajniku wybierz „Zeskanuj potwierdzenie”. Po zastosowaniu ustawień wybierz tutaj „Odbiór pliku”, wróć do skanowania i odtwórz serię.';
@@ -1952,7 +1988,8 @@
   }
   async function applyCalibrationFeedback(bytes, isCurrent) {
     if (!calibration || !isCurrent()) return false;
-    const result = calibration.acceptFeedback(bytes);
+    const result = calibration.acceptFeedback(bytes, { adaptive: true });
+    const applied = result.partial ? 'Zastosowano profil z lukami (brakuje ' + result.missing + ' z ' + result.expected + ' pakietów) · ' : 'Zastosowano profil bez luk w próbie: ';
     if (!isCurrent()) return false;
     stopCalibration(false);
     pauseAnimation();
@@ -1971,7 +2008,7 @@
       calibration = null;
       lockCalibration(false);
       ui['calibration-step'].textContent = 'Kalibracja gotowa — wybierz plik';
-      ui['calibration-status'].textContent = 'Zastosowano profil bez luk w próbie: '
+      ui['calibration-status'].textContent = applied
         + selectedGrid().columns + ' × ' + selectedGrid().rows + ' QR, ' + result.chunkBytes + ' B, ' + result.fps
         + ' zmian/s. Wybierz plik; te ustawienia zostaną użyte do serii.';
       message('feedback-message', 'Ustawienia dobrane. Teraz wybierz plik do wysłania. Na odbiorniku wybierz „Odbiór pliku” i wróć do skanowania.', 'success');
@@ -1983,7 +2020,7 @@
     await encodeFile(file, { zipMetadata, originalFile });
     if (sourceEpoch === expectedEpoch && series) {
       if (restoreExpanded) openExpanded();
-      ui['calibration-status'].textContent = `Zastosowano profil bez luk w próbie: ${selectedGrid().columns} × ${selectedGrid().rows} QR, ${result.chunkBytes} B, ${result.fps} zmian/s. Seria czeka na uruchomienie.`;
+      ui['calibration-status'].textContent = applied + `${selectedGrid().columns} × ${selectedGrid().rows} QR, ${result.chunkBytes} B, ${result.fps} zmian/s. Seria czeka na uruchomienie.`;
       message('feedback-message', 'Ustawienia dobrane. Na odbiorniku wybierz „Odbiór pliku” i wróć do skanowania, a tutaj odtwórz serię. Jeśli wcześniej odbierano już plik, zresetuj jego odbiór.', 'success');
       if (largeSender) message('feedback-message', 'Ustawienia dobrane dla dużych kodów. Zapisane części pozostają zgodne. Przekaż kod braków z odbiornika, aby kontynuować od potrzebnej części.', 'success');
     }
@@ -2031,6 +2068,7 @@
         updateTransferEstimate();
         if (result.complete) {
           transmissionPhase = 'confirmed';
+          ui['auto-feedback-start'].disabled = true;
           ui['animation-toggle'].disabled = true;
           ui['animation-toggle'].textContent = 'Odbiór potwierdzony';
           message('feedback-message', 'Odbiornik potwierdził zapis i sprawdzenie całego dużego pliku.', 'success');
@@ -2059,6 +2097,7 @@
       applyRecommendedRate(result.suggestedRate);
       if (result.complete) {
         transmissionPhase = 'confirmed';
+        ui['auto-feedback-start'].disabled = true;
         ui['animation-toggle'].disabled = true;
         ui['animation-toggle'].textContent = 'Odbiór potwierdzony';
         message('feedback-message', 'Odbiornik potwierdził kompletny plik po sprawdzeniu sumy SHA-256. Nadawanie zatrzymane.', 'success');
@@ -2070,6 +2109,7 @@
         playback.applyFeedback(result);
         presentedCheckpoint = playback.checkpoint();
         transmissionPhase = 'repair';
+        ui['auto-feedback-start'].disabled = false;
         ui['animation-toggle'].disabled = false;
         showRepairFrame();
         message('feedback-message', `Pozostałe bloki: ${repairBlocks.length}. Ustawiono ${selectedFrameRate()} ${selectedLanes() === 1 ? 'kodów' : selectedLanes() === 2 ? 'par' : 'układów'}/s. Wznów odbiór na drugim urządzeniu, a tutaj wybierz „Odtwórz serię”.`, 'success');
@@ -2090,6 +2130,7 @@
     }
   }
   async function readFeedbackImage(file) {
+    duplex.stop();
     if (!file || !canReceiveFeedback()) return;
     stopCalibration(false);
     pauseAnimation();
@@ -2276,6 +2317,7 @@
       ? scanner.scanAsync(video, { discoverGrid }) : scanner.scan(video, { discoverGrid });
   }
   async function startFeedbackCamera() {
+    duplex.stop();
     if (!canReceiveFeedback()) return;
     stopCalibration(false);
     pauseAnimation();
@@ -2352,6 +2394,7 @@
         return;
       }
       cameraStream = stream;
+      duplex.refresh();
       cameraRequestedGrid = { columns: requestGrid.columns, rows: requestGrid.rows };
       ui['camera-box'].hidden = false;
       ui['camera-video'].muted = true;
@@ -2387,6 +2430,7 @@
         const dataResults = calibrationOnly ? [] : results.filter(result => result.bytes.length && !window.WGCalibration.isReserved(result.bytes));
         const hasCalibration = calibrationOnly || results.some(result => window.WGCalibration.isReserved(result.bytes));
         const scanTelemetry = !hasCalibration || dataResults.length ? {
+          workerCount: sample.workerCount, captureMs: sample.captureMs, decodingMs: sample.decodingMs, trackingMs: sample.trackingMs,
           decodeMs: sample.decodeMs, region: sample.region, pixels: sample.pixels,
           result: dataResults.length > 0, symbols: dataResults.length, attempts: sample.attempts
         } : null;
@@ -2456,7 +2500,7 @@
   }
 
   if (!window.WGQR || !window.WGTransfer || !window.WGResilient || !window.WGCamera || !window.WGTelemetry || !window.WGZip || !window.WGPlayback || !window.WGCalibration || !window.WGCalibrationView || !window.WGRender || !window.WGEncoder || !window.WGLarge || !window.WGLargeStore
-    || !window.WGDashboard || !window.WGDiagnostics || !window.WGVideo || !window.WGSamples || !window.WGReception || !scanContext) {
+    || !window.WGLive || !window.WGDuplex || !window.WGPresentation || !window.WGDashboard || !window.WGDiagnostics || !window.WGVideo || !window.WGSamples || !window.WGReception || !scanContext) {
     message('encode-message', 'Nie udało się wczytać narzędzia. Odśwież stronę.', 'error');
     ui['choose-file'].disabled = ui['choose-image'].disabled = ui['sample-file'].disabled = ui['series-sample'].disabled = ui['speed-sample'].disabled = ui['large-sample'].disabled = ui['zip-sample'].disabled = ui['start-camera'].disabled = true;
     return;
@@ -2474,6 +2518,72 @@
     ui, telemetry, message, byteCount,
     state: () => ({ receiverSnapshot, receiverEpoch, cameraStream, largeResumeBytes })
   });
+  function updateLivePlan(feedback) {
+    if (!playback || !series || !feedback?.missingBlocks.length || !presentedCheckpoint || presentedCheckpoint.shown < series.total) return;
+    const signature = JSON.stringify([feedback.missingBlocks, feedback.repairTargets]);
+    if (livePlan?.playback === playback && livePlan.signature === signature) return;
+    // Prepared displays may already be several steps ahead of the visible one.
+    clearPrepared();
+    if (playback.applyFeedback(feedback, { live: true })) {
+      presentedCheckpoint = playback.checkpoint();
+      livePlan = { playback, signature };
+    }
+    prepareAhead();
+  }
+  function releaseLivePlan() {
+    if (series && playback && livePlan?.playback === playback) {
+      updateLivePlan({ missingBlocks: Array.from({ length: series.blockCount }, (_, index) => index) });
+    }
+    livePlan = null;
+  }
+  function handleLiveFeedback(packet, decision) {
+    if (largeSender) {
+      largeMissingSegments = packet.missingSegments;
+      largeConfirmed = packet.complete;
+      largeSenderStatus();
+      updateTransferEstimate();
+    }
+    if (packet.complete) {
+      transmissionPhase = 'confirmed';
+      pauseAnimation();
+      ui['animation-toggle'].disabled = true;
+      ui['auto-feedback-start'].disabled = true;
+      message('encode-message', 'Odbiornik potwierdził sprawdzenie pliku. Nadawanie zakończone.', 'success');
+      status('Odbiór potwierdzony');
+      return;
+    }
+    if (largeSender && !largeMissingSegments.length) {
+      if (transmissionPhase === 'waiting') return;
+      pauseAnimation();
+      lockLargeWaiting();
+      message('encode-message', 'Wszystkie części są zapisane. Czekam na sprawdzenie pliku na odbiorniku.');
+      status('Czekam na sprawdzenie całego pliku');
+      return;
+    }
+    if (largeSender && transmissionPhase === 'waiting') {
+      for (const id of ['large-segment', 'large-previous', 'large-next']) ui[id].disabled = false;
+      showFrame(0, true);
+    }
+    if (largeSender && !largeMissingSegments.includes(largeSegmentIndex)) {
+      if (ui['large-auto'].checked && animationPlaying) void loadLargeSegment(largeMissingSegments[0], { resume: true });
+      return;
+    }
+    if (animationPlaying && decision.rate !== selectedFrameRate()) {
+      applyRecommendedRate(decision.rate);
+      status('Automatyczne tempo · ' + decision.rate + ' zmian/s');
+    }
+    updateLivePlan(packet.feedback);
+  }
+  const duplex = window.WGDuplex.create({
+    ui, drawQR, clearQR, recommendedRate, scanCamera, onFeedback: handleLiveFeedback, onLoss: releaseLivePlan,
+    createScanner: () => window.WGCamera.createScanner(scannerOptions(1)),
+    beforeStart() { stopFeedbackCamera(); cancelImageRead(); },
+    receiver: () => mode === 'decode' && receiverView === 'file' && receiverSnapshot?.version >= 3
+      && (cameraStream || receiverSnapshot.complete) && (receiverSnapshot.version === 4 ? largeReceiver : collector),
+    sender: () => mode === 'encode' && !calibrationActive && series?.version >= 3 && transmissionPhase !== 'confirmed'
+      && { series, largeSender, playing: animationPlaying, lanes: selectedLanes(), rate: selectedFrameRate() }
+  });
+  const presentation = window.WGPresentation.create({ ui, redraw: redrawCurrent });
   window.WGSamples.bind({ ui, selectFiles, encodeFile, encodeLargeFile });
   ui['encode-tab'].addEventListener('click', () => selectMode('encode'));
   ui['decode-tab'].addEventListener('click', () => selectMode('decode'));
@@ -2555,6 +2665,11 @@
   ui['begin-calibration'].addEventListener('click', beginCalibration);
   for (const id of ['calibration-range', 'calibration-layout-scope']) ui[id].addEventListener('change', updateCalibrationDuration);
   ui['stop-calibration'].addEventListener('click', () => stopCalibration(false));
+  ui['calibration-adaptive'].addEventListener('change', () => {
+    hideFeedback();
+    const state = calibrationObserver.setAdaptive(ui['calibration-adaptive'].checked);
+    if (state) { pendingCalibrationPaint = null; paintCalibrationReadout(state); }
+  });
   ui['show-calibration-feedback'].addEventListener('click', showCalibrationFeedback);
   ui['reset-calibration'].addEventListener('click', () => {
     if (!receiverSnapshot) receiverEpoch += 1;
@@ -2685,7 +2800,11 @@
   });
   document.addEventListener('keydown', (event) => {
     if (!document.body.classList.contains('qr-expanded')) return;
-    if (event.key === 'Escape') { event.preventDefault(); closeExpanded(); return; }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (presentation.active) presentation.exit(); else closeExpanded();
+      return;
+    }
     if (event.key !== 'Tab') return;
     const controls = Array.from(ui['qr-result'].querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]'))
       .filter((element) => !element.disabled && element.tabIndex >= 0 && !element.closest('[hidden]') && element.getClientRects().length);
@@ -2699,7 +2818,10 @@
     }
   });
   document.addEventListener('visibilitychange', () => {
+    duplex.refresh();
     if (document.hidden) {
+      duplex.stop();
+      presentation.exit(false);
       stopCalibration(false);
       pauseAnimation();
       const wasActive = Boolean(cameraStream) || !ui['stop-camera'].hidden;

@@ -245,3 +245,81 @@ test('two offline laptop windows exchange an animated QR series using only displ
     await context.setOffline(false);
   } finally { await other.close(); }
 });
+
+for (const mode of ['series', 'large']) {
+  test('automatic optical feedback works both ways offline · ' + mode, async ({ page, browser, baseURL }) => {
+    const other = await browser.newContext({ baseURL, viewport: { width: 1280, height: 720 } });
+    try {
+      const receiver = await other.newPage();
+      await open(receiver);
+      for (const laptop of [page, receiver]) {
+        await expect(laptop.locator('#offline-state')).toContainText('gotowa do pracy offline');
+        await laptop.context().setOffline(true);
+        await laptop.reload();
+        await camera(laptop);
+      }
+      const input = file('optical.bin', content(3100));
+      await page.locator('#transfer-settings > summary').click();
+      await page.selectOption('#transfer-mode', mode);
+      await page.setInputFiles('#file-input', input);
+      await expect(page.locator('#frame-position')).toContainText('opis pliku');
+      await receiver.locator('#decode-tab').click();
+      if (mode === 'large') {
+        await receiver.locator('#large-receiver-options > summary').click();
+        await receiver.locator('#enable-large-receiver').click();
+        await expect(receiver.locator('#large-storage-details')).toBeVisible();
+      }
+      await receiver.locator('#auto-return-enabled').check();
+      await project(page, receiver);
+      await receiver.locator('#start-camera').click();
+      const ack = '#auto-return-canvas';
+      await expect(receiver.locator(ack)).toBeInViewport({ ratio: 0.999 });
+      await project(receiver, page, ack);
+      await page.locator('#frame-rate input[value="5"] + span').click();
+      await page.locator('#animation-toggle').click();
+      expect(await page.evaluate(() => window.requestedVideo)).toBeUndefined();
+      await page.locator('#auto-feedback-start').click();
+      await expect(page.locator('#auto-feedback-status')).toContainText('Potwierdzono');
+      await expect(page.locator('#animation-toggle')).toHaveAttribute('aria-pressed', 'true');
+      if (mode === 'series') {
+        // Replaying the same image must not keep a lost link alive.
+        await expect(page.locator('#auto-feedback-status')).toContainText('Brak aktualnego potwierdzenia');
+        await expect(page.locator('#animation-toggle')).toHaveAttribute('aria-pressed', 'true');
+      }
+      await expect.poll(async () => {
+        await Promise.all([project(page, receiver), project(receiver, page, ack)]);
+        return page.locator('#animation-toggle').isDisabled();
+      }, { intervals: [110], timeout: 27000 }).toBe(true);
+      await expect(page.locator('#animation-toggle')).toHaveText('Odbiór potwierdzony');
+      await expect(page.locator('#auto-feedback-video')).toBeHidden();
+      await expect(receiver.locator('#camera-box')).toBeHidden();
+      await expect(receiver.locator(ack)).toBeInViewport({ ratio: 0.999 });
+      expect(await download(receiver)).toEqual(input);
+      await receiver.locator('#auto-return-enabled').uncheck();
+      await expect(receiver.locator(ack)).toBeHidden();
+    } finally { await other.close(); }
+  });
+}
+
+test('camera denial and a late permission grant leave playback and privacy controls intact', async ({ page }) => {
+  await page.setInputFiles('#file-input', file('test.bin', content(3100)));
+  await page.locator('#animation-toggle').click();
+  await page.locator('#auto-feedback-start').click();
+  await expect(page.locator('#auto-feedback-status')).toContainText('Brak zgody');
+  await expect(page.locator('#animation-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () => new Promise(resolve => {
+      window.grant = () => {
+        const input = document.createElement('canvas').captureStream(5);
+        window.delayedTrack = input.getVideoTracks()[0];
+        resolve(input);
+      };
+    });
+  });
+  await page.locator('#auto-feedback-start').click();
+  await page.locator('#auto-feedback-stop').click();
+  await page.evaluate(() => window.grant());
+  await expect.poll(() => page.evaluate(() => window.delayedTrack.readyState)).toBe('ended');
+  await expect(page.locator('#auto-feedback-video')).toBeHidden();
+  await expect(page.locator('#animation-toggle')).toHaveAttribute('aria-pressed', 'true');
+});

@@ -309,12 +309,13 @@
           if (inner.digest !== hex(digests[index])) throw fail('FILE_CHANGED', 'Zawartość pliku zmieniła się po przygotowaniu transferu.');
           let released = false;
           const check = () => { ensureLive(); if (released) throw fail('TRANSFER_DISPOSED', 'Ten segment został zwolniony.', true); };
-          const transfer = { version: VERSION, descriptor, segmentIndex: index, id: descriptor.id,
+          const transfer = { version: VERSION, descriptor, segmentIndex: index, id: descriptor.id, innerId: inner.id,
             name: descriptor.name, size: inner.size, total: inner.total, blockCount: inner.blockCount,
             chunkBytes, digest: inner.digest, manifestInterval: 16,
             manifestFrame() { check(); return wrap(inner.manifestFrame(), index, true); },
             frame(sourceIndex) { check(); return wrap(inner.frame(sourceIndex), index, false); },
             repairFrame(blockIndex, serial) { check(); return wrap(inner.repairFrame(blockIndex, serial), index, false); },
+            acceptSegmentFeedback(bytes) { check(); return inner.acceptFeedback(bytes); },
             dispose() { if (!released) { released = true; inner.dispose(); if (activeTransfer === transfer) activeTransfer = null; } }
           };
           activeTransfer = transfer;
@@ -450,6 +451,7 @@
           session.known[packet.segmentIndex] = packet.digest;
         }
         if (saved.completed[packet.segmentIndex]) {
+          session.lastSender = packet.innerId;
           const file = await finish(session, token); current(session, token);
           return file ? { kind: 'complete', ...snapshot(), file, packetType: packet.packetType }
             : { kind: 'progress', ...snapshot(), segmentIndex: packet.segmentIndex, segmentComplete: true, duplicate: true, packetType: packet.packetType };
@@ -465,6 +467,7 @@
         const result = await session.inner.accept(packet.inner);
         if (result.kind === 'complete') completedBytes = result.bytes;
         current(session, token);
+        session.lastSender = packet.innerId;
         if (result.kind !== 'complete') return { kind: result.kind === 'manifest' ? 'manifest' : 'progress',
           ...snapshot(), segmentIndex: packet.segmentIndex, duplicate: Boolean(result.duplicate), packetType: packet.packetType };
         const index = packet.segmentIndex, digest = session.known[index];
@@ -492,6 +495,16 @@
           : { kind: 'progress', ...snapshot(), resumed: true };
       },
       get state() { return disposed ? null : snapshot(); },
+      // Bind even a durable ACK to the sender's current, short-lived segment session.
+      // Only a committed segment can change the outer completion bitmap.
+      liveSegment(options) {
+        if (disposed || !active?.lastSender) return null;
+        const inner = active.innerId === active.lastSender ? active.inner : null;
+        const state = inner?.state;
+        if (state?.complete) return null; // Still waiting for the durable write.
+        return { id: active.lastSender, received: state?.received || 0,
+          ack: state ? inner.createFeedback(options) : null };
+      },
       createFeedback(options = {}) {
         if (disposed || !options || typeof options !== 'object') throw fail('INVALID_INPUT', 'Nieprawidłowe potwierdzenie dużego transferu.');
         const suggestedRate = options.suggestedRate === undefined ? 2 : options.suggestedRate;

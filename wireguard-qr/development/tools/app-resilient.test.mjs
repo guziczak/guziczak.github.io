@@ -12,7 +12,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const sources = ['assets/qr-core.js', 'assets/qr-transfer.js', 'assets/qr-resilient.js', 'assets/zip-core.js',
   'assets/qr-telemetry.js', 'assets/qr-playback.js', 'assets/qr-calibration.js', 'assets/qr-calibration-view.js', 'assets/qr-encoder.js',
   'assets/qr-large-store.js', 'assets/qr-large.js', 'assets/qr-reception.js', 'assets/qr-video.js',
-  'assets/qr-dashboard.js', 'assets/qr-diagnostics.js', 'assets/qr-samples.js']
+  'assets/qr-dashboard.js', 'assets/qr-diagnostics.js', 'assets/qr-samples.js', 'assets/qr-live.js', 'assets/qr-duplex.js', 'assets/qr-presentation.js']
   .map((name) => fs.readFileSync(path.join(root, name), 'utf8'));
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 
@@ -2616,4 +2616,106 @@ test('resume and same-segment feedback cannot discard the partially received v4 
     receiver.els['reset-receiver'].click();
     assert.equal(receiver.els['large-resume'].disabled, false);
   } finally { sender.close(); await receiver.cleanup(); }
+});
+
+test('an optional partial calibration result crosses the UI, and recomputing the selection dismisses an old QR', async () => {
+  const sender = harness(), receiver = harness();
+  try {
+    receiver.els['decode-tab'].click(); receiver.els['start-camera'].click();
+    await receiver.wait(() => receiver.videoCallbacks.size === 1);
+    await openCalibration(sender);
+    await measureCalibration(sender, {
+      steps: (_, index) => index === 4 ? [0, 1, 2, 3, 4, 5, 6, 7] : [],
+      async onPackets(packets) { await receiver.fireFrame('camera-video', packets, { advanceMs: 200 }); }
+    });
+    const checkbox = receiver.els['calibration-adaptive'];
+    assert.equal(receiver.els['show-calibration-feedback'].hidden, true);
+    checkbox.checked = true; checkbox.dispatch('change');
+    assert.match(receiver.els['calibration-result'].textContent, /Profil z lukami.*12 z 20/);
+    receiver.els['show-calibration-feedback'].click();
+    const settings = receiver.display('feedback-canvas');
+    assert.equal(receiver.els['feedback-panel'].hidden, false);
+    checkbox.checked = false; checkbox.dispatch('change');
+    assert.equal(receiver.els['feedback-panel'].hidden, true);
+    assert.equal(receiver.els['show-calibration-feedback'].hidden, true);
+    sender.els['scan-feedback'].click();
+    await sender.wait(() => sender.videoCallbacks.size === 1);
+    await sender.fireFrame('feedback-video', settings);
+    assert.equal(sender.rate(), 5);
+    assert.equal(sender.els['qr-density'].value, '600');
+    assert.match(sender.els['calibration-status'].textContent, /profil z lukami.*12 z 20/);
+  } finally { receiver.close(); sender.close(); }
+});
+
+test('live v4 confirmation switches a saved segment without stopping playback and ignores the old QR', async () => {
+  const h = await diskHarness();
+  let receiver;
+  try {
+    const size = 2 * 1024 * 1024;
+    h.els['transfer-mode'].value = 'large'; h.change('qr-density', '600');
+    h.choose([lazyLargeFile(size + 900, 'auto.bin').file]);
+    await h.wait(() => h.largeSegments.length === 1 && !h.els['choose-file'].disabled);
+    const sender = h.largeSenders[0], first = h.largeSegments[0], store = await h.context.WGLargeStore.open();
+    await store.begin(sender.descriptor);
+    await store.putSegment(0, new Uint8Array(size).fill(1), first.digest);
+    receiver = h.context.WGLarge.createCollector({ store });
+    await receiver.accept(first.manifestFrame());
+    const ack = tick => h.context.WGLive.encode(receiver, tick, 5);
+    const saved = ack(1200);
+    h.els['animation-toggle'].click(); h.els['auto-feedback-start'].click();
+    await h.wait(() => h.videoCallbacks.size === 1);
+    const submit = bytes => h.fireFrame('auto-feedback-video', bytes, { advanceMs: 300 });
+    await submit(saved);
+    await h.wait(() => h.largeSegments.length === 2 && !h.els['choose-file'].disabled);
+    const second = h.largeSegments.at(-1);
+    assert.equal(second.segmentIndex, 1);
+    assert.equal(h.els['animation-toggle'].getAttribute('aria-pressed'), 'true');
+    assert.equal(h.streams.length, 1);
+    assert.equal(h.streams[0].track.stopped, false);
+    await receiver.accept(second.manifestFrame());
+    await submit(ack(1300));
+    const message = h.els['auto-feedback-status'].textContent;
+    await submit(saved);
+    assert.equal(h.els['auto-feedback-status'].textContent, message);
+    assert.equal(h.largeSegments.length, 2);
+    for (let i = 0; i < second.total; i++) await receiver.accept(second.frame(i));
+    await submit(ack(1500));
+    assert.equal(h.els['animation-toggle'].textContent, 'Odbiór potwierdzony');
+    assert.equal(h.streams[0].track.stopped, true);
+    assert.equal(h.els['animation-toggle'].disabled, true);
+  } finally { receiver?.dispose(); await h.cleanup(); }
+});
+
+test('live progress updates the rate mid-series and repairs an actual gap before prefetched equations', async () => {
+  const h = harness();
+  try {
+    h.choose([new File([new Uint8Array(10 * 384)], 'live-rate.bin')]);
+    await h.wait(() => !h.els['choose-file'].disabled);
+    const transfer = h.transfers.at(-1), receiver = h.protocol.createCollector();
+    await receiver.accept(h.display());
+    h.els['animation-toggle'].click(); h.els['auto-feedback-start'].click();
+    await h.wait(() => h.videoCallbacks.size === 1);
+    const submit = time => h.fireFrame('auto-feedback-video', h.context.WGLive.encode(receiver, time, 1), { advanceMs: 200 });
+    await submit(500);
+    for (let index = 0; index < 10; index++) {
+      await h.tick();
+      assert.deepEqual(h.display(), transfer.frame(index));
+      if (index !== 2) await receiver.accept(h.display());
+      if (index === 7) {
+        await submit(4500);
+        assert.equal(h.rate(), 5);
+        assert.equal(h.els['animation-toggle'].getAttribute('aria-pressed'), 'true');
+      }
+    }
+    await h.flush();
+    await submit(5500);
+    await h.tick();
+    assert.deepEqual(h.display(), transfer.frame(2));
+    assert.equal((await receiver.accept(h.display())).kind, 'complete');
+    await submit(6500);
+    assert.equal(h.els['animation-toggle'].textContent, 'Odbiór potwierdzony');
+    assert.equal(h.streams[0].track.stopped, true);
+    assert.equal(h.videoCallbacks.size, 0);
+    assert.ok([...h.timers.values()].every(item => item.fn.name !== 'tick'));
+  } finally { h.close(); }
 });

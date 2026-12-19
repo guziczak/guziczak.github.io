@@ -394,6 +394,9 @@ function acquireGrid(scanner, video, count, attempts = 10) {
 }
 
 test('grid arguments are bounded and reject inconsistent or partial geometry', () => {
+  for (const maxWorkers of [0, -1, 1.5, Infinity, NaN, 5]) {
+    assert.throws(() => scannerWithCanvas(() => null, { maxWorkers }), TypeError);
+  }
   for (const options of [{ columns: 0, rows: 2 }, { columns: 6, rows: 2 }, { columns: 2, rows: 5 },
     { columns: 1.5, rows: 1 }, { columns: 2 }, { rows: 2 }, { columns: '2', rows: 2 },
     { columns: 4, rows: 5 }, { columns: 5, rows: 4, lanes: 21 }, { columns: 5, rows: 3, lanes: 20 },
@@ -687,7 +690,7 @@ test('local worker decodes both real QR images and returns byte-exact binary pay
   } finally { scanner.dispose(); globalThis.Worker = previous; }
 });
 
-test('one bounded local-worker batch decodes twenty real grid payloads without main-thread fallback', async () => {
+test('one bounded parallel scan decodes twenty real grid payloads without main-thread fallback', async () => {
   const previous = globalThis.Worker;
   const batches = [];
   globalThis.Worker = class extends LocalDecoderWorker {
@@ -696,21 +699,128 @@ test('one bounded local-worker batch decodes twenty real grid payloads without m
   const { video, payloads } = gridSymbols({ columns: 5, rows: 4, packetBytes: 692 });
   let fallbackCalls = 0;
   const { scanner, canvases } = scannerWithCanvas((...args) => { fallbackCalls++; return WGQR.decodePixels(...args); },
-    { columns: 5, rows: 4, workerUrl: './assets/qr-decoder-worker.js' });
+    { columns: 5, rows: 4, maxWorkers: 4, workerUrl: './assets/qr-decoder-worker.js' });
   try {
     let complete;
     for (let attempt = 0; attempt < 4; attempt++) {
       const sample = await scanner.scanAsync(video);
       assert.equal(sample.decoder, 'worker');
+      assert.equal(sample.workerCount, 4);
+      assert.ok([sample.captureMs, sample.decodingMs, sample.trackingMs].every(ms => Number.isFinite(ms) && ms >= 0));
+      assert.ok(Math.abs(sample.captureMs + sample.decodingMs + sample.trackingMs - sample.decodeMs) < 0.001);
+      assert.equal(batches.slice(-4).reduce((a, b) => a + b), 20);
       if (sample.results.length === 20) { complete = sample; break; }
     }
     assert.ok(complete, 'The real worker must be able to decode the complete synthetic twenty-cell scene.');
     assertGrid(complete, payloads);
     assert.equal(fallbackCalls, 0);
-    assert.ok(batches.every(count => count === 20));
-    assert.equal(canvases[20].draws.length, batches.length, 'Each batch must freeze exactly one camera frame.');
-    assert.equal(canvases.slice(0, 20).reduce((sum, canvas) => sum + canvas.readbacks, 0), batches.length * 20,
+    assert.ok(batches.every(count => count > 0 && count < 20));
+    assert.equal(canvases[20].draws.length, batches.length / 4, 'Each scan must freeze exactly one camera frame.');
+    assert.equal(canvases.slice(0, 20).reduce((sum, canvas) => sum + canvas.readbacks, 0), batches.length / 4 * 20,
       'Successful transfer must neither clone nor re-read the twenty detached RGBA buffers.');
+  } finally { scanner.dispose(); globalThis.Worker = previous; }
+});
+
+test('automatic worker limit respects the reported CPU budget and handles missing browser hints', async () => {
+  const source = await readFile(new URL('../../assets/qr-camera.js', import.meta.url), 'utf8');
+  const video = scene({ width: 640, height: 480, blank: true });
+  for (const [cores, expected] of [[undefined, 1], [1, 1], [2, 1], [4, 3], [32, 4]]) {
+    const globals = {
+      document: { createElement: () => new PixelCanvas() }, performance, setTimeout, clearTimeout,
+      Worker: class {
+        postMessage({ id, frames }) {
+          queueMicrotask(() => this.onmessage({ data: { id, answers: frames.map(() => ({ decoded: null })) } }));
+        }
+        terminate() {}
+      }
+    };
+    if (cores) globals.navigator = { hardwareConcurrency: cores };
+    runInNewContext(source, globals);
+    const scanner = globals.WGCamera.createScanner({ columns: 4, rows: 2, workerUrl: './qr-decoder-worker.js',
+      decode: () => assert.fail('Unexpected fallback') });
+    try { assert.equal((await scanner.scanAsync(video)).workerCount, expected); }
+    finally { scanner.dispose(); }
+  }
+});
+
+test('worker replies can arrive out of order and shared reacquisition crops are sent only once', async () => {
+  const previous = globalThis.Worker;
+  const workers = [];
+  globalThis.Worker = class {
+    constructor() { workers.push(this); }
+    postMessage(message, transfer) { this.request = structuredClone(message, { transfer }); }
+    reply(value) {
+      const { id, frames } = this.request;
+      this.onmessage({ data: { id, answers: frames.map(() => ({
+        decoded: value ? { bytes: Uint8Array.of(value) } : null, decodeMs: 1
+      })) } });
+      this.request = null;
+    }
+    terminate() { this.terminated = true; }
+  };
+  const video = scene({ width: 640, height: 480, blank: true });
+  const { scanner } = scannerWithCanvas(() => assert.fail('Unexpected fallback'), {
+    columns: 2, rows: 1, maxWorkers: 4, workerUrl: './assets/qr-decoder-worker.js'
+  });
+  try {
+    const first = scanner.scanAsync(video);
+    assert.equal(workers.length, 2, 'Never allocate more workers than unique crops.');
+    assert.ok(workers.every(worker => worker.request.frames.length === 1), 'Both requests must already be in flight.');
+    workers[1].reply(2);
+    assert.ok((await scanner.scanAsync(video)).busy, 'No new camera frame can queue behind a partial answer.');
+    workers[0].reply(1);
+    assert.deepEqual((await first).results.map(result => result.bytes[0]), [1, 2]);
+    for (let i = 0; i < 8; i++) {
+      const pending = scanner.scanAsync(video);
+      const sent = workers.filter(worker => worker.request);
+      for (const worker of sent) worker.reply(null);
+      const sample = await pending;
+      if (i === 7) {
+        assert.equal(sent.length, 1);
+        assert.equal(sample.workerCount, 1);
+        assert.equal(sample.attempts, 1);
+      }
+    }
+    const cancelled = scanner.scanAsync(video);
+    workers[0].reply(1);
+    scanner.setGrid(3, 2);
+    assert.equal((await cancelled).attempts, 0);
+    assert.ok(workers.every(worker => worker.terminated));
+    workers[1].reply(2);
+  } finally { scanner.dispose(); globalThis.Worker = previous; }
+});
+
+test('failure of one worker retries only its original crop and retains the healthy worker', async () => {
+  const previous = globalThis.Worker;
+  const first = twoSymbols();
+  const workers = [];
+  globalThis.Worker = class extends LocalDecoderWorker {
+    constructor(url) { super(url); workers.push(this); }
+    postMessage(message, transfer) {
+      if (this === workers[0]) return super.postMessage(message, transfer);
+      structuredClone(message, { transfer });
+      first.rgba.fill(216);
+      queueMicrotask(() => this.onmessageerror());
+    }
+  };
+  let retries = 0;
+  const { scanner, canvases } = scannerWithCanvas((...args) => { retries++; return WGQR.decodePixels(...args); }, {
+    columns: 2, rows: 1, maxWorkers: 2, workerUrl: './assets/qr-decoder-worker.js'
+  });
+  try {
+    const result = await scanner.scanAsync(first);
+    assertBoth(result);
+    assert.equal(result.workerCount, 1);
+    assert.equal(result.decoder, 'mixed');
+    assert.equal(retries, 1);
+    assert.equal(canvases[2].draws.length, 1, 'Fallback cannot read a different camera frame.');
+    assert.equal(canvases[0].readbacks + canvases[1].readbacks, 3);
+    const second = await scanner.scanAsync(twoSymbols({ swapped: true }));
+    assertBoth(second);
+    assert.equal(second.decoder, 'worker');
+    assert.equal(second.workerCount, 1);
+    assert.equal(workers.length, 2);
+    assert.equal(retries, 1);
   } finally { scanner.dispose(); globalThis.Worker = previous; }
 });
 
@@ -866,7 +976,7 @@ test('grid changes cancel old batches, preserve identical-grid work, and ignore 
   };
   let fallbackCalls = 0;
   const { scanner, canvases } = scannerWithCanvas(() => { fallbackCalls++; return null; },
-    { columns: 5, rows: 4, workerUrl: './assets/qr-decoder-worker.js' });
+    { columns: 5, rows: 4, maxWorkers: 1, workerUrl: './assets/qr-decoder-worker.js' });
   const video = scene({ width: 960, height: 960, blank: true });
   try {
     const old = scanner.scanAsync(video);

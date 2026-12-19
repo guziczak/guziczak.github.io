@@ -1040,3 +1040,127 @@ test('versions 1 through 5 reject four rows even though the current grid registr
   assert.equal(api.parse(newProfile).grid.rows, 4);
   assert.throws(() => api.parse(edit(newProfile, frame => { frame[8] = 5; })), { code: 'CALIBRATION_INVALID' });
 });
+
+test('adaptive v6 selection compares unique payload rates across layouts and can switch back without another trial', () => {
+  const sender = api.create({ landscapeOnly: true, compareLayouts: true, large: true, ecc: 'L' });
+  const observer = api.createObserver();
+  observeProfile(sender, observer, 0); // 1×1, complete.
+  observeProfile(sender, observer, 22, sequence => sequence % 6 !== 0); // 3×2 at 5 Hz, 100/120.
+  observeProfile(sender, observer, 23, sequence => sequence % 3 === 0, 3); // 10 Hz, 80/240, duplicates.
+  assert.equal(observer.setAdaptive(true).best, null);
+  assert.throws(() => observer.createFeedback(), { code: 'CALIBRATION_INVALID' });
+  observer.setAdaptive(false);
+  const strict = observer.accept(sender.endFrame(), 120000);
+  assert.equal(strict.adaptive, false);
+  assert.equal(strict.best.index, 0);
+  assert.equal(strict.fastest.index, 22);
+  const full = observer.createFeedback();
+  assert.equal(full[11], 1 | 2 | 4);
+  const state = observer.setAdaptive(true);
+  assert.equal(state.adaptive, true);
+  assert.equal(state.best.index, 22);
+  assert.equal(state.best.stable, false);
+  assert.equal(state.best.samples, 100);
+  assert.equal(state.best.bytesPerSecond, 15000);
+  assert.equal(state.results[23].bytesPerSecond, 12000);
+  const feedback = observer.createFeedback();
+  assert.equal(feedback.length, 40);
+  assert.equal(feedback[11], 1 | 2 | 4 | 32);
+  assert.throws(() => sender.acceptFeedback(feedback), { code: 'CALIBRATION_INVALID' });
+  const result = sender.acceptFeedback(feedback, { adaptive: true });
+  assert.deepEqual([result.partial, result.grid.columns, result.grid.rows, result.fps, result.chunkBytes,
+    result.steps, result.samples, result.expected, result.missing, result.coverage, result.bytesPerSecond],
+    [true, 3, 2, 5, 600, 20, 100, 120, 20, 100 * 100 / 120, 15000]);
+  // Locally editing a result must not influence the next SET.
+  state.best.samples = 120;
+  assert.deepEqual(observer.createFeedback(), feedback);
+  assert.equal(observer.setAdaptive(false).best.index, 0);
+  assert.deepEqual(observer.createFeedback(), full);
+  assert.deepEqual(sender.acceptFeedback(full, { adaptive: true }), sender.acceptFeedback(full));
+});
+
+test('adaptive v6 needs three distinct display steps and prefers complete coverage at equal rates', () => {
+  const sender = api.create({ landscapeOnly: true, compareLayouts: true });
+  const observer = api.createObserver({ adaptive: true });
+  observeProfile(sender, observer, 21, sequence => sequence < 12);
+  assert.equal(observer.accept(sender.endFrame(), 120000).best, null);
+  assert.throws(() => observer.createFeedback(), { code: 'CALIBRATION_INVALID' });
+  observer.reset();
+  observeProfile(sender, observer, 21, sequence => sequence === 0 || sequence === 6 || sequence === 12);
+  const partial = observer.accept(sender.endFrame(), 120000);
+  assert.equal(partial.best.steps, 3);
+  assert.equal(partial.best.bytesPerSecond, 450, 'A partial window still uses the entire four-second denominator');
+  assert.equal(sender.acceptFeedback(observer.createFeedback(), { adaptive: true }).missing, 45);
+  observer.reset();
+  observeProfile(sender, observer, 5); // complete 1×1 at 10 Hz, 600 B per symbol.
+  observeProfile(sender, observer, 21, sequence => sequence % 6 !== 5); // 3×2 at 2 Hz, 40 of 48.
+  const tie = observer.accept(sender.endFrame(), 120000);
+  assert.equal(tie.results[5].bytesPerSecond, tie.results[21].bytesPerSecond);
+  assert.equal(tie.best.index, 5);
+  assert.equal(tie.best.stable, true);
+  assert.equal(observer.createFeedback()[11] & 32, 0, 'Complete feedback must retain its old wire representation');
+  assert.equal(sender.acceptFeedback(observer.createFeedback()).samples, 40);
+});
+
+test('adaptive v6 keeps the 32-bit rate of a 5×4 profile with one missing symbol', () => {
+  const sender = api.create({ landscapeOnly: true, allLayouts: true, large: true, extended: true, ecc: 'L' });
+  const observer = api.createObserver({ adaptive: true });
+  observeProfile(sender, observer, 109, sequence => sequence !== 999);
+  observer.accept(sender.endFrame(), 550000);
+  const feedback = observer.createFeedback();
+  assert.equal(feedback[11], 1 | 2 | 8 | 16 | 32);
+  const selected = sender.acceptFeedback(feedback, { adaptive: true });
+  assert.deepEqual([selected.grid.columns, selected.grid.rows, selected.samples, selected.steps,
+    selected.expected, selected.missing, selected.bytesPerSecond], [5, 4, 1599, 80, 1600, 1, 239850]);
+});
+
+test('partial SET v6 rejects impossible step counts, rates, flags and sessions even with a recomputed CRC', () => {
+  const options = { landscapeOnly: true, grid: { columns: 3, rows: 2 } };
+  const sender = api.create(options), observer = api.createObserver({ adaptive: true });
+  observeProfile(sender, observer, 0, sequence => sequence % 6 === 0);
+  observer.accept(sender.endFrame(), 30000);
+  const packet = observer.createFeedback();
+  const allow = { adaptive: true };
+  const counts = (samples, steps) => (_, view) => {
+    view.setUint16(28, samples); view.setUint32(30, samples * 384 / 4); view.setUint16(34, steps);
+  };
+  for (const change of [
+    counts(2, 2), counts(8, 2), counts(7, 8), counts(19, 3), counts(10, 9), counts(48, 8), counts(49, 8),
+    (_, view) => view.setUint32(30, 769),
+    value => { value[11] &= ~32; }, value => { value[11] |= 64; }, value => { value[11] ^= 2; },
+    value => { value[8] = 5; }, value => { value[9] = 6; }, value => { value[10] = 0x23; }
+  ]) assert.throws(() => sender.acceptFeedback(edit(packet, change), allow), { code: 'CALIBRATION_INVALID' });
+  assert.throws(() => sender.acceptFeedback(edit(packet, counts(7, 7), false), allow), { code: 'CALIBRATION_INVALID' });
+  assert.throws(() => api.create(options).acceptFeedback(packet, allow), { code: 'CALIBRATION_INVALID' });
+  assert.throws(() => sender.acceptFeedback(packet, { adaptive: 1 }), { code: 'CALIBRATION_INVALID' });
+  assert.throws(() => observer.setAdaptive(1), { code: 'CALIBRATION_INVALID' });
+  assert.throws(() => api.createObserver({ adaptive: 1 }), { code: 'CALIBRATION_INVALID' });
+  const valid = sender.acceptFeedback(packet, allow);
+  assert.equal(valid.samples, 8); assert.equal(valid.bytesPerSecond, 768);
+});
+
+test('the adaptive option cannot change legacy selection or allow a partial SET on old versions', () => {
+  for (const options of [{}, { extended: true }, { compareLayouts: true }, { allLayouts: true }]) {
+    const sender = api.create(options), standard = api.createObserver(), adaptive = api.createObserver({ adaptive: true });
+    for (const observer of [standard, adaptive]) {
+      observeProfile(sender, observer, 0);
+      observeProfile(sender, observer, 5, sequence => sequence % 2 === 0);
+      observer.accept(sender.endFrame(), 500000);
+    }
+    assert.equal(adaptive.state.adaptive, false);
+    assert.deepEqual(adaptive.createFeedback(), standard.createFeedback());
+    const altered = edit(standard.createFeedback(), value => { value[11] |= 32; });
+    assert.throws(() => sender.acceptFeedback(altered, { adaptive: true }), { code: 'CALIBRATION_INVALID' });
+  }
+  const reference = v5References.cases[0], observer = api.createObserver({ adaptive: true });
+  const frame = new Uint8Array(Buffer.from(reference.lastMeasurement, 'base64'));
+  const { lanes } = api.parse(frame);
+  for (let step = 0; step < 3; step++) {
+    observer.accept(edit(frame, (_, view) => view.setUint16(28, step * lanes)), step);
+  }
+  observer.accept(new Uint8Array(Buffer.from(reference.end, 'base64')), 500000);
+  assert.equal(observer.state.adaptive, false);
+  assert.equal(observer.state.fastest.steps, 3);
+  assert.equal(observer.state.best, null);
+  assert.throws(() => observer.createFeedback(), { code: 'CALIBRATION_INVALID' });
+});

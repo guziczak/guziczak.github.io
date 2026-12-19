@@ -41,6 +41,8 @@
       ui['scan-latency'].textContent = `${Math.round(metrics.latency)} ms`;
       ui['scan-advice'].textContent = metrics.attempts < 8 || now - metrics.started < 1500
         ? 'Zbieram pomiary. Licznik pokazuje nowe, użyteczne fragmenty — powtórzenia nie zwiększają wyniku.'
+        : ui['auto-return-enabled'].checked && receiverSnapshot?.version >= 3
+          ? 'Nadajnik z włączoną kamerą do potwierdzeń może dostosować tempo do postępu odbioru.'
         : `Propozycja: ${metrics.recommended} zmian/s. Przekaż ją nadajnikowi kodem zwrotnym; tempo nie zmienia się automatycznie na drugim urządzeniu.`;
     }
     function resetTelemetry() {
@@ -108,6 +110,9 @@
           : `Nowe porcje danych: ${count(data.usefulUnits)} / ${count(transfer.total)}; opisy pliku: ${count(data.manifestPackets)}.`,
         `Odrzucone odczyty: ${count(data.rejectedPackets)} (inny plik: ${count(data.rejections.foreign)}, nieprawidłowy: ${count(data.rejections.invalid)}, potwierdzenie: ${count(data.rejections.feedback)}).`,
         `Obróbka klatki — średnio: ${milliseconds(data.latencyAvgMs)}; p95${data.latencyP95Approximate ? ' w przybliżeniu' : ''}: ${milliseconds(data.latencyP95Ms)}.`,
+        ...(data.scannerSamples ? ['Średni czas pobrania obrazu ' + milliseconds(data.captureAvgMs)
+          + ', dekodowania ' + milliseconds(data.decodingAvgMs) + ', śledzenia ' + milliseconds(data.trackingAvgMs)
+          + '. Maksymalna liczba równoległych workerów ' + data.maxDecoderWorkers + '.'] : []),
         `Tryb skanowania — śledzenie: ${count(data.trackedAttempts)}, szukanie: ${count(data.searchAttempts)}.`,
         `Kamera zgłasza: ${resolution}; ${reportedFps}. To nie jest tempo odczytu kodów ani tempo nadajnika.`,
         `Ostatni obszar dekodowania: ${pixels ? `${count(pixels.width)} × ${count(pixels.height)}` : 'brak pomiaru'}.`,

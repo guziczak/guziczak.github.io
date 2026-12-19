@@ -6,8 +6,10 @@
     let calibrationMapKey = '';
     const calibrationMapCells = new Map();
 
-    function calibrationCellLabel(cell, fromImages) {
+    function calibrationCellLabel(cell, { fromImages, adaptive }) {
+      if (adaptive && cell.selected) return cell.state === 'passed' ? '✓ Wybrany' : 'Wybrany z lukami';
       if (cell.state === 'passed') return fromImages ? '✓ Komplet' : '✓ Przeszło';
+      if (adaptive && cell.state === 'failed' && cell.received) return 'Z lukami';
       if (cell.state === 'failed') return '× Nie przeszło';
       if (cell.state === 'running') return '● Pomiar';
       return cell.active ? '… Ustawienie' : '— Czeka';
@@ -76,11 +78,12 @@
       for (const group of model.groups) for (const layout of group.layouts) for (const cell of layout.cells) {
         const entry = calibrationMapCells.get(cell.index);
         if (!entry) continue;
-        const label = calibrationCellLabel(cell, fromImages);
+        const label = calibrationCellLabel(cell, model);
+        const speed = model.adaptive && model.ended ? ' · ' + cell.bytesPerSecond.toLocaleString('pl-PL') + ' B/s' : '';
         const detail = cell.state === 'pending' ? cell.active ? 'Przed pomiarem' : 'Nieprzetestowane'
-          : `${cell.received}/${cell.expected}${cell.state === 'failed' ? ` · braki: ${cell.missing}` : ' paczek'}`;
+          : `${cell.received}/${cell.expected}${cell.state === 'failed' ? ` · braki: ${cell.missing}` : ' paczek'}${speed}`;
         if (entry.element.dataset.state !== cell.state) entry.element.dataset.state = cell.state;
-        const active = String(cell.active), best = String(!fromImages && state.best?.index === cell.index);
+        const active = String(cell.active), best = String(cell.selected);
         if (entry.element.dataset.active !== active) entry.element.dataset.active = active;
         if (entry.element.dataset.best !== best) entry.element.dataset.best = best;
         setText(entry.value, label); setText(entry.detail, detail);
@@ -120,7 +123,7 @@
     function renderCalibrationResults(state, fromImages) {
       const model = renderCalibrationDashboard(state, fromImages);
       const closed = model.groups.flatMap(group => group.layouts.flatMap(layout => layout.cells)).filter(cell => cell.closed);
-      const key = `${model.key}:${model.phase}:${state.ended}:${fromImages}:${closed.map(cell => `${cell.index}:${cell.received}`).join(',')}`;
+      const key = `${model.key}:${model.phase}:${state.ended}:${fromImages}:${model.adaptive}:${model.bestIndex}:${closed.map(cell => `${cell.index}:${cell.received}`).join(',')}`;
       if (calibrationRenderedKey === key) return;
       calibrationRenderedKey = key;
       const legacy = state.version < 3;
@@ -129,12 +132,14 @@
       const show = state.results.filter(result => completed.has(result.index));
       for (const result of show) {
         const row = document.createElement('li');
-        row.dataset.quality = completed.get(result.index).state === 'passed' ? 'good' : 'failed';
-        row.dataset.best = String(!fromImages && state.best?.index === result.index);
+        const cell = completed.get(result.index);
+        row.dataset.quality = cell.state === 'passed' ? 'good' : cell.selected && model.partial ? 'warning' : 'failed';
+        row.dataset.best = String(cell.selected);
         const grid = result.grid || { columns: state.lanes, rows: 1 };
         const title = document.createElement('strong');
         title.className = 'calibration-result-profile';
         title.textContent = `${grid.columns} × ${grid.rows} QR · ${result.fps} zmian/s · ${result.chunkBytes} B`;
+        if (cell.selected && model.partial) title.textContent += ' · Wybrany z lukami';
         const detail = document.createElement('span'); detail.className = 'calibration-result-value';
         detail.textContent = legacy ? `${result.samples} odczytów${fromImages ? '' : ` · ${Math.round(result.bytesPerSecond)} B/s`}`
           : `${result.received}/${result.expected} paczek · ${result.coverage.toLocaleString('pl-PL', { maximumFractionDigits: 1 })}% · braki: ${result.missing}${fromImages ? '' : ` · ${Math.round(result.bytesPerSecond).toLocaleString('pl-PL')} B/s`}`;
@@ -154,6 +159,7 @@
         ? 'Kody wczytano z obrazów. To sprawdza kompletność paczek; do dobrania szybkości wykonaj nową próbę kamerą.'
         : legacy ? 'To starszy format próby. Odśwież oba urządzenia, aby mierzyć luki i porównywać siatki.'
         : `Profile z odczytem: ${state.measuredProfiles}/${state.totalProfiles}. Okna 1–4 odpowiadają sekundom nadawania. Braki obejmują całą drogę: przygotowanie, wyświetlenie i odczyt. Duplikaty nie zwiększają wyniku.`;
+      if (model.adaptive) ui['calibration-coverage'].textContent += ' Tryb adaptacyjny porównuje liczbę bajtów odczytanych w ciągu 4 sekund. Uzupełnianie braków może wydłużyć przesyłanie pliku.';
     }
     function reset() {
       calibrationView.reset();

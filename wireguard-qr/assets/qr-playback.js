@@ -78,7 +78,7 @@
       for (let lane = 0; lane < lanes; lane++) { const frame = packet(); if (frame) frames.push(frame); }
       return { frames, checkpoint: checkpoint() };
     }
-    function applyFeedback(feedback) {
+    function applyFeedback(feedback, { live = false } = {}) {
       const blocks = feedback && feedback.missingBlocks;
       if (!Array.isArray(blocks) || blocks.some(index => !Number.isInteger(index) || index < 0 || index >= transfer.blockCount)) {
         throw new TypeError('Nieprawidłowa lista brakujących bloków.');
@@ -94,6 +94,19 @@
           if (Number.isInteger(index) && index >= 0 && index < transfer.total
             && Math.floor(index / 32) === target.blockIndex) targets.add(index);
         }
+      }
+      if (live) {
+        // An ACK can arrive while a source screen is still being displayed.
+        // Never skip the rest of the systematic pass, reset the manifest
+        // cadence, or restart the repair sequence for a repeated target mask.
+        if (!blocks.length || state.shown < transfer.total) return false;
+        const nextTargets = [...targets];
+        const sameTargets = nextTargets.length === state.targets.length
+          && nextTargets.every((target, i) => target === state.targets[i]);
+        generation++;
+        state = { ...state, repairBlocks: [...new Set(blocks)], targets: nextTargets,
+          targetCursor: sameTargets ? state.targetCursor : 0 };
+        return true;
       }
       generation++;
       state = { ...state, shown: transfer.total, phase: feedback.complete ? 'complete' : 'repair', repairCursor: 0,

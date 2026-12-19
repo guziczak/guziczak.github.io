@@ -4,6 +4,7 @@
   const CAL = new TextEncoder().encode('WGQR-CAL');
   const SET = new TextEncoder().encode('WGQR-SET');
   const DURATION = 4000;
+  const PARTIAL_SET = 0x20;
   const PROFILES = Object.freeze([384, 600].flatMap(chunkBytes =>
     [2, 5, 10].map(fps => Object.freeze({ chunkBytes, fps }))));
   const RATES = Object.freeze([2, 5, 10, 15, 20]);
@@ -144,27 +145,37 @@
       if (version < 3 || typeof setup !== 'boolean') throw fail('Nieprawidłowe ustawianie siatki próby.');
       return makeFrame(index, lane, false, true, setup);
     }
-    function acceptFeedback(value) {
+    function acceptFeedback(value, { adaptive = false } = {}) {
       if (disposed || !starts(value, SET) || value.length !== 40) throw fail('To nie jest wynik próby.');
       const view = checked(value);
       const profile = profiles[value[9]];
+      const partial = Boolean(value[11] & PARTIAL_SET);
+      if (typeof adaptive !== 'boolean' || (partial && (!adaptive || version !== 6))) {
+        throw fail('Odbiór wyniku z lukami wymaga trybu adaptacyjnego i próby w wersji 6.');
+      }
       if (value[8] !== version || !profile
         || value[10] !== (version >= 3 ? packGrid(profile.grid) : lanes)
-        || value[11] !== ((ecc === 'L' ? 1 : 0) | (large ? 2 : 0) | (compareLayouts ? 4 : 0)
+        || (value[11] & ~PARTIAL_SET) !== ((ecc === 'L' ? 1 : 0) | (large ? 2 : 0) | (compareLayouts ? 4 : 0)
           | (version >= 3 && extended ? 8 : 0) | (allLayouts ? 16 : 0))
         || !equal(value.subarray(12, 28), idBytes)
         || (version < 3 && value.subarray(32, 36).some(Boolean))) throw fail('Wynik dotyczy innej próby.');
       const profileLanes = profile.lanes || lanes;
       const samples = view.getUint16(28);
-      const expected = profile.fps * DURATION / 1000 * profileLanes;
+      const maxSteps = profile.fps * DURATION / 1000;
+      const expected = maxSteps * profileLanes;
       const bytesPerSecond = version >= 3 ? view.getUint32(30) : view.getUint16(30);
       const steps = version >= 3 ? view.getUint16(34) : null;
-      if (samples < 3 || samples > expected
-        || bytesPerSecond !== Math.round(samples * profile.chunkBytes * 1000 / DURATION)
-        || (version >= 3 && (samples !== expected || steps !== profile.fps * DURATION / 1000))) {
+      // Each observed display step contributes between one and 'lanes'
+      // distinct symbols. A complete profile always uses the original SET.
+      const invalidCounts = partial
+        ? samples >= expected || steps < 3 || steps > maxSteps || samples < steps || samples > steps * profileLanes
+        : version >= 3 && (samples !== expected || steps !== maxSteps);
+      if (samples < 3 || samples > expected || invalidCounts
+        || bytesPerSecond !== Math.round(samples * profile.chunkBytes * 1000 / DURATION)) {
         throw fail('Nieprawidłowa liczba lub szybkość odczytów.');
       }
       return { ...profile, lanes: profileLanes, ecc, large, bytesPerSecond, samples, allLayouts, landscapeOnly,
+        ...(partial ? { partial: true, expected, missing: expected - samples, coverage: samples * 100 / expected } : {}),
         ...(version >= 3 ? { steps, compareLayouts, extended } : {}) };
     }
     return { id, version, lanes: version >= 3 ? alignmentLanes : lanes, ecc, large, extended, compareLayouts, allLayouts, landscapeOnly,
@@ -172,9 +183,15 @@
       endFrame: () => makeFrame(profiles.length - 1, 0, true), acceptFeedback,
       dispose() { disposed = true; idBytes.fill(0); } };
   }
-  function createObserver() {
+  function createObserver({ adaptive = false } = {}) {
+    if (typeof adaptive !== 'boolean') throw fail('Nieprawidłowy tryb wyboru profilu.');
     let active = null;
     function reset() { if (active) active.idBytes.fill(0); active = null; }
+    function setAdaptive(enabled) {
+      if (typeof enabled !== 'boolean') throw fail('Nieprawidłowy tryb wyboru profilu.');
+      adaptive = enabled;
+      return snapshot();
+    }
     function snapshot() {
       if (!active) return null;
       const results = active.records.map((record, index) => {
@@ -198,11 +215,14 @@
           stable: record.seen.size === expected && record.steps.size >= 3,
           bytesPerSecond: Math.min(profile.chunkBytes * profile.fps * lanes, rate) };
       });
+      const useAdaptive = adaptive && active.version === 6;
       const candidates = active.ended ? results.filter(result => result.steps >= 3) : [];
-      const rank = (a, b) => b.bytesPerSecond - a.bytesPerSecond || a.fps - b.fps || a.lanes - b.lanes || a.index - b.index;
-      const fastest = [...candidates].sort(rank)[0] || null;
-      const best = (active.version >= 3 ? candidates.filter(result => result.stable) : candidates).sort(rank)[0] || null;
+      candidates.sort((a, b) => b.bytesPerSecond - a.bytesPerSecond || (useAdaptive && b.coverage - a.coverage)
+        || a.fps - b.fps || a.lanes - b.lanes || a.index - b.index);
+      const fastest = candidates[0] || null;
+      const best = active.version < 3 || useAdaptive ? fastest : candidates.find(result => result.stable) || null;
       return { id: active.id, version: active.version, lanes: active.lanes, grid: active.grid,
+        adaptive: useAdaptive,
         currentIndex: active.currentIndex, phase: active.phase, setup: active.setup,
         latestMeasurementIndex: active.latestMeasurementIndex, compareLayouts: active.compareLayouts,
         allLayouts: active.allLayouts, landscapeOnly: active.landscapeOnly, extended: active.extended,
@@ -265,7 +285,8 @@
       value[10] = state.version >= 3 ? packGrid(state.best.grid) : state.lanes;
       value[11] = (state.ecc === 'L' ? 1 : 0) | (state.large ? 2 : 0)
         | (state.compareLayouts ? 4 : 0) | (state.version >= 3 && state.extended ? 8 : 0)
-        | (state.allLayouts ? 16 : 0); value.set(active.idBytes, 12);
+        | (state.allLayouts ? 16 : 0) | (state.adaptive && !state.best.stable ? PARTIAL_SET : 0);
+      value.set(active.idBytes, 12);
       view.setUint16(28, state.best.samples);
       if (state.version >= 3) {
         view.setUint32(30, Math.round(state.best.bytesPerSecond));
@@ -273,7 +294,7 @@
       } else view.setUint16(30, Math.min(65535, Math.round(state.best.bytesPerSecond)));
       return seal(value);
     }
-    return { accept, reset, dispose: reset, createFeedback, get state() { return snapshot(); } };
+    return { accept, reset, dispose: reset, setAdaptive, createFeedback, get state() { return snapshot(); } };
   }
   root.WGCalibration = Object.freeze({ create, createObserver, parse, profiles: PROFILES, fastProfiles: FAST_PROFILES,
     allGrids: ALL_GRIDS, landscapeGrids: LANDSCAPE_GRIDS, landscapeComparedGrids: LANDSCAPE_COMPARED_GRIDS, limits: LIMITS,

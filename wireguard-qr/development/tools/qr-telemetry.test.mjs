@@ -335,3 +335,25 @@ test('invalid inputs and backwards/nonfinite clocks never introduce NaN/Infinity
   finiteNumbers(t.snapshot());
   assert.equal(t.snapshot().averageBytesPerSecond, null);
 });
+
+test('scanner stages average complete numeric samples only and stop changing after verification', () => {
+  const { telemetry: t } = harness();
+  const data = { workerCount: 4, captureMs: 1, decodingMs: 20, trackingMs: 4 };
+  t.recordScan(data);
+  t.recordScan({ ...data, workerCount: 0, captureMs: 0, decodingMs: 40, trackingMs: 2 });
+  for (const invalid of [{ workerCount: 5 }, { captureMs: 'file.txt' }, { trackingMs: -1 }, { decodingMs: Infinity }]) {
+    t.recordScan({ ...data, ...invalid });
+  }
+  t.recordPacket(packet(3, true));
+  t.recordScan(data);
+  const stats = t.snapshot();
+  assert.equal(stats.scannerSamples, 2);
+  assert.equal(stats.maxDecoderWorkers, 4);
+  assert.equal(stats.captureAvgMs, 0.5);
+  assert.equal(stats.decodingAvgMs, 30);
+  assert.equal(stats.trackingAvgMs, 3);
+  assert.ok(!t.report().includes('file.txt'));
+  t.reset();
+  assert.equal(t.snapshot().scannerSamples, 0);
+  assert.equal(t.snapshot().decodingAvgMs, null);
+});

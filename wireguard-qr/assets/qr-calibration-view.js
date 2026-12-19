@@ -39,6 +39,8 @@
       if (sessionKey !== key) { reset(); sessionKey = key; }
 
       const setup = Boolean(state.setup && !state.ended);
+      const adaptive = !fromImages && Boolean(state.adaptive);
+      const bestIndex = !fromImages && state.ended ? state.best?.index ?? null : null;
       const phase = state.ended ? 'finished' : setup ? 'setup'
         : state.phase === 'alignment' ? 'settling' : 'measuring';
       const boundary = setup ? -1 : Math.max(state.currentIndex, state.latestMeasurementIndex ?? -1);
@@ -57,6 +59,7 @@
           : active && phase === 'measuring' ? 'running' : 'pending';
         const cell = { ...size, index: result.index, fps: result.fps,
           grid: { ...result.grid }, lanes: result.lanes, state: status, active, closed,
+          selected: result.index === bestIndex,
           expected: result.expected, received: result.received, missing: result.missing, coverage: result.coverage,
           bytesPerSecond: fromImages ? null : result.bytesPerSecond,
           minBytesPerSecond: fromImages ? null : result.minBytesPerSecond,
@@ -94,9 +97,10 @@
         ...density(0, state, true), headerOnly: true };
       // A phase-only cache misses reads arriving within the same profile. The
       // revision also tracks every fixed one-second window, without a clock.
-      const revision = [key, Number(fromImages), phase, state.currentIndex, state.latestMeasurementIndex,
+      const revision = [key, Number(fromImages), Number(adaptive), bestIndex, phase, state.currentIndex, state.latestMeasurementIndex,
         state.progress, ...results.map(result => [result.received, ...result.perSecond.map(window => window.received)].join('/'))].join('|');
       return { key, revision, phase, setup, ended: Boolean(state.ended), fromImages: Boolean(fromImages),
+        adaptive, bestIndex, partial: adaptive && bestIndex !== null && !state.best.stable,
         allLayouts: Boolean(state.allLayouts), landscapeOnly: Boolean(state.landscapeOnly),
         rateVerified: !fromImages, current, counts, groups, totalProfiles: state.totalProfiles,
         measuredProfiles: state.measuredProfiles, progress: state.progress };

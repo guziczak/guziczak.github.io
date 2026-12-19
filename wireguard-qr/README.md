@@ -10,6 +10,22 @@ Konwerter pojedynczych i animowanych kodów QR, działający lokalnie w przeglą
 
 Zacznij z jednym kodem. Dla przykładu **Test 100 KiB** pierwsze nadanie danych wraz z opisami przy domyślnych 384 B i dwóch zmianach na sekundę trwa nominalnie 2 min 22 s. Jeśli kamera nadąża, w **Ustawieniach transferu** wypróbuj poziomy układ 2 × 1. Na odbiorniku ustaw ten sam układ w sekcji **Układ i kadr kamery**. Opcjonalna **Kalibracja** mierzy bieżący układ w około 30 sekund.
 
+### Automatyczne potwierdzenia
+
+Dla serii i dużych plików możesz włączyć odczyt zwrotny w trakcie nadawania. Na obu laptopach użyj aktualnej wersji aplikacji.
+
+1. Na odbiorniku w **Odbiorze pliku** zaznacz **Pokazuj potwierdzenia QR** i uruchom kamerę. Po odczytaniu opisu pliku pojawi się kod z postępem.
+2. Na nadajniku wybierz **Włącz kamerę do potwierdzeń**. Ustaw laptopy tak, aby każda kamera widziała wszystkie kody drugiej strony z białym marginesem. Wybierz **Odtwórz serię**. Kamerę nadajnika możesz też włączyć podczas odtwarzania.
+3. Po sprawdzeniu pliku odbiornik wyłącza swoją kamerę i udostępnia wynik. Zostaw końcowy QR widoczny, aż nadajnik pokaże **Odbiór potwierdzony**. Na odbiorniku kliknij **Pobierz plik**.
+
+Odbiornik odświeża QR mniej więcej raz na sekundę. Nadajnik porównuje przyrost nowych fragmentów w kolejnych oknach trwających co najmniej 3,5 s. Zmienia tempo o jeden poziom i cofa przyspieszenie, jeśli nie poprawiło wyniku o co najmniej 3%. Po pierwszym przebiegu danych najpierw uzupełnia wskazane braki. Automatyczne potwierdzenie zatrzymuje nadawanie po sprawdzeniu pliku. Zapis do folderu pobierania wymaga osobnego kliknięcia.
+
+Jeśli przez 5 s nie ma nowego potwierdzenia, nadajnik wraca do standardowych napraw i nadal szuka kodu. **Wyłącz kamerę** wyłącza automatyczny dobór tempa bez przerywania serii. Przy jednej kamerze możesz przekazać postęp ręcznie przyciskami **Uzupełnij brakujące** i **Zeskanuj potwierdzenie**. Kod wyniku kalibracji przekazuje się osobno.
+
+### Prezentacja QR
+
+W **Dużym widoku QR** wybierz **Prezentacja QR**. Kody zachowują położenie po zniknięciu przycisków. Poruszenie myszą lub klawisz Tab przywraca sterowanie. Esc kończy prezentację. Gdy przeglądarka odrzuci żądanie pełnego ekranu, prezentacja pozostaje w karcie. Aplikacja próbuje utrzymać włączony ekran podczas prezentacji, jeśli przeglądarka na to pozwala.
+
 ## Instalacja i praca offline
 
 Otwórz aplikację przez HTTPS na obu laptopach. Przy pierwszej wizycie potrzebne jest połączenie z witryną. Poczekaj na komunikat **Aplikacja gotowa do pracy offline** pod konwerterem. Następnie możesz otworzyć ten sam adres w tym samym profilu przeglądarki bez sieci. Jeśli przeglądarka udostępnia instalację, użyj **Zainstaluj aplikację** lub polecenia w jej menu. Możesz również pozostać przy zwykłej karcie.
@@ -46,7 +62,9 @@ Plik dzielony jest na segmenty po **2 MiB**; ostatni może być krótszy. Nadajn
 4. Obserwuj oddzielnie **trwale zapisane segmenty** oraz postęp bieżącego segmentu. Za ukończony uznawany jest dopiero segment sprawdzony i zapisany. Zwrotny QR potwierdza wyłącznie takie segmenty.
 5. Po odebraniu wszystkich segmentów strona sprawdza ich uporządkowaną sumę i sekwencyjnie tworzy końcowy plik. Pobieranie staje się dostępne po zakończeniu sprawdzania i zapisu.
 
-Domyślnie nadajnik przechodzi między segmentami automatycznie. Dla każdego pokazuje wszystkie porcje źródłowe, następnie wybrany **Zapas kodów naprawczych na część**: **25%, 50% lub 100%** liczby porcji źródłowych, z zaokrągleniem w górę. Domyślne 100% oznacza tyle samo napraw co danych. Potem wybiera kolejny segment i cyklicznie wraca do wcześniejszych. Manifesty są dodatkowe. Mniejszy zapas skraca przebieg, ale może pozostawić więcej nieukończonych segmentów. Wyłączenie automatycznego przechodzenia zatrzymuje nadajnik na bieżącym segmencie i pozwala kontynuować jego naprawę bez limitu; dostępny jest też wybór segmentu ręcznie.
+Przy włączonym automatycznym przechodzeniu i aktualnych potwierdzeniach nadajnik utrzymuje bieżącą część do potwierdzenia zapisu. Potem przechodzi od razu do jednej z brakujących części, pomijając pozostałe kody naprawcze zapisanej części.
+
+Bez bieżących potwierdzeń nadajnik domyślnie przechodzi między segmentami automatycznie. Dla każdego pokazuje wszystkie porcje źródłowe, następnie wybrany **Zapas kodów naprawczych na część**: **25%, 50% lub 100%** liczby porcji źródłowych, z zaokrągleniem w górę. Domyślne 100% oznacza tyle samo napraw co danych. Potem wybiera kolejny segment i cyklicznie wraca do wcześniejszych. Manifesty są dodatkowe. Mniejszy zapas skraca przebieg, ale może pozostawić więcej nieukończonych segmentów. Wyłączenie automatycznego przechodzenia zatrzymuje nadajnik na bieżącym segmencie i pozwala kontynuować jego naprawę bez limitu; dostępny jest też wybór segmentu ręcznie.
 
 Po przekazaniu zbiorczego QR z postępem nadajnik wybiera wyłącznie brakujące segmenty. Jeśli pozostał tylko jeden, prowadzi jego naprawę bez automatycznego opuszczania go. Skończony przebieg naprawczy nie gwarantuje, że segment dotarł: potwierdza to dopiero zapis po stronie odbiornika. Przechodzenie między nieukończonymi segmentami może odrzucić ich częściowy stan w RAM, dlatego przy słabym odczycie warto zatrzymać się na jednym i zmniejszyć tempo.
 
@@ -95,7 +113,7 @@ Domyślny zakres jest podstawowy. Jeden profil obejmuje 1 sekundę na zmianę us
 2. Na nadajniku rozwiń **Kalibracja** i rozpocznij próbę. Domyślnie nadajnik pokazuje kody wybranego układu, początkowo jeden QR. Pełne porównanie zaczyna od ustawienia kadru na 20 kodach w siatce 5 × 4, a szybkie od sześciu kodów w siatce 3 × 2. Każdy kod ustawienia zawiera 40 B opisu próby. Właściwy pomiar używa gęstszych kodów z danymi testowymi.
 3. Na odbiorniku wybierz **Kalibracja** i osobno uruchom kamerę. Rozwiń **Układ i kadr kamery**, aby w razie potrzeby ustawić siatkę odpowiadającą widocznym kodom. Jeżeli wcześniej odbierano fragmenty pliku, najpierw wybierz **Reset odbioru**. Wybrany tryb pozostaje aktywny, nawet gdy kamera zobaczy inny kod. Wskaźnik pokazuje liczbę kodów odczytywanych obecnie; po utracie obrazu wygasa. Komunikat o stabilnym odczycie wynika z powtarzanych rozpoznań. Nie jest pomiarem ostrości aparatu i nie przewiduje jeszcze szybkości animacji.
 4. Gdy wszystkie pola są czytelne, na nadajniku wybierz **2. Rozpocznij pomiar**. Zachowaj tę samą odległość, rozmiar widoku i oświetlenie przez całą próbę. Ruchome kody pozostają syntetyczne. Przy zmianie profilu odbiornik dopasowuje siatkę skanera bez ponownego uruchamiania kamery.
-5. Po zakończeniu zostaw na nadajniku kod końca próby, aż odbiornik pokaże raport. Jeśli jest dostępny profil bez luk, wybierz **Pokaż wynik nadajnikowi**, a na nadajniku **Zeskanuj potwierdzenie**. Wynik przechodzi wyłącznie przez QR; nie potrzeba serwera, Wi-Fi ani kanału sieciowego między urządzeniami. Nadajnik przyjmuje tylko wynik swojej bieżącej próby.
+5. Po zakończeniu zostaw na nadajniku kod końca próby, aż odbiornik pokaże raport. Jeśli odbiornik dobrał profil, wybierz **Pokaż wynik nadajnikowi**, a na nadajniku **Zeskanuj potwierdzenie**. Wynik przechodzi wyłącznie przez QR; nie potrzeba serwera, Wi-Fi ani kanału sieciowego między urządzeniami. Nadajnik przyjmuje tylko wynik swojej bieżącej próby.
 6. Wynik ustawia siatkę, gęstość, korekcję M/L i tempo. **Jeśli nie wybrano pliku, ustawienia czekają w aktualnej karcie na jego późniejszy wybór.** Jeśli plik jest już wybrany, nadajnik przygotowuje go ponownie z przyjętymi ustawieniami. Seria pozostaje w pauzie. Odbiornik ustawia zwycięską siatkę przed wznowieniem kamery. Po kalibracji bez pliku pierwsza przygotowana seria wraca do dużego widoku QR, aby zachować rozmiar kodów użyty przy pomiarze. Po przygotowaniu pliku na odbiorniku wybierz **Odbiór pliku**, następnie **Wróć do skanowania**, a na nadajniku **Odtwórz serię**. Dla małej serii, jeśli wcześniej odbierano już plik, użyj najpierw **Reset odbioru**: jej fragmentów sprzed zmiany gęstości nie można połączyć z nową sesją. W dużym transferze v4 zweryfikowane i zapisane segmenty pozostają zgodne; od początku może być składany tylko bieżący nieukończony segment. Przekaż kod braków, aby nadajnik pominął zapisane części.
 
 **Zatrzymaj próbę**, przełączenie zakładki lub ukrycie strony przerywa kalibrację. Jeśli wybrano plik, wraca jego widok w pauzie; bez pliku wraca pusty widok gotowy do wyboru pliku lub kolejnej próby. Przełączenie dużego widoku podczas właściwego pomiaru również go przerywa, ponieważ zmienia wielkość kodów. Ustaw docelowy widok przed pomiarem. Po ponownym rozpoczęciu przerwanej próby użyj **Zresetuj próbę** na odbiorniku. Ręczna zmiana kadru kamery albo siatki odbioru wymaga nowej próby dla tych warunków.
@@ -117,7 +135,9 @@ Znaczenie stanów jest podane tekstem i symbolami, nie tylko kolorem. Nad mapą 
 
 Raport pokazuje dla każdego profilu liczbę otrzymanych i oczekiwanych paczek, procent kompletności, liczbę braków oraz średnią liczbę odczytanych bajtów testowych/s. Rozbicie na **cztery okna po jednej sekundzie nadawania** pozwala zobaczyć, czy luki występowały przez całą próbę, czy skupiły się w jej części. Duplikaty nie powiększają wyniku; etap ustawienia nie jest doliczany. Braki obejmują całą drogę od przygotowania i wyświetlenia paczki do jej odczytu. Profil pominięty w całości pozostaje widoczny z zerowym odbiorem.
 
-**100% oznacza odebranie wszystkich oczekiwanych unikalnych paczek danego profilu w tej próbie.** Automatycznie stosowany wynik jest najszybszym spośród profili, które spełniły ten warunek. Szybszy wariant z brakami nie wypiera wolniejszego, kompletnego wariantu. Gdy żaden profil nie jest kompletny, strona pokazuje luki i nie proponuje ustawień przez zwrotny QR: popraw kadr, zmniejsz siatkę albo tempo i powtórz pomiar. Dołączenie po rozpoczęciu profilu może obniżyć jego wynik.
+**100% oznacza odebranie wszystkich oczekiwanych unikalnych paczek danego profilu w tej próbie.** Domyślnie aplikacja proponuje najszybszy profil bez luk. Dołączenie po rozpoczęciu profilu może obniżyć jego wynik.
+
+Na odbiorniku można wybrać **Dobierz tempo według skutecznej prędkości**, także po zakończeniu pomiaru. W próbie v6 aplikacja porówna liczbę bajtów unikalnych paczek odebranych przez 4 sekundy. Wymaga odczytania co najmniej trzech różnych zmian obrazu. Przy remisie preferuje wyższą kompletność. Może wybrać profil z lukami i wskazuje liczbę braków. Czas późniejszych napraw może zniwelować zysk. Po zmianie wyboru wyświetl ponownie kod wyniku.
 
 To najlepszy wynik **spośród zmierzonych ustawień w krótkiej próbie**, bez gwarancji bezstratnego wielogodzinnego transferu. Próba nie sprawdza wszystkich możliwych warunków ani niewybranych siatek. Nie mierzy także czasu zapisu i końcowej weryfikacji pliku. Po zmianie odległości, oświetlenia, rozmiaru kodów lub korekcji powtórz pomiar i potwierdź efekt pełnym odbiorem pliku.
 
@@ -156,7 +176,7 @@ Jest to synchronizacja po przekazaniu potwierdzenia, bez ukrytego kanału siecio
 
 Skaner po znalezieniu QR śledzi jego położenie i analizuje wycinek z zapasem wokół kodu. Każdy symbol siatki ma osobne śledzenie, maksymalnie 20 naraz. Rozdzielczość stabilnego wycinka jest dobierana do wielkości modułów i czasu dekodowania; nieudany odczyt przywraca dokładniejszą analizę. Po utracie kodu skaner przeszukuje obraz ponownie, również w wyższej rozdzielczości. Płótna są ponownie wymiarowane tylko przy zmianie potrzebnego rozmiaru. Czarne kody na białym tle używają szybkiej ścieżki dekodowania; ponowne wyszukiwanie i import obrazów zachowują obsługę odwróconych kodów.
 
-Dekodowanie może działać w lokalnym workerze, który korzysta z tego samego jsQR i zwraca oryginalne bajty. Bufory pikseli RGBA są przekazywane do workera przez transfer własności, zamiast kopiowania ich przy każdym odczycie. Skaner zamraża jeden obraz obejmujący potrzebne wycinki całej siatki, a przy stabilnym śledzeniu pomija pozostałą część kadru. Wszystkie kody nadal pochodzą z tej samej klatki. Identyczne wycinki podczas ponownego wyszukiwania są dekodowane tylko raz. Gdy worker jest niedostępny albo zawiedzie, skaner dekoduje w głównym wątku te same zachowane obrazy wycinków. Nie ma kolejki starych klatek ani konwersji binarnej zawartości QR na tekst.
+Skaner dzieli odczyt różnych wycinków między maksymalnie cztery lokalne workery jsQR. Liczba workerów zależy od liczby wycinków i dostępnych procesorów logicznych. Przy braku informacji o procesorach działa jeden worker. W razie awarii aplikacja ponawia tylko brakujące odczyty. Bufory pikseli RGBA są przekazywane do workera przez transfer własności, zamiast kopiowania ich przy każdym odczycie. Skaner zamraża jeden obraz obejmujący potrzebne wycinki całej siatki, a przy stabilnym śledzeniu pomija pozostałą część kadru. Wszystkie kody nadal pochodzą z tej samej klatki. Identyczne wycinki podczas ponownego wyszukiwania są dekodowane tylko raz. Gdy worker jest niedostępny albo zawiedzie, skaner dekoduje w głównym wątku te same zachowane obrazy wycinków. Nie ma kolejki starych klatek ani konwersji binarnej zawartości QR na tekst.
 
 **Gdy odbiornik nie nadąża, nie tworzy rosnącej kolejki obrazów.** W danej chwili przetwarza jedną klatkę, a z kolejnych powiadomień kamery zachowuje tylko najnowszy numer lub czas klatki. Ten oczekujący znacznik nie zawiera pikseli; nowszy zastępuje poprzedni. Po zakończeniu dekodowania i przyjęciu wyników skaner pobiera aktualny obraz z kamery. Dotyczy to także oczekiwania na sprawdzenie i zapis segmentu dużego pliku: następny skan nie startuje przed zakończeniem bieżącej pracy. Worker ma najwyżej jedną paczkę wycinków, bez ukrytej kolejki.
 
@@ -175,6 +195,8 @@ W dużym transferze v4 prędkość oznacza **bajty nowo zapisane w bieżącej se
 Panel nadawcy osobno pokazuje rzeczywiste tempo zmian całej siatki, liczbę kodów/s i czas przygotowania klatki. Ustawione tempo jest celem; wolniejsze kodowanie lub obciążenie przeglądarki może obniżyć liczbę wyświetlonych obrazów.
 
 Szczegóły rozdzielają próby odczytu kamery i poprawnie rozpoznane QR. W małej serii rozróżniają też pakiety dodające nowe niezależne dane i pakiety bez nowych danych; do tych drugich należą powtórzenia oraz zależne równania naprawcze. W v4 licznik użytecznych jednostek postępu oznacza **zapisane segmenty**. Pakiety, które zwiększają rangę bieżącego segmentu, są nadal użyteczne przed jego zatwierdzeniem, chociaż nie zwiększają jeszcze licznika trwale zapisanych części ani bajtów. Nieudana próba rozpoznania obrazu nie oznacza zgubienia osobnego kodu nadawcy. Parametry obrazu i czas analizy klatki pomagają ocenić skaner; zgłoszone przez kamerę FPS nie są gwarancją takiej liczby skutecznych odczytów.
+
+Statystyki podają średni czas przygotowania obrazu, dekodowania i śledzenia oraz maksymalną liczbę równocześnie pracujących workerów dekodera.
 
 Przycisk **Kopiuj diagnostykę** tworzy lokalny raport JSON z wersją aplikacji, licznikami, czasami oraz parametrami transferu i obrazu. Raport nie zawiera nazwy, treści, kluczy, identyfikatora ani sumy pliku, adresu IP czy identyfikatora urządzenia. Nie odczytujemy User-Agent. Gdy schowek jest niedostępny, aplikacja pokazuje tekst do ręcznego skopiowania. Raport nie jest automatycznie wysyłany ani utrwalany. W dużym trybie osobno zapisywane są plik i postęp potrzebne do wznowienia.
 
@@ -232,6 +254,8 @@ Obrazy: do 20 MB i 50 megapikseli, z dodatkowym limitem dłuższego boku 20 000 
 - `assets/qr-encoder.js`, `assets/qr-encoder-worker.js` — asynchroniczne przygotowanie najwyżej dwudziestu matryc QR w lokalnym workerze, anulowanie i awaryjny powrót do głównego wątku.
 - `assets/qr-transfer.js` — zgodność z poprzednim protokołem v1.
 - `assets/qr-resilient.js` — kompaktowy protokół v3, odczyt v1/v2, równania naprawcze, manifesty, składanie pliku, zwrotne potwierdzenia i sprawdzanie integralności.
+- `assets/qr-live.js`, `assets/qr-duplex.js` — potwierdzenia w trakcie nadawania, sterowanie tempem i obsługa kamery nadajnika.
+- `assets/qr-presentation.js` — pełny ekran, wygaszanie sterowania i podtrzymywanie ekranu.
 - `assets/qr-large.js` — protokół v4 do 200 MiB, tożsamość całego pliku, segmenty po 2 MiB, zbiorcze potwierdzenia i wznawianie.
 - `assets/qr-large-store.js` — magazyn OPFS, kontrola zapisanych segmentów, blokada między kartami i sekwencyjne składanie wyniku.
 - `assets/qr-playback.js` — plan kolejnych pakietów dla jednego do dwudziestu kodów, przeplatanie bloków v3, manifesty i naprawa wskazanych części.
@@ -285,6 +309,10 @@ W katalogu `development` po `npm ci` uruchom poniższe polecenia.
 npx playwright install chromium
 npm run test:browser
 ```
+
+Polecenie `npm run profile:scanner` w katalogu `development` porównuje jeden worker z automatycznym doborem liczby workerów w Chromium. Analizuje nieruchome, syntetyczne siatki na klatce 1920 × 1080. Wynik opisuje koszt skanowania i liczbę poprawnie odczytanych symboli.
+
+Polecenie `npm run profile:transfer` mierzy przesłanie **Testu 100 KiB** między dwiema instancjami strony w jednym Chromium. Domyślna siatka to 3 × 2, porcja 384 B, początkowe tempo 5 zmian/s. Symulator umieszcza bitmapy kodów na dwóch płótnach 1920 × 1080 i podaje ich obraz do wirtualnych kamer. Czas odbioru obejmuje oczekiwanie na opis pierwszej klatki przed uruchomieniem animacji. Osobno mierzony jest czas do potwierdzenia na nadajniku. Skrypt pobiera wynik i porównuje wszystkie bajty. Przykładowe porównanie dwóch układów uruchomisz przez `npm run profile:transfer -- --grids=2x1,3x2 --rate=5 --bytes=384`. Symulacja pomija fizyczną optykę, oświetlenie i synchronizację ekranu z kamerą. Do oceny konkretnej pary laptopów potrzebny jest pomiar na tej parze.
 
 Playwright uruchamia lokalny serwer testowy na `127.0.0.1:4189`. Sprawdza widoczność przycisków na ekranach laptopów, instalowalność aplikacji, pracę bez sieci, import PNG, zachowanie ostatniego wyniku po błędzie, kalibrację oraz zapis OPFS. Test dwóch niezależnych okien przekazuje obrazy QR z płótna nadawcy do symulowanej kamery odbiornika i odsyła potwierdzenie tą samą drogą. Testy używają wyłącznie syntetycznych danych i nie otwierają fizycznej kamery.
 

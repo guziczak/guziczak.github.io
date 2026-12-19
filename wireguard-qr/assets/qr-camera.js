@@ -7,6 +7,7 @@
   const TRACK_EDGE = 960;
   const PREVIEW_EDGE = 384;
   const WORKER_TIMEOUT = 3000;
+  const MAX_WORKERS = 4;
   const CORNERS = ['topLeftCorner', 'topRightCorner', 'bottomRightCorner', 'bottomLeftCorner'];
 
   function validGrid(columns, rows) {
@@ -65,8 +66,11 @@
     return regions;
   }
 
-  function createScanner({ decode, lanes, columns, rows, workerUrl = null } = {}) {
+  function createScanner({ decode, lanes, columns, rows, workerUrl = null, maxWorkers } = {}) {
     if (typeof decode !== 'function') throw new TypeError('WGCamera requires a decode function.');
+    if (maxWorkers !== undefined && (!Number.isInteger(maxWorkers) || maxWorkers < 1 || maxWorkers > MAX_WORKERS)) {
+      throw new TypeError(`WGCamera requires 1–${MAX_WORKERS} workers.`);
+    }
     let explicitGrid = columns !== undefined || rows !== undefined;
     if (explicitGrid) {
       if (!validGrid(columns, rows) || (lanes !== undefined && lanes !== columns * rows)) {
@@ -98,9 +102,11 @@
     let searchRound = 0;
     let generation = 0;
     let activeScan = null;
-    let worker = null;
-    let workerFailed = false;
-    let workerPending = null;
+    const workers = [];
+    // Reserve a logical processor for video, tracking and the UI. Browsers
+    // without a concurrency hint retain the single-worker path.
+    const cores = root.navigator?.hardwareConcurrency;
+    let workerLimit = maxWorkers ?? (Number.isInteger(cores) ? Math.min(MAX_WORKERS, Math.max(1, cores - 1)) : 1);
     let workerSerial = 0;
 
     function empty(extra = {}) {
@@ -210,11 +216,12 @@
       const modules = 17 + 4 * lane.version;
       const pitch = Math.min(lane.tracked.right - lane.tracked.left,
         lane.tracked.bottom - lane.tracked.top) / modules;
-      // Keep five samples/module normally; only a stable, expensive crop tries four.
-      // A miss immediately restores the full tracked resolution before reacquisition.
-      const samples = lane.stableHits >= 5 && lane.latency > 45 ? 4 : 5;
-      return Math.min(TRACK_EDGE, Math.max(240,
-        Math.ceil(Math.max(region.width, region.height) * Math.min(1, samples / pitch))));
+      // Multiple stable crops share the same frame budget. Four samples per
+      // module reduce their cost. A miss restores the full tracked resolution.
+      const samples = lanes > 1 || (lane.stableHits >= 5 && lane.latency > 45) ? 4 : 5;
+      // Avoid reallocating the crop for each pixel of finder-position jitter.
+      const target = Math.max(region.width, region.height) * Math.min(1, samples / pitch);
+      return Math.min(TRACK_EDGE, Math.max(240, Math.ceil(target / 8) * 8));
     }
     function sameCrop(a, b) {
       return a.region.x === b.region.x && a.region.y === b.region.y
@@ -308,7 +315,7 @@
           frame.region.width, frame.region.height, 0, 0, frame.width, frame.height);
         frame.data = context.getImageData(0, 0, frame.width, frame.height).data;
       }
-      return { started, width, height, frames, generation };
+      return { started, capturedAt: now(), width, height, frames, generation };
     }
     function decodeSync(frames) {
       const answers = [];
@@ -325,8 +332,9 @@
       }
       return answers;
     }
-    function finish(batch, answers, decoder) {
+    function finish(batch, answers, decoder, workerCount = 0) {
       if (disposed || batch.generation !== generation) return empty();
+      const decodedAt = now();
       const found = [];
       const results = [];
       // Existing tracks take precedence if the searching lane sees the same QR.
@@ -364,60 +372,89 @@
         }
       }
       const largest = batch.frames.reduce((a, b) => a.width * a.height >= b.width * b.height ? a : b);
-      return { result: results[0] || null, results, decodeMs: Math.max(0, now() - batch.started),
+      const finishedAt = now();
+      return { result: results[0] || null, results, decodeMs: Math.max(0, finishedAt - batch.started),
+        captureMs: Math.max(0, batch.capturedAt - batch.started), decodingMs: Math.max(0, decodedAt - batch.capturedAt),
+        trackingMs: Math.max(0, finishedAt - decodedAt), workerCount,
         region: batch.frames.every(frame => frame.tracked) ? 'tracked' : 'search',
         pixels: { width: largest.width, height: largest.height },
         pixelCount: batch.frames.reduce((sum, frame) => sum + (frame.sourceIndex === frame.index ? frame.width * frame.height : 0), 0),
         attempts: batch.frames.filter(frame => frame.sourceIndex === frame.index).length, decoder };
     }
-    function stopWorker(cancelled = false) {
-      if (worker) { worker.terminate(); worker = null; }
-      if (workerPending) {
-        const pending = workerPending;
-        workerPending = null;
-        root.clearTimeout(pending.timer);
-        pending.resolve({ cancelled });
-      }
+    function settle(slot, answers) {
+      const pending = slot.pending;
+      if (!pending) return;
+      slot.pending = null;
+      root.clearTimeout(pending.timer);
+      pending.resolve(answers);
     }
-    function failWorker() { workerFailed = true; stopWorker(); }
-    function getWorker() {
-      if (worker || workerFailed || !workerUrl || typeof root.Worker !== 'function') return worker;
-      try {
-        // Classic Workers enforce same-origin script URLs. The worker imports the
-        // existing local qr-core bundle; no CDN, data upload, or text conversion.
-        worker = new root.Worker(workerUrl);
-        const target = worker;
-        worker.onmessage = event => {
-          const message = event.data;
-          if (worker !== target || !workerPending || !message || message.id !== workerPending.id) return;
-          if (!Array.isArray(message.answers) || message.answers.length !== workerPending.count) { failWorker(); return; }
-          const pending = workerPending;
-          workerPending = null;
-          root.clearTimeout(pending.timer);
-          pending.resolve({ answers: message.answers });
+    function retire(slot, failed) {
+      const index = workers.indexOf(slot);
+      if (index < 0) return; // A late error must not affect a newer grid.
+      workers.splice(index, 1);
+      if (failed) workerLimit = workers.length;
+      slot.worker.terminate();
+      settle(slot, null);
+    }
+    function pool(count) {
+      if (!workerUrl || typeof root.Worker !== 'function') return [];
+      while (workers.length < Math.min(workerLimit, count)) {
+        let worker;
+        try { worker = new root.Worker(workerUrl); }
+        catch { workerLimit = workers.length; break; }
+        const slot = { worker, pending: null };
+        workers.push(slot);
+        worker.onmessage = ({ data }) => {
+          if (!slot.pending || !data || data.id !== slot.pending.id) return;
+          if (!Array.isArray(data.answers) || data.answers.length !== slot.pending.count
+            || data.answers.some(item => !item || typeof item !== 'object' || !('decoded' in item))) {
+            retire(slot, true);
+            return;
+          }
+          settle(slot, data.answers);
         };
-        worker.onerror = event => { if (event.preventDefault) event.preventDefault(); if (worker === target) failWorker(); };
-        worker.onmessageerror = () => { if (worker === target) failWorker(); };
-      } catch { workerFailed = true; worker = null; }
-      return worker;
+        worker.onerror = event => { event.preventDefault?.(); retire(slot, true); };
+        worker.onmessageerror = () => retire(slot, true);
+      }
+      return workers.slice(0, count);
     }
-    function decodeAsync(frames) {
-      const epoch = generation;
-      const target = getWorker();
-      if (!target) return Promise.resolve({ answers: decodeSync(frames), decoder: 'main' });
+    function submit(slot, frames) {
       return new Promise(resolve => {
         const id = ++workerSerial;
-        const timer = root.setTimeout(failWorker, WORKER_TIMEOUT);
-        workerPending = { id, count: frames.length, timer, resolve };
+        const timer = root.setTimeout(() => retire(slot, true), WORKER_TIMEOUT);
+        slot.pending = { id, count: frames.length, timer, resolve };
         try {
-          // Transfer ownership instead of cloning megabytes of RGBA per scan.
-          // The crop canvases stay unchanged until this bounded batch finishes,
-          // so a worker failure can re-read them without retaining a pixel copy.
-          const buffers = [...new Set(frames.map(frame => frame.data.buffer))];
-          target.postMessage({ id, frames: frames.map(({ data, width, height, inversionAttempts }) => ({ data, width, height, inversionAttempts })) }, buffers);
-        } catch { failWorker(); }
-      }).then(answer => disposed || epoch !== generation ? { cancelled: true } : answer.cancelled ? answer : answer.answers
-        ? { ...answer, decoder: 'worker' } : { answers: decodeSync(frames), decoder: 'main' });
+          const crops = frames.map(({ data, width, height, inversionAttempts }) => ({ data, width, height, inversionAttempts }));
+          slot.worker.postMessage({ id, frames: crops }, crops.map(crop => crop.data.buffer));
+        } catch { retire(slot, true); }
+      });
+    }
+    async function decodeAsync(frames) {
+      const epoch = generation;
+      // Reacquisition can give several lanes the same full-frame crop. Transfer
+      // its buffer exactly once and fan out that answer after the workers join.
+      const unique = frames.filter(frame => frame.sourceIndex === frame.index);
+      const slots = pool(unique.length);
+      if (!slots.length) return { answers: decodeSync(frames), decoder: 'main', workerCount: 0 };
+      const groups = slots.map(() => ({ frames: [], pixels: 0 }));
+      // Largest crops first balances searches with considerably smaller tracks.
+      unique.sort((a, b) => b.width * b.height - a.width * a.height);
+      for (const frame of unique) {
+        const group = groups.reduce((a, b) => a.pixels <= b.pixels ? a : b);
+        group.frames.push(frame);
+        group.pixels += frame.width * frame.height;
+      }
+      const replies = await Promise.all(groups.map((group, i) => submit(slots[i], group.frames)));
+      if (disposed || epoch !== generation) return { cancelled: true };
+      const answers = new Array(frames.length);
+      let workerCount = 0;
+      groups.forEach((group, i) => {
+        if (replies[i]) workerCount++;
+        const values = replies[i] || decodeSync(group.frames);
+        group.frames.forEach((frame, j) => { answers[frame.index] = values[j]; });
+      });
+      for (const frame of frames) answers[frame.index] = answers[frame.sourceIndex];
+      return { answers, workerCount, decoder: workerCount === groups.length ? 'worker' : workerCount ? 'mixed' : 'main' };
     }
     function scan(video, options) {
       if (activeScan) return empty({ busy: true });
@@ -429,13 +466,13 @@
       const batch = prepare(video, options);
       if (!batch) return Promise.resolve(empty());
       const operation = decodeAsync(batch.frames).then(answer => answer.cancelled ? empty()
-        : finish(batch, answer.answers, answer.decoder));
+        : finish(batch, answer.answers, answer.decoder, answer.workerCount));
       activeScan = operation;
       return operation.finally(() => { if (activeScan === operation) activeScan = null; });
     }
     function reset() {
       generation++;
-      stopWorker(true);
+      for (const slot of [...workers]) retire(slot, false);
       activeScan = null;
       clearTracking(); sourceWidth = sourceHeight = 0;
       if (!disposed) {

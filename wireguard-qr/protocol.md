@@ -221,6 +221,30 @@ For v3 only, `suggestedRate` accepts **1, 2, 5, 10, 15, or 20 display changes pe
 
 ACKs with all blocks solved but `complete:false` still do not confirm delivery; only the successful whole-file digest sets the completion flag. V1/v2 continue to use ACK format 1, with no target records and no change to their wire layout or default sender API.
 
+## Automatic optical feedback for v3 and v4
+
+The optional live mode sends a QR in the reverse direction about once per second while the receiver scans data. It uses the reserved `WGQR-ACK` prefix with ACK format **3**. The manual ACK and LAK formats remain unchanged. As elsewhere, integers are unsigned and big-endian.
+
+| Offset | Length | Field |
+| --- | --- | --- |
+| 0 | 8 | ASCII `WGQR-ACK` |
+| 8 | 1 | Format 3 |
+| 9 | 1 | Data version 3 or 4 |
+| 10 | 2 | Length N of the primary acknowledgment, including its CRC |
+| 12 | 4 | Receiver time in milliseconds modulo 2³² |
+| 16 | 4 | Independent units received for this v3 session or the current v4 segment, zero for an already stored segment |
+| 20 | 16 | Zero for v3, current inner v3 session ID for v4 |
+| 36 | 2 | Reserved, zero |
+| 38 | N | v3 format 2 ACK or v4 durable LAK |
+| 38 + N | variable | v3 format 2 ACK for the current v4 segment only while that segment is missing |
+| End − 4 | 4 | CRC32 of all preceding envelope bytes |
+
+The reader rejects envelopes larger than 512 bytes, invalid sizes, checksums and session mismatches. It validates each embedded acknowledgment with the corresponding transfer parser. The v4 inner session binding changes each time the sender reloads a segment, even within the same file. The receiver waits for the segment store to commit before reporting it as saved. A durable bitmap with no missing segments and a clear completion flag means final verification is pending. Only the primary completion flag confirms the file. The feedback contains no file payload. The checks detect transmission errors and accidental session mismatches. They do not authenticate the participants.
+
+The sender considers only forward progress in receiver time, using unsigned modular differences from 1 through 2³¹ − 1. Clock offsets between laptops are irrelevant. A repeated image cannot keep the connection fresh. After five seconds without a new observation the sender resumes its normal repair rotation. During the source pass a live ACK cannot skip undisplayed units. During repairs it can direct the next transmissions to missing pivots and incomplete blocks, preserving manifest spacing and repair serials. A live v4 session with automatic segment switching stays on its current segment until the receiver confirms its storage.
+
+The controller samples independent units per second over at least 3.5 seconds of active playback at a fixed layout and rate. Within one segment each unit has the same nominal size. At 78% or more of nominal capacity it can try the next supported rate. Below 45% it steps down. A speed increase that gains less than 3% is rolled back, with a 16-second hold before another increase. A normal decrease holds increases for 8 seconds. These thresholds guide playback only. File integrity checks and the manual receiver rate suggestion are independent of them.
+
 ## Version 2 API
 
 - `MAX_FILE_BYTES = 10485760` (10 MiB); `DEFAULT_CHUNK_BYTES = 384`; `BLOCK_CHUNKS = 32`.
@@ -479,11 +503,28 @@ The new 5×4 group occupies basic indices 60–65 or extended indices 100–109.
 
 `WGCalibration.landscapeGrids` is now a frozen list of eleven frozen grid objects. `landscapeComparedGrids` stays the same four-grid list. The frozen public `limits` object is `{columns:5,rows:4,lanes:20}`. `allGrids` intentionally remains the legacy v4 list of fifteen grids. The parser has separate version-specific plans: **v4 all-layout remains 90/150 profiles, v5 landscape all-layout remains 60/100, and every version from v1 through v5 rejects a fourth row**. A larger current grid registry does not expand any older wire format.
 
-Version 6 adds no flag bits or header fields. It retains `landscapeOnly:true`, the mutually exclusive all-layout and quick-comparison flags, 40-byte setup headers, full-sized settling and measurement frames, and exact version/session/plan validation. A 5×4 setup has distinct slots 0–19. Its largest measurement profile has **1600 expected symbols** over four seconds, sequences **0–1599**, 80 display steps and 400 expected symbols per one-second window. At 600 useful bytes per symbol, its synthetic rate is **240,000 B/s**. The existing unsigned 16-bit sample count and unsigned 32-bit SET rate safely represent these values; a v6 sender does not accept a v5 SET.
+Standard version 6 uses the previous flags and header fields. It retains `landscapeOnly:true`, the mutually exclusive all-layout and quick-comparison flags, 40-byte setup headers, full-sized settling and measurement frames, and exact version/session/plan validation. A 5×4 setup has distinct slots 0–19. Its largest measurement profile has **1600 expected symbols** over four seconds, sequences **0–1599**, 80 display steps and 400 expected symbols per one-second window. At 600 useful bytes per symbol, its synthetic rate is **240,000 B/s**. The existing unsigned 16-bit sample count and unsigned 32-bit SET rate safely represent these values. A v6 sender rejects a v5 SET.
 
 The map renders 66/110 profiles for v6 all-layout trials. It keeps all 20 setup slots outside measurement statistics and shows actual 40-byte setup density separately from planned measurement density. END closes the full advertised plan, including every unreadable 5×4 profile. Older v5 snapshots continue to show ten layouts ending at 5×3.
 
 The test fixture `development/tools/qr-calibration-v5-fixtures.json` records synthetic CAL setup/measurement/END and SET packets from the PR14 v5 implementation before v6 was added. It also records full-corpus hashes for current, all-layout and quick-comparison trials, allowing tests to verify old indices, parsing and exact receiver-produced SET bytes independently of the new default sender.
+
+### Optional adaptive profile selection in v6
+
+The default observer still selects only profiles with complete coverage for v6. A receiver can enable adaptive selection with `WGCalibration.createObserver({ adaptive: true })` or call `observer.setAdaptive(true)` before or after END. The latter returns the updated snapshot, or `null` before the first CAL. Calling `setAdaptive(false)` restores the standard ranking using the same measurements. Reset clears measurements and retains the local preference. Versions 1–5 keep their original recommendation rules. CAL packets and trial plans are identical for either preference.
+
+After END, adaptive selection ranks profiles with at least three distinct display steps by `samples × chunkBytes / 4` in B/s. Each sequence number counts once. The denominator includes all four seconds, including windows with no reads. Ties prefer higher percentage coverage, then lower Hz, fewer symbols and the earlier profile. For example, 100 distinct 600-byte packets out of 120 yield 15,000 B/s. This beats 80 of 240 at the same density, which yield 12,000 B/s. The reported rate measures synthetic payload. Real file throughput also depends on manifests, repair packets and successful reconstruction.
+
+The snapshot's `adaptive` field indicates the active strategy. `best` contains the selected profile, while `stable` on each profile still requires complete coverage. A selected profile with gaps keeps its missing counts in the map. The browser only offers feedback for camera trials. Imported images can report packet coverage.
+
+For a selected profile with gaps, `observer.createFeedback()` sets **bit 5 (`0x20`) of SET byte 11**. All other fields, the 40-byte size and CRC coverage remain unchanged. Complete selections always use the original SET bytes. The sender must opt in with `trial.acceptFeedback(packet, { adaptive: true })` to accept a flagged SET. The default API and older senders reject that flag. A flagged packet requires version 6, the matching trial ID and profile, all original plan and grid checks, and all of the following bounds.
+
+- `3 ≤ steps ≤ 4 × fps`
+- `steps ≤ samples ≤ steps × lanes`
+- `samples < expected`, where `expected = 4 × fps × lanes`
+- `bytesPerSecond = samples × chunkBytes / 4`
+
+An accepted partial result includes `partial: true`, `expected`, `missing` and percentage `coverage` alongside the usual selected settings and measured counts. An unflagged v6 SET still requires all expected samples and display steps, even when the sender accepts adaptive results.
 
 ## Integrity, interoperability and errors
 

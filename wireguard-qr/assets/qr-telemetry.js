@@ -65,6 +65,7 @@
     let transfer;
     let video;
     let lastScanPixels;
+    let stages;
     let latencyTotal;
     let latencyMaximum;
     let histogram;
@@ -87,6 +88,7 @@
       transfer = null;
       video = null;
       lastScanPixels = null;
+      stages = { count: 0, workers: 0, capture: 0, decoding: 0, tracking: 0 };
       latencyTotal = 0;
       latencyMaximum = 0;
       // Fixed-size histogram: 5 ms buckets through 1 s, 100 ms through 10 s,
@@ -139,6 +141,11 @@
         ...counters,
         qrReads: add(counters.opticalReads, counters.imageReads),
         rejections: { ...rejections },
+        scannerSamples: stages.count,
+        maxDecoderWorkers: stages.count ? stages.workers : null,
+        captureAvgMs: stages.count ? round(stages.capture / stages.count) : null,
+        decodingAvgMs: stages.count ? round(stages.decoding / stages.count) : null,
+        trackingAvgMs: stages.count ? round(stages.tracking / stages.count) : null,
         latencyAvgMs: counters.latencySamples ? round(latencyTotal / counters.latencySamples) : null,
         latencyP95Ms: round(percentile95()),
         latencyP95Approximate: true,
@@ -182,6 +189,15 @@
       else if (input.result) increment('opticalReads');
       if (input.region === 'tracked') increment('trackedAttempts');
       else if (input.region === 'search') increment('searchAttempts');
+      const workers = integer(input.workerCount, 4);
+      const capture = finite(input.captureMs), decoding = finite(input.decodingMs), tracking = finite(input.trackingMs);
+      if (workers !== null && capture !== null && decoding !== null && tracking !== null) {
+        stages.count++;
+        stages.workers = Math.max(stages.workers, workers);
+        stages.capture += capture;
+        stages.decoding += decoding;
+        stages.tracking += tracking;
+      }
       const latency = finite(input.decodeMs);
       if (latency !== null) {
         increment('latencySamples');

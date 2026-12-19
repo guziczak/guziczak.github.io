@@ -442,3 +442,31 @@ test('recorded v5 plans still render ten layouts and never acquire the new 5×4 
     assert.deepEqual(plain(model.counts), { pending: 0, running: 0, passed: 0, failed: reference.profileCount });
   }
 });
+
+test('switching to an adaptive v6 winner updates the selection without changing measured coverage or re-encoding sizes', () => {
+  const sender = calibration.create({ landscapeOnly: true, compareLayouts: true });
+  const observer = calibration.createObserver();
+  let encodes = 0;
+  const view = presentation.create({ encodeBytes(...args) { encodes++; return WGQR.encodeBytes(...args); } });
+  observeProfile(sender, observer, 0);
+  observeProfile(sender, observer, 22, sequence => sequence % 6 !== 0);
+  const original = view.compute(observer.accept(sender.endFrame(), 120000));
+  assert.equal(original.bestIndex, 0); assert.equal(original.partial, false);
+  const model = view.compute(observer.setAdaptive(true));
+  assert.equal(model.key, original.key);
+  assert.notEqual(model.revision, original.revision);
+  assert.equal(model.adaptive, true); assert.equal(model.partial, true);
+  assert.equal(model.bestIndex, 22);
+  assert.equal(cellAt(model, 22).selected, true);
+  assert.equal(cellAt(model, 22).state, 'failed');
+  assert.equal(cellAt(model, 22).bytesPerSecond, 15000);
+  assert.equal(cellAt(model, 0).selected, false);
+  assert.equal(cellAt(model, 0).state, 'passed');
+  assert.deepEqual(model.counts, original.counts);
+  const images = view.compute(observer.state, { fromImages: true });
+  assert.equal(images.bestIndex, null);
+  assert.equal(images.adaptive, false); assert.equal(images.partial, false);
+  assert.ok(allCells(images).every(cell => !cell.selected && cell.bytesPerSecond === null));
+  assert.equal(view.compute(observer.setAdaptive(false)).revision, original.revision);
+  assert.equal(encodes, 2);
+});
