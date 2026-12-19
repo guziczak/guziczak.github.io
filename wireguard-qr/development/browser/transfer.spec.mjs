@@ -73,6 +73,26 @@ async function project(sender, receiver, selector = '#qr-canvas') {
 
 test.beforeEach(async ({ page }) => { await open(page); });
 
+test('installable manifest and offline cache cover only the application shell', async ({ page, baseURL }) => {
+  await expect(page.locator('#offline-state')).toContainText('gotowa do pracy offline');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Page.enable');
+  const manifest = await cdp.send('Page.getAppManifest');
+  expect(manifest.errors).toEqual([]);
+  expect(manifest.url).toBe(baseURL + 'manifest.webmanifest');
+  expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
+  const cached = await page.evaluate(async () => {
+    const names = await caches.keys();
+    const cache = await caches.open(names.find(name => name.startsWith('wgqr:')));
+    const expected = [...document.querySelectorAll('script[src], link[href]')].map(e => e.src || e.href);
+    for (const path of ['index.html', 'assets/icon-512.png', 'assets/qr-decoder-worker.js?v=5', 'assets/qr-encoder-worker.js?v=4']) {
+      expected.push(new URL(path, location.href).href);
+    }
+    return { expected: [...new Set(expected)].sort(), actual: (await cache.keys()).map(req => req.url).sort() };
+  });
+  expect(cached.actual).toEqual(cached.expected);
+});
+
 for (const [width, height] of [[1280, 720], [1366, 768], [390, 844]]) {
   test('primary actions fit without scrolling at ' + width + '×' + height, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -163,6 +183,22 @@ test('short calibration is ready without a file and comparison remains available
   await expect(page.locator('#calibration-duration')).toContainText('66 · około 330 s');
 });
 
+test('laptop presentation keeps QR and playback visible, including after switching to calibration', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.setInputFiles('#file-input', file('transfer.bin', content(3100)));
+  await expect(page.locator('#animation-toggle')).toBeInViewport({ ratio: 1 });
+  await page.locator('#expand-qr').click();
+  for (const id of ['qr-canvas', 'animation-toggle']) await expect(page.locator('#' + id)).toBeInViewport({ ratio: 1 });
+  await page.locator('#animation-toggle').click();
+  await expect(page.locator('#sender-metrics')).toBeVisible();
+  await expect(page.locator('#qr-canvas')).toBeInViewport({ ratio: 1 });
+  await page.locator('#start-calibration').click();
+  await expect(page.locator('#begin-calibration')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#qr-canvas')).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#expand-qr')).toBeFocused();
+});
+
 test('two offline laptop windows exchange an animated QR series using only displayed pixels', async ({ page, context, browser, baseURL }) => {
   const other = await browser.newContext({ baseURL, viewport: { width: 1280, height: 720 } });
   try {
@@ -194,6 +230,11 @@ test('two offline laptop windows exchange an animated QR series using only displ
       return receiver.locator('#download-file').isVisible();
     }, { intervals: [120], timeout: 24000 }).toBe(true);
     expect(await download(receiver)).toEqual(input);
+    await receiver.locator('#show-feedback').click();
+    await camera(page);
+    await project(receiver, page, '#feedback-canvas');
+    await page.locator('#scan-feedback').click();
+    await expect(page.locator('#animation-toggle')).toHaveText('Odbiór potwierdzony');
     expect(workers).toEqual(expect.arrayContaining(['/wireguard-qr/assets/qr-encoder-worker.js', '/wireguard-qr/assets/qr-decoder-worker.js']));
     const keys = await page.evaluate(async () => {
       const names = await caches.keys();

@@ -248,7 +248,7 @@ select:focus-visible { outline: 3px solid #489c7a; outline-offset: 3px; }
 .rate-switch input:checked+span { background: var(--ink); color: #fff; }
 .rate-switch input:focus-visible+span { outline: 3px solid #489c7a; outline-offset: 3px; }
 .rate-switch label:hover input:not(:checked)+span { background: #e1eadb; }
-@media (min-width: 1030px) {
+@media (min-width: 970px) {
   .rate-switch { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .rate-switch span { padding-inline: 3px; }
   .rate-field { flex-basis: 265px; }
